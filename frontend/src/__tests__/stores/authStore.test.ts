@@ -1,4 +1,5 @@
 import axios from 'axios';
+import i18next from 'i18next';
 import authStore from '@/stores/authStore';
 import apiClient from '@/api/client';
 
@@ -242,6 +243,59 @@ describe('authStore', () => {
       await expect(authStore.fetchAndStoreUserInfo('u1')).resolves.toBeUndefined();
       expect(warnSpy).toHaveBeenCalled();
 
+      warnSpy.mockRestore();
+    });
+  });
+
+  describe('saving the UI language at login', () => {
+    const login = async (userType: string, savedLanguage: string) => {
+      (apiClient.post as jest.Mock).mockResolvedValueOnce({
+        data: { user_type: userType, id: 'u1' },
+      });
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({
+        data: { preferred_language: savedLanguage },
+      });
+      await authStore.loginWithHttp();
+      await Promise.resolve();
+    };
+
+    beforeEach(() => {
+      i18next.language = 'fr';
+      (apiClient.put as jest.Mock).mockResolvedValue({});
+    });
+
+    afterEach(() => {
+      (i18next as any).language = undefined;
+      (apiClient.put as jest.Mock).mockReset();
+    });
+
+    it('saves it when it differs from the saved language', async () => {
+      await login('Patient', 'en');
+
+      expect(apiClient.put).toHaveBeenCalledWith('/users/u1/profile/', {
+        preferred_language: 'fr',
+      });
+      expect(authStore.preferredLanguage).toBe('fr');
+    });
+
+    it('does not save when it already matches', async () => {
+      await login('Patient', 'fr');
+      expect(apiClient.put).not.toHaveBeenCalled();
+    });
+
+    it('does not save for therapists', async () => {
+      await login('Therapist', 'en');
+      expect(apiClient.put).not.toHaveBeenCalled();
+    });
+
+    it('keeps the login and the saved language when saving fails', async () => {
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      (apiClient.put as jest.Mock).mockRejectedValueOnce(new Error('network down'));
+
+      await login('Patient', 'en');
+
+      expect(authStore.isAuthenticated).toBe(true);
+      expect(authStore.preferredLanguage).toBe('en');
       warnSpy.mockRestore();
     });
   });
