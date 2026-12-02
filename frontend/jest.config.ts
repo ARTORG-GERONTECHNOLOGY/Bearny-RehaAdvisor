@@ -16,7 +16,7 @@ const config: Config = {
     '^.*/config/interventions\\.json$': '<rootDir>/src/__mocks__/interventions.config.json',
   },
   transformIgnorePatterns: [
-    '/node_modules/(?!(react-router|cookie-es|axios|mobx-react-lite|react-dom)/)',
+    '/node_modules/(?!(react-router|@remix-run|cookie-es|axios|mobx-react-lite|react-dom)/)',
   ],
   testMatch: ['**/__tests__/**/*.(ts|tsx)', '**/?(*.)+(spec|test).(ts|tsx)'],
   testPathIgnorePatterns: ['/node_modules/', '/e2e/'],
