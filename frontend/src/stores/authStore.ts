@@ -1,6 +1,7 @@
 // src/stores/authStore.ts
 import axios from 'axios';
 import * as Sentry from '@sentry/react';
+import i18next from 'i18next';
 import { makeAutoObservable, runInAction } from 'mobx';
 import apiClient from '@/api/client';
 import { getApiErrorMessage } from '@/utils/apiErrorMessages';
@@ -182,8 +183,24 @@ class AuthStore {
           localStorage.setItem('project', this.project);
         }
       });
+
+      const uiLang = (i18next.resolvedLanguage ?? i18next.language ?? '').slice(0, 2);
+      if (uiLang && uiLang !== this.preferredLanguage) void this.savePreferredLanguage(uiLang);
     } catch (err) {
       console.warn('Failed to fetch user info:', err);
+    }
+  }
+
+  // Only patients have a preferred_language field.
+  async savePreferredLanguage(lang: string) {
+    const id = this.getStoredUserId();
+    if (this.userType !== 'Patient' || !id) return;
+
+    try {
+      await apiClient.put(`/users/${id}/profile/`, { preferred_language: lang });
+      this.setPreferredLanguage(lang);
+    } catch (err) {
+      console.warn('Failed to save preferred language:', err);
     }
   }
 
