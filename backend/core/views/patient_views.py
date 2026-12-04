@@ -8,6 +8,7 @@ import random
 import re
 import tempfile
 from datetime import timedelta
+from types import SimpleNamespace
 from urllib.parse import urljoin
 
 import speech_recognition as sr
@@ -44,7 +45,7 @@ from core.models import (
 )
 from core.permissions import _caller_user, can_access_patient, is_self, is_self_or_admin
 from core.views.fitbit_sync import fetch_fitbit_today_for_user
-from core.views.wearable_utils import fetch_merged_wearable_records
+from core.views.wearable_utils import fetch_merged_wearable_records, local_day_bounds
 from utils.interventions import (
     _canonical_assignment_for,
     _get_star_q_ids,
@@ -3984,16 +3985,19 @@ def get_combined_health_data(request, patient_id):
             key=lambda e: e.date,
         )
 
-        # manual vitals in the same window (keep latest per day)
-        vitals = PatientVitals.objects(patientId=patient, date__gte=from_datetime, date__lte=to_datetime).order_by(
-            "date"
-        )
+        # manual vitals in the same window (latest weight and latest BP per day, which can be in separate records)
+        vitals_start, vitals_end = local_day_bounds(from_datetime.date(), to_datetime.date())
+        vitals = PatientVitals.objects(patientId=patient, date__gte=vitals_start, date__lte=vitals_end).order_by("date")
 
-        manual_by_day: dict[datetime.date, PatientVitals] = {}
+        manual_by_day: dict[datetime.date, SimpleNamespace] = {}
         for v in vitals:
-            day = v.date.date()
-            if day not in manual_by_day or v.date > manual_by_day[day].date:
-                manual_by_day[day] = v
+            man = manual_by_day.setdefault(
+                _local_day(v.date), SimpleNamespace(weight_kg=None, bp_sys=None, bp_dia=None)
+            )
+            if v.weight_kg is not None:
+                man.weight_kg = v.weight_kg
+            if v.bp_sys is not None or v.bp_dia is not None:
+                man.bp_sys, man.bp_dia = v.bp_sys, v.bp_dia
 
         fitbit_data = []
         # existing Fitbit days
@@ -4305,7 +4309,7 @@ def add_manual_vitals(request, patient_id: str):
         dt = timezone.now()
 
     if timezone.is_naive(dt):
-        dt = timezone.make_aware(dt, timezone.utc)
+        dt = timezone.make_aware(dt, datetime.timezone.utc)
 
     # The message is built here, not from the exception, so no exception text reaches the client.
     vitals = {}
@@ -4323,11 +4327,11 @@ def add_manual_vitals(request, patient_id: str):
     if bp_sys is not None and bp_dia >= bp_sys:
         return JsonResponse({"error": "'bp_dia' must be lower than 'bp_sys'."}, status=400)
 
-    # Upsert for same day
-    day_start = dt.replace(hour=0, minute=0, second=0, microsecond=0)
-    day_end = dt.replace(hour=23, minute=59, second=59, microsecond=999999)
+    # Upsert for same local day; the latest record is the one the health views show
+    local_day = _local_day(dt)
+    day_start, day_end = local_day_bounds(local_day, local_day)
 
-    rec = PatientVitals.objects(patientId=patient, date__gte=day_start, date__lte=day_end).first()
+    rec = PatientVitals.objects(patientId=patient, date__gte=day_start, date__lte=day_end).order_by("-date").first()
 
     if not rec:
         rec = PatientVitals(user=patient.userId, patientId=patient, date=dt)

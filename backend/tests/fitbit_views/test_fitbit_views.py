@@ -533,6 +533,23 @@ def test_fitbit_summary_today_uses_local_not_utc_calendar_day(mock_fetch, mock_n
     assert body["today"]["steps"] == 4242
 
 
+@patch("core.views.fitbit_view.timezone.now")
+@patch("core.views.fitbit_view.fetch_fitbit_today_for_user")
+def test_fitbit_summary_covers_whole_local_days_just_after_midnight(mock_fetch, mock_now):
+    """At 00:30 Zurich, today's 00:00 UTC rows are still in the future but belong to the 7-day range."""
+    mock_now.return_value = datetime(2026, 1, 14, 23, 30, tzinfo=dt_timezone.utc)
+    _, _, patient_user, patient = create_patient_graph()
+    for day in range(8, 16):
+        FitbitData(user=patient_user, date=datetime(2026, 1, day), steps=1000).save()
+    PatientVitals(patientId=patient, user=patient_user, date=datetime(2026, 1, 15), weight_kg=70.5).save()
+
+    resp = client.get(f"/api/fitbit/summary/{patient.id}/?days=7", HTTP_AUTHORIZATION="Bearer test")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["today"]["weight_kg"] == 70.5
+    assert [r["date"][:10] for r in body["period"]["daily"]] == [f"2026-01-{d:02d}" for d in range(9, 16)]
+
+
 @patch("core.views.fitbit_view.fetch_fitbit_today_for_user")
 def test_fitbit_summary_period_daily_includes_vitals_only_day(mock_fetch):
     """A day with only manually-logged BP/weight (no FitbitData row at all)

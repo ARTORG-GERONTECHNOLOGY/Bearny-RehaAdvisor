@@ -1764,6 +1764,34 @@ def test_summary_today_shows_vitals_logged_just_after_local_midnight(mock_fetch,
 
 @patch("core.views.google_health_view.timezone.now")
 @patch("core.views.google_health_view.queue_google_health_today_sync")
+def test_summary_covers_whole_local_days_just_after_midnight(mock_fetch, mock_now):
+    """At 00:30 Zurich, today's 00:00 UTC rows are still in the future but belong to the 7-day range."""
+    from core.models import GoogleHealthData, Patient, PatientVitals, Therapist, User
+
+    mock_now.return_value = datetime(2026, 1, 14, 23, 30, tzinfo=dt_timezone.utc)
+    th_user = User(
+        username=f"th-{ObjectId()}",
+        email="th@example.com",
+        role="Therapist",
+        createdAt=datetime.now(),
+        isActive=True,
+    ).save()
+    th = Therapist(userId=th_user, clinics=["Inselspital"], projects=["COPAIN"]).save()
+    patient_user = _make_user()
+    patient = Patient(userId=patient_user, patient_code=f"P-{ObjectId()}", therapist=th).save()
+    for day in range(8, 16):
+        GoogleHealthData(user=patient_user, date=datetime(2026, 1, day), steps=1000).save()
+    PatientVitals(patientId=patient, user=patient_user, date=datetime(2026, 1, 15), weight_kg=70.5).save()
+
+    resp = Client().get(f"/api/google-health/summary/{patient.id}/?days=7", HTTP_AUTHORIZATION="Bearer test")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["today"]["weight_kg"] == 70.5
+    assert [r["date"][:10] for r in body["period"]["daily"]] == [f"2026-01-{d:02d}" for d in range(9, 16)]
+
+
+@patch("core.views.google_health_view.timezone.now")
+@patch("core.views.google_health_view.queue_google_health_today_sync")
 def test_summary_today_uses_local_not_utc_calendar_day(mock_fetch, mock_now):
     """Just after local midnight, "today" must be keyed by the Zurich calendar
     day, not the (still-previous) UTC day. Regression test for the local-vs-UTC

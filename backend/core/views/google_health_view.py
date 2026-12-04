@@ -34,6 +34,7 @@ from core.views.wearable_utils import (
     _resolve_patient,
     _resolve_user_for_fitbit_status,
     avg_excluding_zero,
+    local_day_bounds,
     local_day_key,
 )
 
@@ -500,11 +501,13 @@ def google_health_summary(request, patient_id=None):
 
         days = max(1, min(int(request.GET.get("days", 7)), 31))
         end = timezone.now()
-        start = (end - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        today_local = timezone.localtime(end).date()
+        # Up to the end of today: today's rows are stored at 00:00 UTC, which is still ahead just after local midnight.
+        start, range_end = local_day_bounds(today_local - timedelta(days=days - 1), today_local)
 
-        qs = GoogleHealthData.objects(user=patient.userId, date__gte=start, date__lte=end).order_by("date")
+        qs = GoogleHealthData.objects(user=patient.userId, date__gte=start, date__lte=range_end).order_by("date")
 
-        vitals_qs = PatientVitals.objects(patientId=patient, date__gte=start, date__lte=end).order_by("-date")
+        vitals_qs = PatientVitals.objects(patientId=patient, date__gte=start, date__lte=range_end).order_by("-date")
         vitals_by_day = {}
         for v in vitals_qs:
             day_key = local_day_key(v.date)
@@ -619,7 +622,7 @@ def google_health_summary(request, patient_id=None):
         today_row = today_qs.first()
 
         # Keyed by the real current day (not today's record) so manual vitals surface even without a device sync.
-        vday_today = vitals_by_day.get(timezone.localtime(end).date().isoformat()) or {}
+        vday_today = vitals_by_day.get(today_local.isoformat()) or {}
 
         today_payload = None
         if today_row or vday_today:

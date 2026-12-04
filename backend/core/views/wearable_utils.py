@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, time
 from datetime import timezone as dt_timezone
 
 from django.utils import timezone
@@ -13,6 +14,14 @@ def local_day_key(value) -> str:
     if timezone.is_naive(value):
         value = value.replace(tzinfo=dt_timezone.utc)
     return timezone.localtime(value).date().isoformat()
+
+
+def local_day_bounds(from_day, to_day):
+    """Aware start of from_day and end of to_day, in local time."""
+    return (
+        timezone.make_aware(datetime.combine(from_day, time.min)),
+        timezone.make_aware(datetime.combine(to_day, time.max)),
+    )
 
 
 def fetch_merged_wearable_records(user, start_dt, end_dt):

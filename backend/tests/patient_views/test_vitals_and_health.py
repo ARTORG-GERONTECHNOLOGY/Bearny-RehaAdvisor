@@ -264,6 +264,35 @@ def test_add_manual_vitals_invalid_date(mongo_mock):
     assert resp.status_code == 400
 
 
+def _post_weight(patient, weight_kg, date):
+    resp = client.post(
+        VITALS_URL.format(patient_id=str(patient.id)),
+        data=json.dumps({"weight_kg": weight_kg, "date": date}),
+        content_type="application/json",
+        HTTP_AUTHORIZATION="Bearer test",
+    )
+    assert resp.status_code == 200, resp.content.decode()
+
+
+def test_add_manual_vitals_after_local_midnight_keeps_previous_day(mongo_mock):
+    """00:30 Zurich is 23:30 UTC the day before, but must not overwrite that day's reading."""
+    patient = create_patient()
+    _post_weight(patient, 70, "2026-01-14T07:00:00Z")
+    _post_weight(patient, 71, "2026-01-14T23:30:00Z")
+    assert [v.weight_kg for v in PatientVitals.objects(patientId=patient).order_by("date")] == [70, 71]
+
+    # The date picker sends the chosen day as 00:00 UTC: same local day as the 00:30 entry.
+    _post_weight(patient, 72, "2026-01-15T00:00:00.000Z")
+    assert [v.weight_kg for v in PatientVitals.objects(patientId=patient).order_by("date")] == [70, 72]
+
+
+def test_add_manual_vitals_accepts_date_without_timezone(mongo_mock):
+    """A date without a timezone is read as UTC."""
+    patient = create_patient()
+    _post_weight(patient, 70, "2026-01-15")
+    assert PatientVitals.objects(patientId=patient).first().date == datetime(2026, 1, 15)
+
+
 def test_add_manual_vitals_get_method_not_allowed(mongo_mock):
     """
     GET to the manual-vitals endpoint returns 405.  Only POST is accepted.
