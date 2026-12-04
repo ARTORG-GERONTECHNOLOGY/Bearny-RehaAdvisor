@@ -803,8 +803,7 @@ def test_get_combined_health_data_allows_same_clinic_therapist():
     finally:
         _ds.TESTING = True
 
-    # 200 (no data) or 200 with empty list is fine; 403 is not acceptable
-    assert resp.status_code != 403
+    assert resp.status_code == 200
 
 
 # ===========================================================================
