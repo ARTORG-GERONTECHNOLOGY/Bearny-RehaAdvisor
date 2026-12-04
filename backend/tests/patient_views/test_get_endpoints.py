@@ -58,6 +58,7 @@ from core.models import (
     Patient,
     PatientICFRating,
     PatientInterventionLogs,
+    PatientVitals,
     QuestionnaireAssignment,
     RehabilitationPlan,
     SleepData,
@@ -2042,6 +2043,26 @@ def test_combined_health_adherence_buckets_scheduled_and_completed_on_the_same_d
     assert row["scheduled"] == 1, "the session was bucketed on its UTC day, not the local one"
     assert row["completed"] == 1
     assert row["pct"] == 100
+
+
+def test_combined_health_shows_vitals_on_their_local_day(mongo_mock):
+    """Vitals go on their Zurich day, on the wearable row if there is one, and the range covers whole local days."""
+    patient, _, _, _ = setup_basic_plan(with_plan=False)
+    FitbitData(user=patient.userId, date=datetime(2026, 1, 15), steps=1000).save()
+    for date, weight in [
+        (datetime(2026, 1, 13, 23, 30), 70),  # 14 Jan, 00:30 local
+        (datetime(2026, 1, 14, 23, 30), 71),  # 15 Jan, 00:30 local
+        (datetime(2026, 1, 15, 23, 30), 72),  # 16 Jan, outside the range
+    ]:
+        PatientVitals(patientId=patient, user=patient.userId, date=date, weight_kg=weight).save()
+
+    resp = client.get(
+        f"/api/patients/health-combined-history/{patient.id}/?from=2026-01-14&to=2026-01-15",
+        HTTP_AUTHORIZATION="Bearer test",
+    )
+    assert resp.status_code == 200, resp.content.decode()
+    rows = [(r["date"], r["steps"], r["weight_kg"]) for r in resp.json()["fitbit"]]
+    assert rows == [("2026-01-14", None, 70), ("2026-01-15", 1000, 71)]
 
 
 def test_therapist_plan_for_a_patient_with_two_plan_documents(mongo_mock):

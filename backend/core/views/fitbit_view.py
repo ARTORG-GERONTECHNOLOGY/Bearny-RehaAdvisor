@@ -31,6 +31,7 @@ from core.views.wearable_utils import (
     _resolve_user_for_fitbit_status,
     avg_excluding_zero,
     fetch_merged_wearable_records,
+    local_day_bounds,
     local_day_key,
 )
 
@@ -106,9 +107,11 @@ def fitbit_summary(request, patient_id=None):
         days = max(1, min(int(request.GET.get("days", 7)), 31))
 
         end = timezone.now()
-        start = (end - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        today_local = timezone.localtime(end).date()
+        # Up to the end of today: today's rows are stored at 00:00 UTC, which is still ahead just after local midnight.
+        start, range_end = local_day_bounds(today_local - timedelta(days=days - 1), today_local)
 
-        qs = WearableModel.objects(user=patient.userId, date__gte=start, date__lte=end).order_by("date")
+        qs = WearableModel.objects(user=patient.userId, date__gte=start, date__lte=range_end).order_by("date")
 
         # Backfill any historical days missing from the DB (Fitbit only — GH gaps
         # are filled by background tasks).
@@ -135,7 +138,9 @@ def fitbit_summary(request, patient_id=None):
 
                     if missing_dates:
                         fetch_fitbit_date_range_for_user(user, min(missing_dates), max(missing_dates))
-                        qs = WearableModel.objects(user=patient.userId, date__gte=start, date__lte=end).order_by("date")
+                        qs = WearableModel.objects(user=patient.userId, date__gte=start, date__lte=range_end).order_by(
+                            "date"
+                        )
             except Exception:
                 logger.exception("[fitbit_summary] backfill check failed for user=%s", user)
 
@@ -143,7 +148,7 @@ def fitbit_summary(request, patient_id=None):
         # Pull patient vitals (BP) for range
         # Prefer latest entry per day (manual/device/provider)
         # -----------------------------
-        vitals_qs = PatientVitals.objects(patientId=patient, date__gte=start, date__lte=end).order_by("-date")
+        vitals_qs = PatientVitals.objects(patientId=patient, date__gte=start, date__lte=range_end).order_by("-date")
 
         vitals_by_day = {}  # "YYYY-MM-DD" -> {"bp_sys":..., "bp_dia":..., "weight_kg":...}
         for v in vitals_qs:
@@ -201,7 +206,7 @@ def fitbit_summary(request, patient_id=None):
 
         # ---------- Build daily ----------
         # Per-day merge: GH where real data, Fitbit fills gaps
-        qs = fetch_merged_wearable_records(patient.userId, start, end)
+        qs = fetch_merged_wearable_records(patient.userId, start, range_end)
         covered_days = set()
         for d in qs:
             sm = _sleep_minutes(d)
@@ -334,7 +339,7 @@ def fitbit_summary(request, patient_id=None):
         today = today_qs.first()
 
         # Keyed by the real current day (not today's record) so manual vitals surface even without a device sync.
-        vday_today = vitals_by_day.get(timezone.localtime(end).date().isoformat()) or {}
+        vday_today = vitals_by_day.get(today_local.isoformat()) or {}
 
         if today:
             sm = _sleep_minutes(today)
