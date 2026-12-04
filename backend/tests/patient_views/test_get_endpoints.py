@@ -2065,6 +2065,24 @@ def test_combined_health_shows_vitals_on_their_local_day(mongo_mock):
     assert rows == [("2026-01-14", None, 70), ("2026-01-15", 1000, 71)]
 
 
+def test_combined_health_merges_vitals_records_of_the_same_local_day(mongo_mock):
+    """Weight and blood pressure from separate records on one Zurich day both show; the later value wins."""
+    patient, _, _, _ = setup_basic_plan(with_plan=False)
+    for date, values in [
+        (datetime(2026, 1, 14, 23, 30), {"weight_kg": 70, "bp_sys": 130, "bp_dia": 85}),  # 15 Jan, 00:30 local
+        (datetime(2026, 1, 15, 7, 0), {"bp_sys": 120, "bp_dia": 80}),
+    ]:
+        PatientVitals(patientId=patient, user=patient.userId, date=date, **values).save()
+
+    resp = client.get(
+        f"/api/patients/health-combined-history/{patient.id}/?from=2026-01-15&to=2026-01-15",
+        HTTP_AUTHORIZATION="Bearer test",
+    )
+    assert resp.status_code == 200, resp.content.decode()
+    rows = [(r["date"], r["weight_kg"], r["bp_sys"], r["bp_dia"]) for r in resp.json()["fitbit"]]
+    assert rows == [("2026-01-15", 70, 120, 80)]
+
+
 def test_therapist_plan_for_a_patient_with_two_plan_documents(mongo_mock):
     """
     Regression: nothing enforces one RehabilitationPlan per patient and a few patients have two.

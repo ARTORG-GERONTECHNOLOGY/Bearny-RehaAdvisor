@@ -8,6 +8,7 @@ import random
 import re
 import tempfile
 from datetime import timedelta
+from types import SimpleNamespace
 from urllib.parse import urljoin
 
 import speech_recognition as sr
@@ -3984,15 +3985,19 @@ def get_combined_health_data(request, patient_id):
             key=lambda e: e.date,
         )
 
-        # manual vitals in the same window (keep latest per day)
+        # manual vitals in the same window (latest weight and latest BP per day, which can be in separate records)
         vitals_start, vitals_end = local_day_bounds(from_datetime.date(), to_datetime.date())
         vitals = PatientVitals.objects(patientId=patient, date__gte=vitals_start, date__lte=vitals_end).order_by("date")
 
-        manual_by_day: dict[datetime.date, PatientVitals] = {}
+        manual_by_day: dict[datetime.date, SimpleNamespace] = {}
         for v in vitals:
-            day = _local_day(v.date)
-            if day not in manual_by_day or v.date > manual_by_day[day].date:
-                manual_by_day[day] = v
+            man = manual_by_day.setdefault(
+                _local_day(v.date), SimpleNamespace(weight_kg=None, bp_sys=None, bp_dia=None)
+            )
+            if v.weight_kg is not None:
+                man.weight_kg = v.weight_kg
+            if v.bp_sys is not None or v.bp_dia is not None:
+                man.bp_sys, man.bp_dia = v.bp_sys, v.bp_dia
 
         fitbit_data = []
         # existing Fitbit days
