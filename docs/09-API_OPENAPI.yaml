@@ -574,8 +574,8 @@ paths:
   /api/patients/health-combined-history/{patient_id}/:
     get:
       tags: [Patients, Fitbit]
-      summary: Combined health history (effective mapping)
-      description: Runtime mapping resolves to `patient_views.get_combined_health_data` due to first-match URL order.
+      summary: Combined health history
+      description: Daily wearable data merged with manual vitals, plus questionnaire answers and adherence, for a date range.
       parameters:
         - $ref: '#/components/parameters/patient_id'
       responses:
