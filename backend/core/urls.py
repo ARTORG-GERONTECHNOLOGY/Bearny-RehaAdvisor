@@ -262,11 +262,6 @@ urlpatterns = [
         name="fitbit_status",
     ),  # API endpoint to check connection
     path(
-        "api/fitbit/health-data/<str:patient_id>/",
-        fitbit_views.get_fitbit_health_data,
-        name="fitbit_health_data",
-    ),
-    path(
         "api/patients/healthstatus-history/<str:patient_id>/",
         patient_views.get_patient_healthstatus_history,
         name="get_patient_healthstatus_history",
@@ -330,19 +325,9 @@ urlpatterns = [
         name="google_health_summary",
     ),
     path(
-        "api/google-health/health-data/<str:patient_id>/",
-        google_health_views.get_google_health_data,
-        name="google_health_data",
-    ),
-    path(
         "api/google-health/manual_steps/<str:patient_id>/",
         google_health_views.google_manual_steps,
         name="google_manual_steps",
-    ),
-    path(
-        "api/google-health/combined-history/<str:patient_id>/",
-        google_health_views.google_health_combined_history,
-        name="google_health_combined_history",
     ),
     path(
         "api/google-health/disconnect/",

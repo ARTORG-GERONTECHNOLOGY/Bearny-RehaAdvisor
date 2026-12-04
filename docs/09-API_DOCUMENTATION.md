@@ -1483,14 +1483,6 @@ JWT required.
 
 ---
 
-#### `GET /api/fitbit/health-data/<patient_id>/`
-
-JWT required.
-
-**Response 200:** Raw Fitbit health data for the patient.
-
----
-
 #### `GET /api/fitbit/summary/`
 #### `GET /api/fitbit/summary/<patient_id>/`
 

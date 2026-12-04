@@ -40,7 +40,6 @@ Fitbit Web API (api.fitbit.com)
         ┌───────────┴────────────┐
         │ REST endpoints          │
         │  /api/fitbit/summary/   │
-        │  /api/fitbit/health-data│
         │  /api/patients/health-  │
         │    combined-history/    │
         └────────────────────────┘
@@ -343,60 +342,6 @@ Blood pressure and weight in `today` and `daily` are merged from `PatientVitals`
 
 ---
 
-### `GET /api/fitbit/health-data/<patient_id>/`
-
-Detailed day-by-day export including sleep, HR zones, and exercise sessions. No live Fitbit fetch — reads from MongoDB only.
-
-**Query parameters:**
-
-| Parameter | Default | Description |
-|---|---|---|
-| `from` | 30 days ago | Start date `YYYY-MM-DD` |
-| `to` | today | End date `YYYY-MM-DD` |
-
-**Response shape:**
-```json
-{
-  "data": [
-    {
-      "date": "04.05.2026",
-      "steps": 6200,
-      "resting_heart_rate": 60,
-      "floors": 8,
-      "distance": 4.8,
-      "calories": 2100,
-      "active_minutes": 35,
-      "breathing_rate": { "breathingRate": 14.2 },
-      "hrv": { "dailyRmssd": 38.5 },
-      "sleep": {
-        "sleep_minutes": 480,
-        "sleep_hours": 8.0,
-        "minutes_asleep": 435,
-        "sleep_start": "2026-05-03T23:00:00",
-        "sleep_end": "2026-05-04T07:00:00",
-        "awakenings": 2
-      },
-      "heart_rate_zones": [
-        { "name": "Fat Burn", "minutes": 22, "min": 97, "max": 135, "range_str": "97-135 bpm", "caloriesOut": 180 }
-      ],
-      "exercise": {
-        "sessions": [
-          { "name": "Walk", "duration_min": 35, "duration_hr": 0.58, "calories": 210, "averageHeartRate": 112, "maxHeartRate": 140 }
-        ]
-      },
-      "weight_kg": 72.5,
-      "bp_sys": 122,
-      "bp_dia": 78
-    }
-  ]
-}
-```
-
-Dates are returned in European format (`DD.MM.YYYY`).  
-`minutes_asleep` is the actual sleep time (matches the Fitbit app display). `sleep_minutes` in this endpoint is derived from `sleep_duration` (total time in bed, ms ÷ 60 000) for historical compatibility; prefer `minutes_asleep` for patient-facing display.
-
----
-
 ### `POST /api/fitbit/manual_steps/<patient_id>/`
 
 Allows a therapist to manually record a step count for a given date (for patients without a device).
@@ -421,7 +366,7 @@ Returns Fitbit data, questionnaire responses, and intervention adherence in a si
 
 **Query parameters:** `from`, `to` (both `YYYY-MM-DD`, default: last 30 days)
 
-`PatientVitals` entries are merged into `FitbitData` documents (and saved back to MongoDB) so the combined response has a unified per-day object.
+`PatientVitals` entries are merged into the matching day of the response, so each day is one object. Nothing is written to MongoDB.
 
 ---
 
@@ -499,7 +444,7 @@ If a user's quota is exhausted (HTTP 429), all subsequent fetches within the coo
    - `fetch_fitbit_today_for_user` ([fitbit_sync.py](../backend/core/views/fitbit_sync.py)) — today-only, on-demand
    - `fetch_fitbit_date_range_for_user` ([fitbit_sync.py](../backend/core/views/fitbit_sync.py)) — range backfill, on-demand when gaps detected
    - Management command ([fetch_fitbit_data.py](../backend/core/management/commands/fetch_fitbit_data.py)) — nightly 30-day bulk backfill
-3. **Expose it** in whichever endpoints need it (`fitbit_summary`, `get_fitbit_health_data`, `patient_views.get_combined_health_data`).
+3. **Expose it** in whichever endpoints need it (`fitbit_summary`, `patient_views.get_combined_health_data`).
 4. **Add tests** in [tests/fitbit_sync/test_fitbit_sync.py](../backend/tests/fitbit_sync/test_fitbit_sync.py) and [tests/fitbit_views/test_fitbit_views.py](../backend/tests/fitbit_views/test_fitbit_views.py).
 
 MongoDB is schema-less, so no migration is needed — new fields are `None` in existing documents until the next sync.

@@ -262,7 +262,7 @@ test.describe('IDOR — patient endpoints require authentication (ASVS 4.2.1)', 
     },
     {
       method: 'GET' as const,
-      path: `/fitbit/health-data/${FAKE_PATIENT_ID}/`,
+      path: `/patients/health-combined-history/${FAKE_PATIENT_ID}/`,
     },
   ];
 
