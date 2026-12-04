@@ -44,15 +44,6 @@ from core.views.fitbit_sync import fetch_fitbit_date_range_for_user, fetch_fitbi
 from core.views.google_health_sync import queue_google_health_today_sync
 
 
-def _normalize_exercise_field(raw) -> dict:
-    """Return exercise as {"sessions": [...]} regardless of whether raw is a list or dict."""
-    if isinstance(raw, dict):
-        return {"sessions": raw.get("sessions", [])}
-    if isinstance(raw, list):
-        return {"sessions": raw}
-    return {"sessions": []}
-
-
 def _sleep_minutes(entry: FitbitData) -> int:
     """Return sleep in minutes, matching what the Fitbit app shows.
 
