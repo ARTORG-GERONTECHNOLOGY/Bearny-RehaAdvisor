@@ -6,7 +6,6 @@ Endpoints covered
 -----------------
 - GET  /api/fitbit/status/<patient_id>/
 - GET  /api/fitbit/callback/
-- GET  /api/fitbit/health-data/<patient_id>/
 - POST /api/fitbit/manual_steps/<patient_id>/
 - GET  /api/fitbit/summary/<patient_id>/
 
@@ -38,7 +37,6 @@ from django.utils import timezone
 from core.models import (
     FitbitData,
     FitbitUserToken,
-    HeartRateZone,
     Patient,
     PatientVitals,
     SleepData,
@@ -311,28 +309,6 @@ def test_fitbit_callback_success_saves_token(mock_redis_factory, mock_post):
     assert mock_post.call_args.kwargs["timeout"]  # a stalled Fitbit endpoint must not pin a gunicorn thread
 
 
-def test_get_fitbit_health_data_patient_not_found():
-    resp = client.get(f"/api/fitbit/health-data/{ObjectId()}/", HTTP_AUTHORIZATION="Bearer test")
-    assert resp.status_code == 404
-    assert resp.json()["error"] == "Patient not found"
-
-
-def test_get_fitbit_health_data_success_empty_data():
-    _, _, _, patient = create_patient_graph()
-    resp = client.get(f"/api/fitbit/health-data/{patient.id}/", HTTP_AUTHORIZATION="Bearer test")
-    assert resp.status_code == 200
-    assert resp.json()["data"] == []
-
-
-def test_get_fitbit_health_data_with_date_range():
-    _, _, _, patient = create_patient_graph()
-    resp = client.get(
-        f"/api/fitbit/health-data/{patient.id}/?from=2026-01-01&to=2026-01-31", HTTP_AUTHORIZATION="Bearer test"
-    )
-    assert resp.status_code == 200
-    assert resp.json()["data"] == []
-
-
 def test_manual_steps_method_not_allowed():
     resp = client.get(f"/api/fitbit/manual_steps/{ObjectId()}/", HTTP_AUTHORIZATION="Bearer test")
     assert resp.status_code == 405
@@ -569,52 +545,6 @@ def test_fitbit_summary_period_daily_includes_vitals_only_day(mock_fetch):
     assert body["period"]["averages"]["bp_sys"] == 118
 
 
-def test_get_fitbit_health_data_success_with_entries():
-    _, _, patient_user, patient = create_patient_graph()
-    today = timezone.now().date()
-    dt0 = datetime.combine(today, time.min)
-    FitbitData(
-        user=patient_user,
-        date=dt0,
-        steps=1500,
-        active_minutes=45,
-        exercise={
-            "sessions": [
-                {
-                    "logId": 1,
-                    "name": "Walk",
-                    "duration": 1800000,
-                    "averageHeartRate": 110,
-                    "maxHeartRate": 130,
-                    "calories": 120,
-                }
-            ]
-        },
-        sleep=SleepData(
-            sleep_duration=5400000,
-            sleep_start="2026-01-01T23:00:00",
-            sleep_end="2026-01-02T06:30:00",
-            awakenings=1,
-        ),
-        heart_rate_zones=[HeartRateZone(name="Fat Burn", minutes=20, min=100, max=130)],
-    ).save()
-    PatientVitals(
-        patientId=patient,
-        user=patient_user,
-        date=dt0,
-        weight_kg=70.5,
-        bp_sys=118,
-        bp_dia=76,
-    ).save()
-
-    resp = client.get(f"/api/fitbit/health-data/{patient.id}/", HTTP_AUTHORIZATION="Bearer test")
-    assert resp.status_code == 200
-    data = resp.json()["data"]
-    assert len(data) == 1
-    assert data[0]["sleep"]["sleep_hours"] > 0
-    assert len(data[0]["heart_rate_zones"]) == 1
-
-
 @patch(
     "core.views.fitbit_view.fetch_fitbit_today_for_user",
     side_effect=Exception("sync failed"),
@@ -651,38 +581,6 @@ def test_fitbit_summary_does_not_bypass_cooldown(mock_fetch):
     mock_fetch.assert_called_once()
     _, kwargs = mock_fetch.call_args
     assert kwargs.get("bypass_cooldown", False) is False
-
-
-# ---------------------------------------------------------------------------
-# minutes_asleep and wear_time_minutes in API responses
-# ---------------------------------------------------------------------------
-
-
-def test_health_data_includes_minutes_asleep():
-    """health-data endpoint returns minutes_asleep in the sleep object."""
-    _, _, patient_user, patient = create_patient_graph()
-    today = timezone.now().date()
-    dt0 = datetime.combine(today, time.min)
-    FitbitData(
-        user=patient_user,
-        date=dt0,
-        sleep=SleepData(
-            sleep_duration=28800000,  # 8h in bed
-            minutes_asleep=435,  # 7h15m actually asleep
-            sleep_start="2026-01-01T22:00:00",
-            sleep_end="2026-01-02T06:00:00",
-        ),
-    ).save()
-
-    resp = client.get(
-        f"/api/fitbit/health-data/{patient.id}/",
-        HTTP_AUTHORIZATION="Bearer test",
-    )
-    assert resp.status_code == 200
-    entry = resp.json()["data"][0]
-    assert entry["sleep"]["minutes_asleep"] == 435
-    # sleep_hours still reflects time-in-bed (8.0h)
-    assert entry["sleep"]["sleep_hours"] == pytest.approx(8.0, rel=1e-2)
 
 
 # ---------------------------------------------------------------------------
@@ -869,26 +767,6 @@ def test_fitbit_summary_daily_includes_wear_time_minutes(mock_fetch):
     daily = resp.json()["period"]["daily"]
     assert len(daily) >= 1
     assert daily[0]["wear_time_minutes"] == 480
-
-
-def test_get_fitbit_health_data_includes_wear_time_minutes():
-    """health-data endpoint must return wear_time_minutes per day."""
-    _, _, patient_user, patient = create_patient_graph()
-    from datetime import datetime, time
-
-    today = timezone.now().date()
-    FitbitData(
-        user=patient_user,
-        date=datetime.combine(today, time.min),
-        steps=500,
-        wear_time_minutes=360,
-    ).save()
-
-    resp = client.get(f"/api/fitbit/health-data/{patient.id}/", HTTP_AUTHORIZATION="Bearer test")
-    assert resp.status_code == 200
-    data = resp.json()["data"]
-    assert len(data) >= 1
-    assert data[0]["wear_time_minutes"] == 360
 
 
 # ---------------------------------------------------------------------------

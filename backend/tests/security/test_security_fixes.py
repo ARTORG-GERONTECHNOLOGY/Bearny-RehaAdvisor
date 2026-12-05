@@ -1010,7 +1010,6 @@ def _xhrj_sweep_cases(w):
             (),
             intruder,
         ),
-        ("google-health-data", google_health_view.get_google_health_data, "get", "/", None, (pa,), th_b),
         ("user-info", auth_views.get_user_info, "get", "/", None, (pa_user,), intruder),
         ("analytics-log-spoofed-user", therapist_views.create_log, "post", "/", {"user": th_a_id}, (), th_b),
         (

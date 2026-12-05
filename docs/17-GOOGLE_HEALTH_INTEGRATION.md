@@ -123,9 +123,7 @@ All endpoints require `IsAuthenticated` and accept either a Patient ID or a User
 | `GET` | `/api/google-health/callback/` | OAuth callback — receives `code` and `state` |
 | `GET` | `/api/google-health/status/<patient_id>/` | Connection status, `wearable_device`, and the fields that drive the patient banner (see below) |
 | `GET` | `/api/google-health/summary/<patient_id>/` | Today's metrics + 7-day (or `?days=N`) period averages |
-| `GET` | `/api/google-health/health-data/<patient_id>/` | Raw daily rows for a date range (`?from=&to=`) |
 | `POST` | `/api/google-health/manual_steps/<patient_id>/` | Manually write steps for a day |
-| `GET` | `/api/google-health/combined-history/<patient_id>/` | Combined wearable + questionnaire + adherence history |
 | `DELETE` | `/api/google-health/disconnect/` | Revoke token for the current user |
 
 ### Status fields behind the patient banner

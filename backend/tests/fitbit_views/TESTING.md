@@ -7,16 +7,13 @@ This document describes tests in
 
 ## Endpoints and coverage
 
-| Endpoint | HTTP verb | Tests |
-|---|---|---|
-| `/api/fitbit/status/<patient_id>/` | GET | 4 |
-| `/api/fitbit/callback/` | GET | 5 |
-| `/api/fitbit/health-data/<patient_id>/` | GET | 3 |
-| `/api/fitbit/manual_steps/<patient_id>/` | POST/GET | 5 |
-| `/api/fitbit/summary/(<patient_id>/)` | GET | 3 |
-| Helper functions | N/A | 7 |
-
-**Total: 35 tests**
+| Endpoint | HTTP verb |
+|---|---|
+| `/api/fitbit/status/<patient_id>/` | GET |
+| `/api/fitbit/callback/` | GET |
+| `/api/fitbit/manual_steps/<patient_id>/` | POST/GET |
+| `/api/fitbit/summary/(<patient_id>/)` | GET |
+| Helper functions | N/A |
 
 ---
 
@@ -31,8 +28,6 @@ This document describes tests in
   - invalid user
   - token exchange non-200
   - successful token exchange and persistence
-- Health-data endpoint not-found and empty-data success.
-- Health-data endpoint non-empty success path including exercise/sleep/heart-zone normalization.
 - Manual steps endpoint validation errors and patient resolution failure.
 - Manual steps success path (`update_one` called with upsert).
 - Fitbit summary endpoint:
@@ -40,15 +35,6 @@ This document describes tests in
   - minimal success response
   - populated daily data + vitals merge path
   - internal error handling
-- Combined-history endpoint:
-  - patient-not-found branch
-  - merged response success path across fitbit/questionnaire/adherence
-  - invalid `from/to` input error branch
-  - **`wear_time_minutes` and `minutes_asleep` present in FitbitEntry when recorded**
-  - **`wear_time_minutes` and `minutes_asleep` are `null` in FitbitEntry when not recorded**
-  - **questionnaire rows expose export-ready fields: `comment`, `audio_url`, `media_urls`, and normalized answer arrays**
-- Health-data endpoint:
-  - **`minutes_asleep` returned in `sleep` object (actual sleep vs time-in-bed)**
 - Helpers: threshold defaults/merge, averaging utility, patient resolver, sleep-minute conversion, and `_date`.
 - **Regression — `_sleep_minutes` prefers `minutes_asleep`**: when both `minutes_asleep` and `sleep_duration` are present, `_sleep_minutes` returns `minutes_asleep` (actual sleep, matches Fitbit app), not `sleep_duration ÷ 60 000` (time in bed).
 - **Regression — `_sleep_minutes` fallback**: when `minutes_asleep` is absent (legacy records), falls back to `sleep_duration ÷ 60 000`.

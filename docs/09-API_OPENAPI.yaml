@@ -574,8 +574,8 @@ paths:
   /api/patients/health-combined-history/{patient_id}/:
     get:
       tags: [Patients, Fitbit]
-      summary: Combined health history (effective mapping)
-      description: Runtime mapping resolves to `patient_views.get_combined_health_data` due to first-match URL order.
+      summary: Combined health history
+      description: Daily wearable data merged with manual vitals, plus questionnaire answers and adherence, for a date range.
       parameters:
         - $ref: '#/components/parameters/patient_id'
       responses:
@@ -928,20 +928,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/FitbitStatusResponse' }
-
-  /api/fitbit/health-data/{patient_id}/:
-    get:
-      tags: [Fitbit]
-      summary: Fitbit health data history
-      parameters:
-        - $ref: '#/components/parameters/patient_id'
-      responses:
-        '200':
-          description: Fitbit health data
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/FitbitHealthDataResponse' }
-        '404': { $ref: '#/components/responses/NotFound' }
 
   /api/fitbit/summary/:
     get:
@@ -1736,37 +1722,6 @@ components:
         success: { type: boolean }
         steps: { type: integer }
         date: { type: string }
-    FitbitHealthDataEntry:
-      type: object
-      properties:
-        date: { type: string }
-        steps: { type: integer, nullable: true }
-        active_minutes: { type: integer, nullable: true }
-        resting_heart_rate: { type: integer, nullable: true }
-        floors: { type: integer, nullable: true }
-        distance: { type: number, nullable: true }
-        calories: { type: integer, nullable: true }
-        breathing_rate: { type: number, nullable: true }
-        hrv: { type: number, nullable: true }
-        sleep:
-          type: object
-          nullable: true
-          additionalProperties: true
-        heart_rate_zones:
-          type: array
-          items: { type: object, additionalProperties: true }
-        exercise:
-          type: object
-          additionalProperties: true
-        weight_kg: { type: number, nullable: true }
-        bp_sys: { type: integer, nullable: true }
-        bp_dia: { type: integer, nullable: true }
-    FitbitHealthDataResponse:
-      type: object
-      properties:
-        data:
-          type: array
-          items: { $ref: '#/components/schemas/FitbitHealthDataEntry' }
     FitbitSummaryResponse:
       type: object
       additionalProperties: true

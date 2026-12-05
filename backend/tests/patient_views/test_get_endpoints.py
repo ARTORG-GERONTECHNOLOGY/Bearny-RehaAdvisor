@@ -51,6 +51,7 @@ from core.models import (
     FitbitData,
     GoogleHealthData,
     HealthQuestionnaire,
+    HeartRateZone,
     Intervention,
     InterventionAssignment,
     LibraryInterventionLogs,
@@ -2162,6 +2163,9 @@ def test_combined_health_data_includes_minutes_asleep_for_fitbit_patient(mongo_m
             sleep_duration=17_760_000,  # 296 min time-in-bed (901-28 Sep 30)
             minutes_asleep=156,  # actual sleep
         ),
+        wear_time_minutes=360,
+        heart_rate_zones=[HeartRateZone(name="Fat Burn", minutes=20, caloriesOut=120, min=100, max=130)],
+        exercise={"sessions": [{"name": "Walk", "duration": 1_800_000}]},
     ).save()
 
     resp = client.get(
@@ -2177,6 +2181,11 @@ def test_combined_health_data_includes_minutes_asleep_for_fitbit_patient(mongo_m
     assert s["minutes_asleep"] == 156
     assert s["sleep_duration"] == 17_760_000
     assert s["minutes_asleep"] != s["sleep_duration"] // 60000  # 156 != 296
+    assert sleep_rows[0]["wear_time_minutes"] == 360
+    assert sleep_rows[0]["heart_rate_zones"] == [
+        {"name": "Fat Burn", "minutes": 20, "caloriesOut": 120, "min": 100, "max": 130}
+    ]
+    assert sleep_rows[0]["exercise"] == {"sessions": [{"name": "Walk", "duration": 1_800_000}]}
 
 
 def test_combined_health_data_inflated_gh_record_passes_through_faithfully(mongo_mock):

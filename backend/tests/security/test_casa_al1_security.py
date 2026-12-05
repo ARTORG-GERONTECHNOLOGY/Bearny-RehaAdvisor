@@ -13,7 +13,7 @@ Covers:
   - change_password / reset_password_view invalidate user tokens
   - fitbit_auth_init nonce endpoint
   - fitbit_callback nonce validation
-  - IDOR checks on get_patient_plan, mark_intervention_completed, get_fitbit_health_data
+  - IDOR checks on get_patient_plan, mark_intervention_completed, get_combined_health_data
   - Django admin not mounted
   - nginx ssl_ciphers
 """
@@ -756,55 +756,54 @@ def test_mark_intervention_completed_allows_patient_self():
 
 
 # ===========================================================================
-# IDOR — get_fitbit_health_data
+# IDOR — get_combined_health_data
 # ===========================================================================
 
 
-def test_get_fitbit_health_data_blocks_wrong_clinic_therapist():
+def test_get_combined_health_data_blocks_wrong_clinic_therapist():
     """
     A therapist from a different clinic must receive 403 when requesting
-    Fitbit health data for a patient they don't manage.
+    combined health data for a patient they don't manage.
     """
     from django.conf import settings as _ds
 
-    from core.views.fitbit_view import get_fitbit_health_data
+    from core.views.patient_views import get_combined_health_data
 
-    _, th_a = _make_therapist("th_a_fitbit_idor", ["Inselspital"])
-    th_user_b, _ = _make_therapist("th_b_fitbit_idor", ["Bern"])
-    patient, _ = _make_patient("fitbit_idor_pt", "Inselspital", th_a)
+    _, th_a = _make_therapist("th_a_health_idor", ["Inselspital"])
+    th_user_b, _ = _make_therapist("th_b_health_idor", ["Bern"])
+    patient, _ = _make_patient("health_idor_pt", "Inselspital", th_a)
 
-    req = factory.get(f"/api/fitbit/health-data/{patient.id}/")
+    req = factory.get(f"/api/patients/health-combined-history/{patient.id}/")
     force_authenticate(req, user=SimpleNamespace(is_authenticated=True, id=str(th_user_b.id)))
 
     _ds.TESTING = False
     try:
-        resp = get_fitbit_health_data(req, patient_id=str(patient.id))
+        resp = get_combined_health_data(req, patient_id=str(patient.id))
     finally:
         _ds.TESTING = True
 
     assert resp.status_code == 403
 
 
-def test_get_fitbit_health_data_allows_same_clinic_therapist():
-    """A therapist in the same clinic may read Fitbit health data."""
+def test_get_combined_health_data_allows_same_clinic_therapist():
+    """A therapist in the same clinic may read combined health data."""
     from django.conf import settings as _ds
 
-    from core.views.fitbit_view import get_fitbit_health_data
+    from core.views.patient_views import get_combined_health_data
 
-    th_user_a, th_a = _make_therapist("th_a_fitbit_ok", ["Inselspital"])
-    patient, _ = _make_patient("fitbit_ok_pt", "Inselspital", th_a)
+    th_user_a, th_a = _make_therapist("th_a_health_ok", ["Inselspital"])
+    patient, _ = _make_patient("health_ok_pt", "Inselspital", th_a)
 
-    req = factory.get(f"/api/fitbit/health-data/{patient.id}/")
+    req = factory.get(f"/api/patients/health-combined-history/{patient.id}/")
     force_authenticate(req, user=SimpleNamespace(is_authenticated=True, id=str(th_user_a.id)))
 
     _ds.TESTING = False
     try:
-        resp = get_fitbit_health_data(req, patient_id=str(patient.id))
+        resp = get_combined_health_data(req, patient_id=str(patient.id))
     finally:
         _ds.TESTING = True
 
-    # 200 (no data) or 200 with empty list is fine; 403 is not acceptable
-    assert resp.status_code != 403
+    assert resp.status_code == 200
 
 
 # ===========================================================================
