@@ -8,7 +8,6 @@ import {
   FaChartBar,
   FaEdit,
   FaUndo,
-  FaGlobe,
   FaFilter,
   FaChevronDown,
 } from 'react-icons/fa';
@@ -22,6 +21,7 @@ import {
   indexLibraryCompletions,
 } from '@/utils/interventions';
 import { Intervention } from '@/types';
+import { InterventionMetaRow } from '@/components/common/InterventionMeta';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Field } from '@/components/ui/field';
@@ -230,18 +230,12 @@ const InterventionLeftPanel: React.FC<InterventionLeftPanelProps> = ({
             )}
           </CardTitle>
           <CardDescription>
-            {/* Meta row: content type + language info */}
-            <div className="text-zinc-500 text-xs flex items-center gap-2 flex-wrap">
-              <span>{t(String(typeLabel))}</span>
-              <span>·</span>
-
-              {!!langLabel && (
-                <span className="flex items-center gap-1">
-                  <FaGlobe />
-                  {langs.length > 0 ? langs.map((l) => l.toUpperCase()).join(', ') : langLabel}
-                </span>
-              )}
-            </div>
+            <InterventionMetaRow
+              typeLabel={t(String(typeLabel))}
+              languages={langs.length > 0 ? langs : langLabel ? [langLabel] : []}
+              rating={intervention.avg_rating}
+              ratingCount={intervention.rating_count}
+            />
             {completedFromLibrary && (
               <Badge
                 variant="dashboard"

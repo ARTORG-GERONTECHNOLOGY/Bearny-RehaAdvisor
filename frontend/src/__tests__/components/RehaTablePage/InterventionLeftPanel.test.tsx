@@ -195,6 +195,23 @@ describe('InterventionLeftPanel', () => {
       openSection('Active interventions');
       expect(screen.getByText('Custom Type')).toBeInTheDocument();
     });
+
+    it('shows the all-patients rating next to type and languages', () => {
+      const all = [
+        makeIntervention({ available_languages: ['de', 'en'], avg_rating: 4, rating_count: 5 }),
+      ];
+      renderPanel({ data: { visibleItems: all, allItems: all } });
+      openSection('All interventions');
+      expect(screen.getByText('DE, EN')).toBeInTheDocument();
+      expect(screen.getByTestId('compact-rating')).toHaveTextContent('4.0 (5)');
+    });
+
+    it('shows no rating on a card nobody has rated', () => {
+      const active = [makeIntervention({ avg_rating: null, rating_count: 0 })];
+      renderPanel({ data: { activeItems: active } });
+      openSection('Active interventions');
+      expect(screen.queryByTestId('compact-rating')).not.toBeInTheDocument();
+    });
   });
 
   // ------------------------------------------------------------------

@@ -16,6 +16,8 @@ export interface InterventionTypeTh {
   link?: string;
   avg_rating?: number | null;
   rating_count?: number;
+  language?: string;
+  available_languages?: string[];
 }
 // src/types/AdminEntry.ts
 export interface AdminEntry {

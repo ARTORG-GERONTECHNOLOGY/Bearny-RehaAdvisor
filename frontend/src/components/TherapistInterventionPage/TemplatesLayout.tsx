@@ -1,8 +1,8 @@
 // src/components/TherapistInterventionPage/TemplatesLayout.tsx
 import React from 'react';
 import { FaPlus, FaMinus, FaEdit } from 'react-icons/fa';
-import { getTagColor } from '@/utils/interventions';
 import FilterBar from '@/components/TherapistInterventionPage/FilterBar';
+import { InterventionMetaRow } from '@/components/common/InterventionMeta';
 
 import type { TemplateItem } from '@/types/templates';
 import type { TemplateSegment } from '@/utils/templateSchedule';
@@ -36,6 +36,7 @@ type Props = {
   onRemoveTemplateItem: (diagnosis: string, interventionId: string) => void;
 
   browseAllItems: InterventionTypeTh[];
+  getLibraryItem: (intId: string) => InterventionTypeTh | undefined;
   findTemplateFor: (intId: string) => TemplateItem | undefined;
   onOpenAssign: (id: string, title?: string, mode?: 'create' | 'modify') => void;
   onBrowseItemClick: (intervention: InterventionTypeTh) => void;
@@ -45,7 +46,12 @@ type Props = {
   onResetFilters: () => void;
 
   timeline: React.ReactNode;
-  tagColors: Record<string, string>;
+};
+
+const languagesOf = (it: InterventionTypeTh | undefined): string[] => {
+  if (!it) return [];
+  if (it.available_languages?.length) return it.available_languages;
+  return it.language ? [it.language] : [];
 };
 
 const TemplatesLayout: React.FC<Props> = ({
@@ -59,6 +65,7 @@ const TemplatesLayout: React.FC<Props> = ({
   onModifyTemplate,
   onRemoveTemplateItem,
   browseAllItems,
+  getLibraryItem,
   findTemplateFor,
   onOpenAssign,
   onBrowseItemClick,
@@ -66,7 +73,6 @@ const TemplatesLayout: React.FC<Props> = ({
   onFilters,
   onResetFilters,
   timeline,
-  tagColors,
 }) => {
   return (
     <TooltipProvider>
@@ -84,67 +90,80 @@ const TemplatesLayout: React.FC<Props> = ({
               {!tLoading && templateItems.length === 0 && (
                 <div className="text-zinc-500">{t('No template items')}</div>
               )}
-              {templateItems.map((it, idx) => (
-                <Card
-                  key={`${it.intervention._id}-${it.diagnosis}-${idx}`}
-                  className="flex justify-between items-start p-3 cursor-pointer hover:shadow-md transition-shadow"
-                  onClick={() => onTemplateItemClick(it)}
-                  title={t('Click to view details')}
-                >
-                  <div>
-                    <div className="font-semibold text-sm">
-                      {translatedTitles[it.intervention._id]?.title || it.intervention.title}
-                      {translatedTitles[it.intervention._id]?.lang && (
-                        <span className="text-muted-foreground ms-2 text-xs">
-                          ({t('Translated from')}: {translatedTitles[it.intervention._id]?.lang})
-                        </span>
-                      )}
+              {templateItems.map((it, idx) => {
+                const libraryItem = getLibraryItem(it.intervention._id);
+                const contentType = libraryItem?.content_type || it.intervention.content_type;
+                return (
+                  <Card
+                    key={`${it.intervention._id}-${it.diagnosis}-${idx}`}
+                    className="flex justify-between items-start p-3 cursor-pointer hover:shadow-md transition-shadow"
+                    onClick={() => onTemplateItemClick(it)}
+                    title={t('Click to view details')}
+                  >
+                    <div>
+                      <div className="font-semibold text-sm">
+                        {translatedTitles[it.intervention._id]?.title || it.intervention.title}
+                        {translatedTitles[it.intervention._id]?.lang && (
+                          <span className="text-muted-foreground ms-2 text-xs">
+                            ({t('Translated from')}: {translatedTitles[it.intervention._id]?.lang})
+                          </span>
+                        )}
+                      </div>
+
+                      <InterventionMetaRow
+                        typeLabel={contentType ? t(contentType) : ''}
+                        languages={languagesOf(libraryItem)}
+                        rating={libraryItem?.avg_rating}
+                        ratingCount={libraryItem?.rating_count}
+                      />
+
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {t('For')}: {it.diagnosis}
+                      </div>
+
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {getSegments(it).map((seg, i) => (
+                          <div key={i}>{segmentSummary(seg, it)}</div>
+                        ))}
+                      </div>
                     </div>
 
-                    <div className="text-xs text-muted-foreground">
-                      {t('For')}: {it.diagnosis}
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <ButtonGroup orientation="vertical">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              size="dashboard"
+                              variant="secondary"
+                              onClick={() => onModifyTemplate(it)}
+                              className="px-2"
+                            >
+                              <FaEdit />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent side="left">{t('Modify')}</TooltipContent>
+                        </Tooltip>
+
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              size="dashboard"
+                              variant="secondary"
+                              onClick={() =>
+                                onRemoveTemplateItem(it.diagnosis, it.intervention._id)
+                              }
+                              className="px-2"
+                            >
+                              <FaMinus className="text-nok" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent side="left">{t('Remove')}</TooltipContent>
+                        </Tooltip>
+                      </ButtonGroup>
                     </div>
-
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {getSegments(it).map((seg, i) => (
-                        <div key={i}>{segmentSummary(seg, it)}</div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div onClick={(e) => e.stopPropagation()}>
-                    <ButtonGroup orientation="vertical">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            size="dashboard"
-                            variant="secondary"
-                            onClick={() => onModifyTemplate(it)}
-                            className="px-2"
-                          >
-                            <FaEdit />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="left">{t('Modify')}</TooltipContent>
-                      </Tooltip>
-
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            size="dashboard"
-                            variant="secondary"
-                            onClick={() => onRemoveTemplateItem(it.diagnosis, it.intervention._id)}
-                            className="px-2"
-                          >
-                            <FaMinus className="text-nok" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="left">{t('Remove')}</TooltipContent>
-                      </Tooltip>
-                    </ButtonGroup>
-                  </div>
-                </Card>
-              ))}
+                  </Card>
+                );
+              })}
             </CardContent>
           </Card>
 
@@ -194,22 +213,12 @@ const TemplatesLayout: React.FC<Props> = ({
                       <div>
                         <div className="font-semibold text-sm">{displayTitle}</div>
 
-                        {(intervention.tags || []).length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1" aria-label={t('Tags')}>
-                            {(intervention.tags || []).map((tag) => (
-                              <Badge
-                                key={tag}
-                                className="px-2 py-1"
-                                style={{
-                                  backgroundColor: getTagColor(tagColors, tag) || 'gray',
-                                  color: '#fff',
-                                }}
-                              >
-                                {t(tag)}
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
+                        <InterventionMetaRow
+                          typeLabel={intervention.content_type ? t(intervention.content_type) : ''}
+                          languages={languagesOf(intervention)}
+                          rating={intervention.avg_rating}
+                          ratingCount={intervention.rating_count}
+                        />
                       </div>
 
                       <div onClick={(e) => e.stopPropagation()}>

@@ -79,6 +79,29 @@ describe('ProductPopup Error Handling', () => {
   });
 });
 
+describe('ProductPopup rating', () => {
+  it('shows the all-patients rating', () => {
+    render(
+      <ProductPopup
+        show={true}
+        item={{ ...mockItem, avg_rating: 4.5, rating_count: 6 }}
+        handleClose={() => {}}
+        tagColors={tagColors}
+      />
+    );
+    const summary = screen.getByTestId('rating-summary');
+    expect(summary).toHaveTextContent('4.5');
+    expect(summary).toHaveTextContent('(6)');
+  });
+
+  it('shows no rating line when nobody has rated the intervention', () => {
+    render(
+      <ProductPopup show={true} item={mockItem} handleClose={() => {}} tagColors={tagColors} />
+    );
+    expect(screen.queryByTestId('rating-summary')).not.toBeInTheDocument();
+  });
+});
+
 describe('ProductPopup language toggle', () => {
   it('shows the picked variant as-is instead of re-translating it to the app language', async () => {
     const { translateText } = jest.requireMock('@/utils/translate');

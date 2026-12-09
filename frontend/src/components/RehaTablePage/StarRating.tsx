@@ -61,7 +61,7 @@ const StarRating: React.FC<StarRatingProps> = ({
         return <Star key={i} fill={fill} id={`${uid}-${i}`} size={size} />;
       })}
       {showNumber && (
-        <span className="text-xs leading-none text-gray-500 ml-1 mt-0.5">{value}</span>
+        <span className="text-xs leading-none text-gray-500 ml-1 mt-0.5">{value.toFixed(1)}</span>
       )}
       {hasCount && (
         <span className="text-xs leading-none text-gray-400 ml-1 mt-0.5">({count})</span>

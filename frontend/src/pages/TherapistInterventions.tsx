@@ -267,6 +267,15 @@ const TherapistRecomendations: React.FC = observer(() => {
     });
   }, [recommendations, libraryFilters, translatedTitles, t]);
 
+  const recommendationsById = useMemo(
+    () => new Map(recommendations.map((r) => [r._id, r])),
+    [recommendations]
+  );
+  const getLibraryItem = useCallback(
+    (id: string) => recommendationsById.get(id),
+    [recommendationsById]
+  );
+
   const templateFilteredAll = useMemo(() => {
     return filterInterventions(recommendations, translatedTitles, {
       diagnosisFilter: templatesFilters.tDiagnosisFilter,
@@ -708,7 +717,7 @@ const TherapistRecomendations: React.FC = observer(() => {
   };
 
   const handleTemplateItemClick = (it: TemplateItem) => {
-    const full = recommendations.find((r) => r._id === it.intervention._id);
+    const full = getLibraryItem(it.intervention._id);
     if (full) handleItemClick(full);
     else
       setError(
@@ -1146,6 +1155,7 @@ const TherapistRecomendations: React.FC = observer(() => {
               onRemoveTemplateItem={removeTemplateItem}
               // browse all list
               browseAllItems={templateFilteredAll}
+              getLibraryItem={getLibraryItem}
               findTemplateFor={findTemplateFor}
               onOpenAssign={openAssignToTemplate}
               onBrowseItemClick={handleItemClick}
@@ -1161,7 +1171,6 @@ const TherapistRecomendations: React.FC = observer(() => {
                   translatedTitles={translatedTitles}
                 />
               }
-              tagColors={tagColors}
             />
           </>
         )}

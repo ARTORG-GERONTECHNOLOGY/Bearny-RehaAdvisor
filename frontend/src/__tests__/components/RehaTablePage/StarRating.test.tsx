@@ -92,7 +92,7 @@ describe('StarRating', () => {
 
   it('shows numeric value when showNumber is true', () => {
     render(<StarRating value={4} showNumber />);
-    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.getByText('4.0')).toBeInTheDocument();
   });
 
   it('renders max stars as SVG elements', () => {

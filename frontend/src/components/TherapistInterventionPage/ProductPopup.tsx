@@ -22,6 +22,7 @@ import {
 } from '@/utils/interventions';
 import ErrorAlert from '@/components/common/ErrorAlert';
 import TemplateAssignModal from '@/components/TherapistInterventionPage/TemplateAssignModal';
+import { RatingSummary } from '@/components/common/InterventionMeta';
 import { translateText } from '@/utils/translate';
 import { isHttpUrl } from '@/utils/urlUtils';
 import { getApiErrorMessage } from '@/utils/apiErrorMessages';
@@ -563,6 +564,15 @@ const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) =
                 String(effectiveItem.title || '')
               )}
             </DialogTitle>
+            {/* From the prop, not effectiveItem: a switched language variant carries no rating */}
+            <RatingSummary
+              rating={
+                isRecord(item) && typeof item.avg_rating === 'number' ? item.avg_rating : null
+              }
+              count={
+                isRecord(item) && typeof item.rating_count === 'number' ? item.rating_count : 0
+              }
+            />
           </DialogHeader>
 
           {error && <ErrorAlert message={error} onClose={() => setError('')} />}
