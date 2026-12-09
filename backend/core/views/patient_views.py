@@ -3261,15 +3261,11 @@ def _patient_ratings_for_therapist(patient, library_logs, star_q_ids):
     if not values_by_variant:
         return []
 
-    external_ids = {
-        iv.id: iv.external_id for iv in Intervention.objects(id__in=list(values_by_variant)).only("external_id")
-    }
+    refs = _intervention_refs(values_by_variant)
     groups: dict = {}
     for variant_id, values in values_by_variant.items():
-        external_id = external_ids.get(variant_id) or ""
-        group = groups.setdefault(
-            external_id or str(variant_id), {"_id": str(variant_id), "external_id": external_id, "values": []}
-        )
+        ref = refs[str(variant_id)]
+        group = groups.setdefault(ref, {"_id": str(variant_id), "external_id": ref, "values": []})
         group["values"].extend(values)
     return [
         {
