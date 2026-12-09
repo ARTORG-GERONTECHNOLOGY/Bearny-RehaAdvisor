@@ -503,12 +503,8 @@ const TherapistRecomendations: React.FC = observer(() => {
     });
   }, [templateItems, activeTemplateId]);
 
-  const openAssignToTemplate = (
-    id: string,
-    title?: string,
-    mode: 'create' | 'modify' = 'create'
-  ) => {
-    setAssignMode(mode);
+  const openAssignToTemplate = (id: string, title?: string) => {
+    setAssignMode('create');
     setAssignInterventionId(id);
     setAssignInterventionTitle(title);
     setAssignDiagnosis(templateDiag);
@@ -688,25 +684,28 @@ const TherapistRecomendations: React.FC = observer(() => {
     localStorage.setItem('templateSeenMap', JSON.stringify(updated));
   };
 
-  // Indexed by intervention id so browseAllItems rows don't each scan all of templateItems.
+  // Keyed by external_id so any language version of an intervention matches.
   const templateItemsByIntervention = useMemo(() => {
     const map = new Map<string, TemplateItem[]>();
     templateItems.forEach((it) => {
-      const list = map.get(it.intervention._id);
+      const key = it.intervention.external_id || it.intervention._id;
+      const list = map.get(key);
       if (list) list.push(it);
-      else map.set(it.intervention._id, [it]);
+      else map.set(key, [it]);
     });
     return map;
   }, [templateItems]);
 
   const findTemplateFor = useCallback(
-    (intId: string): TemplateItem | undefined => {
-      const candidates = templateItemsByIntervention.get(intId);
-      if (!candidates) return undefined;
-      if (templateDiag) {
-        return candidates.find((it) => it.diagnosis === templateDiag);
-      }
-      return candidates[0];
+    (intervention: Pick<InterventionTypeTh, '_id' | 'external_id'>): TemplateItem | undefined => {
+      const candidates = templateItemsByIntervention.get(
+        intervention.external_id || intervention._id
+      );
+      const matches = templateDiag
+        ? candidates?.filter((it) => it.diagnosis === templateDiag)
+        : candidates;
+      // A template may hold several language versions; prefer the row's own.
+      return matches?.find((it) => it.intervention._id === intervention._id) ?? matches?.[0];
     },
     [templateItemsByIntervention, templateDiag]
   );
