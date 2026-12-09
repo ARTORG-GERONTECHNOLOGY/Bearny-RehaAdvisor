@@ -2148,6 +2148,23 @@ def test_combined_health_merges_vitals_records_of_the_same_local_day(mongo_mock)
     assert rows == [("2026-01-15", 70, 120, 80)]
 
 
+def test_combined_health_includes_light_and_sedentary_minutes(mongo_mock):
+    """Wearable days carry light and sedentary minutes; manual-only days carry None."""
+    patient, _, _, _ = setup_basic_plan(with_plan=False)
+    GoogleHealthData(
+        user=patient.userId, date=datetime(2026, 1, 15), steps=1000, lightly_active_minutes=95, inactivity_minutes=610
+    ).save()
+    PatientVitals(patientId=patient, user=patient.userId, date=datetime(2026, 1, 14, 7, 0), weight_kg=70).save()
+
+    resp = client.get(
+        f"/api/patients/health-combined-history/{patient.id}/?from=2026-01-14&to=2026-01-15",
+        HTTP_AUTHORIZATION="Bearer test",
+    )
+    assert resp.status_code == 200, resp.content.decode()
+    rows = [(r["date"], r["lightly_active_minutes"], r["inactivity_minutes"]) for r in resp.json()["fitbit"]]
+    assert rows == [("2026-01-14", None, None), ("2026-01-15", 95, 610)]
+
+
 def test_therapist_plan_for_a_patient_with_two_plan_documents(mongo_mock):
     """
     Regression: nothing enforces one RehabilitationPlan per patient and a few patients have two.
