@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
@@ -9,6 +9,11 @@ jest.mock('@/components/Health/charts/AdherenceLine', () => ({
   default: React.forwardRef(() => <div data-testid="chart-adherence" />),
   averageAdherencePct: jest.fn(() => null),
   filterAdherenceInRange: jest.fn(() => []),
+}));
+jest.mock('@/components/Health/charts/SedentaryChart', () => ({
+  ...jest.requireActual('@/components/Health/charts/SedentaryChart'),
+  __esModule: true,
+  default: React.forwardRef(() => <div data-testid="chart-sedentary" />),
 }));
 jest.mock('@/components/Health/charts/SleepChart', () => ({
   __esModule: true,
@@ -102,6 +107,7 @@ jest.mock('@/components/ui/tooltip', () => ({
 import HealthMetricsCards from '@/components/Health/HealthMetricsCards';
 import type { HealthPageStore } from '@/stores/healthPageStore';
 import type { FitbitEntry } from '@/types/health';
+import { colors } from '@/lib/colors';
 
 // ── minimal store stub ────────────────────────────────────────────────────────
 const makeStore = (overrides: Partial<HealthPageStore> = {}): HealthPageStore =>
@@ -289,5 +295,24 @@ describe('HealthMetricsCards – cards with no data are not clickable', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     // Card label + dialog title + the detail table's "Steps" column header.
     expect(screen.getAllByText('Steps')).toHaveLength(3);
+  });
+
+  it('greys out sedentary days left out of the average in the detail table', async () => {
+    const user = userEvent.setup();
+    const sleep = { minutes_asleep: 420 };
+    const fitbitData: FitbitEntry[] = [
+      { date: '2024-01-09', inactivity_minutes: 700, wear_time_minutes: 1400, sleep },
+      { date: '2024-01-10', inactivity_minutes: 1300, wear_time_minutes: 1400 },
+    ];
+    render(
+      <HealthMetricsCards store={makeStore({ fitbitData })} t={t} lang="en" svgRefs={svgRefs} />
+    );
+
+    await user.click(
+      screen.getAllByRole('button').filter((el) => el.dataset.testid !== 'info-bubble-icon')[0]
+    );
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('700 min')).toHaveStyle({ color: colors.brand });
+    expect(dialog.getByText('1300 min')).toHaveStyle({ color: 'hsl(var(--muted-foreground))' });
   });
 });

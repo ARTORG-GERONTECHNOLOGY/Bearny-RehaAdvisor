@@ -20,7 +20,7 @@ export type MetricDetailColumn<Row> = {
   key: keyof Row;
   header: string;
   format: (value: number) => string;
-  color?: (value: number | null) => string | undefined;
+  color?: (value: number | null, row: Row) => string | undefined;
 };
 
 type Props<Row extends { date: string }> = {
@@ -92,7 +92,7 @@ const MetricDetailDialog = <Row extends { date: string }>({
                       <TableCell key={String(c.key)}>
                         <span
                           className="font-mono font-medium tabular-nums"
-                          style={{ color: c.color?.(value) }}
+                          style={{ color: c.color?.(value, r) }}
                         >
                           {value != null ? c.format(value) : '--'}
                         </span>

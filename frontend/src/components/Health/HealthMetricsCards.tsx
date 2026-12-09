@@ -636,6 +636,7 @@ const HealthMetricsCards: React.FC<Props> = observer(({ store, t, lang, svgRefs 
       key: 'sedentaryMinutes',
       header: t('sedentary_minutes'),
       format: (v) => `${Math.round(v)} ${t('min')}`,
+      color: (_, row) => (row.reliable ? colors.brand : 'hsl(var(--muted-foreground))'),
     },
   ];
   const sedentaryCard = (
