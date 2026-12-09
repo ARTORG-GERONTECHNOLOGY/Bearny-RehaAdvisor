@@ -50,18 +50,20 @@ const StarRating: React.FC<StarRatingProps> = ({
 
   const clamped = Math.min(value, max);
   const hasCount = typeof count === 'number' && count >= 0;
+  // An average (with a count) keeps one decimal; a single answer stays whole.
+  const label = hasCount ? value.toFixed(1) : String(value);
 
   return (
     <span
       className="inline-flex items-center gap-0.5 whitespace-nowrap"
-      aria-label={`${value}/${max}`}
+      aria-label={`${label}/${max}`}
     >
       {Array.from({ length: max }, (_, i) => {
         const fill = Math.min(1, Math.max(0, clamped - i));
         return <Star key={i} fill={fill} id={`${uid}-${i}`} size={size} />;
       })}
       {showNumber && (
-        <span className="text-xs leading-none text-gray-500 ml-1 mt-0.5">{value.toFixed(1)}</span>
+        <span className="text-xs leading-none text-gray-500 ml-1 mt-0.5">{label}</span>
       )}
       {hasCount && (
         <span className="text-xs leading-none text-gray-400 ml-1 mt-0.5">({count})</span>

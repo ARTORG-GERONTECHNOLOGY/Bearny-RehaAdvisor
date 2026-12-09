@@ -92,7 +92,7 @@ const InterventionStatsModal: React.FC<Props> = ({
       frequency: assigned?.frequency || '',
       notes: assigned?.notes || '',
     };
-  }, [intervention, patientData]);
+  }, [intervention, patientData, patientRating]);
 
   const title = intervention?.title || safeT(t, 'Intervention');
 

@@ -90,9 +90,15 @@ describe('StarRating', () => {
     expect(screen.getByLabelText('3/5')).toBeInTheDocument();
   });
 
-  it('shows numeric value when showNumber is true', () => {
+  it('shows a single answer as a whole number', () => {
     render(<StarRating value={4} showNumber />);
-    expect(screen.getByText('4.0')).toBeInTheDocument();
+    expect(screen.getByText('4')).toBeInTheDocument();
+  });
+
+  it('shows an average with one decimal, also in the aria-label', () => {
+    render(<StarRating value={4.25} count={4} showNumber />);
+    expect(screen.getByText('4.3')).toBeInTheDocument();
+    expect(screen.getByLabelText('4.3/5')).toBeInTheDocument();
   });
 
   it('renders max stars as SVG elements', () => {
