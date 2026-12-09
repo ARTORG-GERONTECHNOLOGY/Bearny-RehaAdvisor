@@ -266,7 +266,7 @@ const TemplatesLayout: React.FC<Props> = ({
                                   size="dashboard"
                                   variant="secondary"
                                   onClick={() =>
-                                    onRemoveTemplateItem(entry!.diagnosis, intervention._id)
+                                    onRemoveTemplateItem(entry!.diagnosis, entry!.intervention._id)
                                   }
                                   className="px-2"
                                 >

@@ -275,6 +275,28 @@ describe('TemplatesLayout', () => {
       expect(onRemoveTemplateItem).toHaveBeenCalledWith('COPD', 'int-2');
     });
 
+    it('sends the stored intervention id when the template holds another language version', () => {
+      const entry = templateItem({
+        diagnosis: 'COPD',
+        intervention: { _id: 'int-2-fr', title: 'Squats (FR)' },
+      });
+      const { onOpenAssign, onRemoveTemplateItem } = renderLayout({
+        browseAllItems: [browseItem()],
+        findTemplateFor: () => entry,
+      });
+
+      const row = screen
+        .getByText('Squats')
+        .closest('[title="Click to view details"]') as HTMLElement;
+      const [modifyBtn, removeBtn] = within(row).getAllByRole('button');
+
+      fireEvent.click(modifyBtn);
+      expect(onOpenAssign).toHaveBeenCalledWith('int-2-fr', 'Squats', 'modify');
+
+      fireEvent.click(removeBtn);
+      expect(onRemoveTemplateItem).toHaveBeenCalledWith('COPD', 'int-2-fr');
+    });
+
     it('calls onBrowseItemClick when the row is clicked', () => {
       const item = browseItem();
       const { onBrowseItemClick } = renderLayout({ browseAllItems: [item] });
