@@ -1354,7 +1354,7 @@ components:
                     planned_datetime:
                       type: string
                       format: date-time
-                      description: Planned time of a completed session. Only present on completed sessions.
+                      description: Planned time of a completed session; only present when the session is shown at its submission time.
                     status:
                       type: string
                       enum: [completed, accessed, missed, today, upcoming]
