@@ -37,8 +37,10 @@ type Props = {
 
   browseAllItems: InterventionTypeTh[];
   getLibraryItem: (ref: TemplateItem['intervention']) => InterventionTypeTh | undefined;
-  findTemplateFor: (intId: string) => TemplateItem | undefined;
-  onOpenAssign: (id: string, title?: string, mode?: 'create' | 'modify') => void;
+  findTemplateFor: (
+    intervention: Pick<InterventionTypeTh, '_id' | 'external_id'>
+  ) => TemplateItem | undefined;
+  onOpenAssign: (id: string, title?: string) => void;
   onBrowseItemClick: (intervention: InterventionTypeTh) => void;
 
   filters: TemplatesFiltersState;
@@ -200,7 +202,7 @@ const TemplatesLayout: React.FC<Props> = ({
                 {browseAllItems.map((intervention) => {
                   const displayTitle =
                     translatedTitles[intervention._id]?.title ?? intervention.title;
-                  const entry = findTemplateFor(intervention._id);
+                  const entry = findTemplateFor(intervention);
                   const inTemplate = !!entry;
 
                   return (
@@ -228,9 +230,7 @@ const TemplatesLayout: React.FC<Props> = ({
                               <Button
                                 size="dashboard"
                                 variant="secondary"
-                                onClick={() =>
-                                  onOpenAssign(intervention._id, displayTitle, 'create')
-                                }
+                                onClick={() => onOpenAssign(intervention._id, displayTitle)}
                                 className="px-2"
                               >
                                 <FaPlus className="text-ok" />
@@ -247,9 +247,7 @@ const TemplatesLayout: React.FC<Props> = ({
                                 <Button
                                   size="dashboard"
                                   variant="secondary"
-                                  onClick={() =>
-                                    onOpenAssign(entry!.intervention._id, displayTitle, 'modify')
-                                  }
+                                  onClick={() => onModifyTemplate(entry!)}
                                   className="px-2"
                                 >
                                   <FaEdit />
@@ -264,7 +262,7 @@ const TemplatesLayout: React.FC<Props> = ({
                                   size="dashboard"
                                   variant="secondary"
                                   onClick={() =>
-                                    onRemoveTemplateItem(entry!.diagnosis, intervention._id)
+                                    onRemoveTemplateItem(entry!.diagnosis, entry!.intervention._id)
                                   }
                                   className="px-2"
                                 >
