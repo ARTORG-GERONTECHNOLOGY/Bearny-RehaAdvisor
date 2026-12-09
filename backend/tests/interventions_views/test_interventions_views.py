@@ -1335,6 +1335,8 @@ def test_template_plan_preview_with_recommendation(mongo_mock):
     ``intervention``, ``diagnosis``, ``schedule``, and ``occurrences``.
     """
     therapist, intervention = create_therapist_and_intervention()
+    intervention.external_id = "EXT-PREVIEW"
+    intervention.save()
     add_default_recommendation_block(therapist, intervention, diagnosis="Heart Attack")
 
     resp = client.get(
@@ -1347,6 +1349,7 @@ def test_template_plan_preview_with_recommendation(mongo_mock):
     item = items[0]
     for key in ("intervention", "diagnosis", "schedule", "occurrences"):
         assert key in item, f"Expected key '{key}' in template preview item"
+    assert item["intervention"]["external_id"] == "EXT-PREVIEW"
 
 
 def test_template_plan_preview_therapist_not_found(mongo_mock):

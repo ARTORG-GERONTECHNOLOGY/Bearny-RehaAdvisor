@@ -62,17 +62,17 @@ const InterventionStatsModal: React.FC<Props> = ({ show, onHide, intervention, p
     const total = dates.length;
 
     const avgRating =
-      typeof assigned?.averageRating === 'number'
-        ? assigned.averageRating
-        : typeof intervention?.averageRating === 'number'
-          ? intervention.averageRating
+      typeof assigned?.patientAverageRating === 'number'
+        ? assigned.patientAverageRating
+        : typeof intervention?.patientAverageRating === 'number'
+          ? intervention.patientAverageRating
           : 0;
 
     const ratingCount =
-      typeof assigned?.ratingCount === 'number'
-        ? assigned.ratingCount
-        : typeof intervention?.ratingCount === 'number'
-          ? intervention.ratingCount
+      typeof assigned?.patientRatingCount === 'number'
+        ? assigned.patientRatingCount
+        : typeof intervention?.patientRatingCount === 'number'
+          ? intervention.patientRatingCount
           : undefined;
 
     const duration = assigned?.duration ?? intervention?.duration ?? 0;

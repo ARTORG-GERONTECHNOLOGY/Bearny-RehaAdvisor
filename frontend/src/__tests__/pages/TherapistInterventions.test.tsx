@@ -282,6 +282,7 @@ jest.mock('@/utils/translate', () => ({
 const mockInterventions = [
   {
     _id: '675a88cc8ea37a32e90afe68',
+    external_id: 'EXT-STRETCH',
     title: 'Stretching for 30 minutes',
     description: 'Do 30 minutes of stretching with the help of this video.',
     content_type: 'Exercise',
@@ -923,6 +924,19 @@ describe('TherapistInterventions — Templates tab', () => {
 
     it('opens the ProductPopup when the clicked template item exists in the library', async () => {
       mockApiGet([makeDoc({ id: 'tpl-2', name: 'HasItems' })], [planItem]);
+      await goToTemplatesTab();
+      await selectNamedTemplate('HasItems');
+
+      fireEvent.click(await screen.findByText('click-item'));
+      expect(screen.getByText('Product Popup')).toBeInTheDocument();
+    });
+
+    it('opens the ProductPopup when the template stores another language version than the library lists', async () => {
+      const otherLanguageItem = {
+        ...planItem,
+        intervention: { _id: 'fr-variant-id', external_id: 'EXT-STRETCH', title: 'Étirements' },
+      };
+      mockApiGet([makeDoc({ id: 'tpl-2', name: 'HasItems' })], [otherLanguageItem]);
       await goToTemplatesTab();
       await selectNamedTemplate('HasItems');
 

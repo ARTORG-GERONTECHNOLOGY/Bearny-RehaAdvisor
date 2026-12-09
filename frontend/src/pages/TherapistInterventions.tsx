@@ -267,13 +267,21 @@ const TherapistRecomendations: React.FC = observer(() => {
     });
   }, [recommendations, libraryFilters, translatedTitles, t]);
 
-  const recommendationsById = useMemo(
-    () => new Map(recommendations.map((r) => [r._id, r])),
-    [recommendations]
-  );
+  const libraryIndex = useMemo(() => {
+    const byId = new Map<string, InterventionTypeTh>();
+    const byExternalId = new Map<string, InterventionTypeTh>();
+    recommendations.forEach((r) => {
+      byId.set(r._id, r);
+      if (r.external_id) byExternalId.set(r.external_id, r);
+    });
+    return { byId, byExternalId };
+  }, [recommendations]);
+  // The library may list another language version of a template's intervention than the one stored.
   const getLibraryItem = useCallback(
-    (id: string) => recommendationsById.get(id),
-    [recommendationsById]
+    (ref: TemplateItem['intervention']) =>
+      libraryIndex.byId.get(ref._id) ??
+      (ref.external_id ? libraryIndex.byExternalId.get(ref.external_id) : undefined),
+    [libraryIndex]
   );
 
   const templateFilteredAll = useMemo(() => {
@@ -717,7 +725,7 @@ const TherapistRecomendations: React.FC = observer(() => {
   };
 
   const handleTemplateItemClick = (it: TemplateItem) => {
-    const full = getLibraryItem(it.intervention._id);
+    const full = getLibraryItem(it.intervention);
     if (full) handleItemClick(full);
     else
       setError(

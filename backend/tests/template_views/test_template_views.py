@@ -1410,6 +1410,10 @@ def test_calendar_with_intervention(mongo_mock):
     assert len(items) >= 1
     for key in ("intervention", "diagnosis", "schedule", "occurrences", "segments"):
         assert key in items[0], f"Expected key '{key}' in calendar item"
+    assert (
+        items[0]["intervention"]["external_id"]
+        == Intervention.objects.get(id=items[0]["intervention"]["_id"]).external_id
+    )
 
 
 def test_calendar_occurrences_within_horizon(mongo_mock):

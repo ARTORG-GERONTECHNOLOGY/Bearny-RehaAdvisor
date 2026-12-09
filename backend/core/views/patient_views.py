@@ -3425,6 +3425,18 @@ def get_patient_plan_for_therapist(request, patient_id):
             _library_logs, _questions_by_id, star_q_ids
         )
 
+        # Every rating the patient gave, from any plan or the library, counted like the all-patients average.
+        _variant_id_set = set(_all_variant_ids)
+        _patient_rated_logs = list(
+            PatientInterventionLogs.objects(userId=patient, interventionId__in=_all_variant_ids).no_dereference()
+        ) + [lg for lg in _library_logs if getattr(lg.interventionId, "id", None) in _variant_id_set]
+        _patient_ratings_by_variant: dict = {}
+        for _log in _patient_rated_logs:
+            for _fb in _log.feedback or []:
+                _value = _star_rating_value(getattr(_fb.questionId, "id", None), _fb.answerKey, star_q_ids)
+                if _value is not None:
+                    _patient_ratings_by_variant.setdefault(_log.interventionId.id, []).append(_value)
+
         for _group in _groups:
             assignment = _group["canonical"]
             intervention = _group["intervention"]
@@ -3439,9 +3451,9 @@ def get_patient_plan_for_therapist(request, patient_id):
             intervention_dates = []
             completed_count = 0
             current_total_count = 0
-            rating_sum = 0
-            rating_count = 0
-            rated_log_ids = set()
+            patient_ratings = [
+                v for vid in variant_ids[intervention.pk] for v in _patient_ratings_by_variant.get(vid, [])
+            ]
 
             for date in all_dates:
                 date_local = _local_day(date)
@@ -3463,12 +3475,7 @@ def get_patient_plan_for_therapist(request, patient_id):
                 else:
                     status = "upcoming"
 
-                feedback_entries, ratings = _therapist_feedback(log, questions_by_id, star_q_ids)
-                # Two sessions on one day share that day's log: count its ratings once.
-                if log and log.pk not in rated_log_ids:
-                    rated_log_ids.add(log.pk)
-                    rating_sum += sum(ratings)
-                    rating_count += len(ratings)
+                feedback_entries, _ = _therapist_feedback(log, questions_by_id, star_q_ids)
 
                 # Video feedback if present
                 video_feedback = None
@@ -3506,8 +3513,10 @@ def get_patient_plan_for_therapist(request, patient_id):
                     "totalCount": len(all_dates),
                     "currentTotalCount": current_total_count,
                     "completedCount": completed_count,
-                    "averageRating": (round(rating_sum / rating_count, 1) if rating_count > 0 else 0),
-                    "ratingCount": rating_count,
+                    "patientAverageRating": (
+                        round(sum(patient_ratings) / len(patient_ratings), 1) if patient_ratings else 0
+                    ),
+                    "patientRatingCount": len(patient_ratings),
                     "duration": getattr(intervention, "duration", 0),
                 }
             )

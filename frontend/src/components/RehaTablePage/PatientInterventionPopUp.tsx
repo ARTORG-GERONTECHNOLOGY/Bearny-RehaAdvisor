@@ -559,8 +559,8 @@ const PatientInterventionPopUp: React.FC<Props> = ({ show, item, handleClose }) 
             <RatingSummary
               rating={item?.avg_rating}
               count={item?.rating_count}
-              patientRating={item?.averageRating}
-              patientCount={item?.ratingCount}
+              patientRating={item?.patientAverageRating}
+              patientCount={item?.patientRatingCount}
             />
           </DialogHeader>
 

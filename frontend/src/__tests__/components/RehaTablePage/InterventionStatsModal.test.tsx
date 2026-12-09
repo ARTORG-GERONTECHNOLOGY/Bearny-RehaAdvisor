@@ -28,8 +28,8 @@ describe('InterventionStatsModal', () => {
       patient_types: [],
       benefitFor: [],
       tags: [],
-      averageRating: 4.5,
-      ratingCount: 8,
+      patientAverageRating: 4.5,
+      patientRatingCount: 8,
     };
 
     const patientData = {

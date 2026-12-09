@@ -369,6 +369,7 @@ def template_plan_preview(request, therapist_id):
                         "diagnosis": dx,
                         "intervention": {
                             "_id": str(inter.id),
+                            "external_id": getattr(inter, "external_id", None),
                             "title": inter.title,
                             "duration": getattr(inter, "duration", 30),
                             "content_type": getattr(inter, "content_type", ""),

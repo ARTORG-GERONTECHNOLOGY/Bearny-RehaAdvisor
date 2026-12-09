@@ -148,8 +148,8 @@ describe('TemplatesLayout', () => {
     it('shows type, languages and rating from the library item on a template item', () => {
       renderLayout({
         templateItems: [templateItem()],
-        getLibraryItem: (id) =>
-          id === 'int-1'
+        getLibraryItem: (ref) =>
+          ref._id === 'int-1'
             ? ({
                 _id: 'int-1',
                 title: 'Breathing Exercise',

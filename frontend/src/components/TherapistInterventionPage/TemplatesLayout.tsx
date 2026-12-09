@@ -36,7 +36,7 @@ type Props = {
   onRemoveTemplateItem: (diagnosis: string, interventionId: string) => void;
 
   browseAllItems: InterventionTypeTh[];
-  getLibraryItem: (intId: string) => InterventionTypeTh | undefined;
+  getLibraryItem: (ref: TemplateItem['intervention']) => InterventionTypeTh | undefined;
   findTemplateFor: (intId: string) => TemplateItem | undefined;
   onOpenAssign: (id: string, title?: string, mode?: 'create' | 'modify') => void;
   onBrowseItemClick: (intervention: InterventionTypeTh) => void;
@@ -91,7 +91,7 @@ const TemplatesLayout: React.FC<Props> = ({
                 <div className="text-zinc-500">{t('No template items')}</div>
               )}
               {templateItems.map((it, idx) => {
-                const libraryItem = getLibraryItem(it.intervention._id);
+                const libraryItem = getLibraryItem(it.intervention);
                 const contentType = libraryItem?.content_type || it.intervention.content_type;
                 return (
                   <Card

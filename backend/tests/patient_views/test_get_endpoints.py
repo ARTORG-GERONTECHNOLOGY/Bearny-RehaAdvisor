@@ -353,8 +353,8 @@ def test_get_patient_plan_for_therapist_no_plan(mongo_mock):
 
 def test_therapist_plan_includes_rating_count(mongo_mock):
     """
-    Each intervention entry must expose ``ratingCount`` (the number of star
-    ratings the ``averageRating`` was computed from) alongside the average,
+    Each intervention entry must expose ``patientRatingCount`` (the number of star
+    ratings the ``patientAverageRating`` was computed from) alongside the average,
     so the frontend can display "4.5 (3 ratings)" instead of a bare average.
     """
     patient, therapist, intervention, plan = setup_basic_plan()
@@ -400,8 +400,8 @@ def test_therapist_plan_includes_rating_count(mongo_mock):
     assert resp.status_code == 200
     body = resp.json()
     entry = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention.id))
-    assert entry["ratingCount"] == 3
-    assert entry["averageRating"] == round((4 + 4 + 2) / 3, 1)
+    assert entry["patientRatingCount"] == 3
+    assert entry["patientAverageRating"] == round((4 + 4 + 2) / 3, 1)
 
 
 def test_therapist_plan_counts_a_shared_day_log_rating_once(mongo_mock):
@@ -444,16 +444,16 @@ def test_therapist_plan_counts_a_shared_day_log_rating_once(mongo_mock):
     )
     assert resp.status_code == 200
     entry = next(iv for iv in resp.json()["interventions"] if iv["_id"] == str(intervention.id))
-    assert entry["ratingCount"] == 2
-    assert entry["averageRating"] == 3.5
+    assert entry["patientRatingCount"] == 2
+    assert entry["patientAverageRating"] == 3.5
     # Both sessions on the shared day still show its feedback.
     assert [len(d["feedback"]) for d in entry["dates"]] == [1, 1, 1]
 
 
 def test_therapist_plan_rating_count_excludes_non_star_feedback(mongo_mock):
     """
-    Regression: only ``rating_stars_*`` questions must feed ratingCount /
-    averageRating. A non-star question with a numeric-looking answer key
+    Regression: only ``rating_stars_*`` questions must feed patientRatingCount /
+    patientAverageRating. A non-star question with a numeric-looking answer key
     (e.g. a difficulty scale) must not be counted as a rating.
     """
     patient, therapist, intervention, plan = setup_basic_plan()
@@ -506,15 +506,19 @@ def test_therapist_plan_rating_count_excludes_non_star_feedback(mongo_mock):
     assert resp.status_code == 200
     body = resp.json()
     entry = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention.id))
-    assert entry["ratingCount"] == 1, f"Expected only the star rating to count, got {entry['ratingCount']}"
-    assert entry["averageRating"] == 5.0, f"Difficulty answer leaked into averageRating: {entry['averageRating']}"
+    assert (
+        entry["patientRatingCount"] == 1
+    ), f"Expected only the star rating to count, got {entry['patientRatingCount']}"
+    assert (
+        entry["patientAverageRating"] == 5.0
+    ), f"Difficulty answer leaked into averageRating: {entry['patientAverageRating']}"
 
 
 def test_therapist_plan_rating_count_excludes_out_of_range_numeric_answer_key(mongo_mock):
     """
     Regression: a FeedbackEntry on a rating_stars_* question with a numeric but
     out-of-range answerKey (e.g. a malformed/direct API submission, not the 1-5
-    star widget) must be excluded from ratingCount/averageRating, not counted.
+    star widget) must be excluded from patientRatingCount/patientAverageRating, not counted.
     """
     patient, therapist, intervention, plan = setup_basic_plan()
     assignment = plan.interventions[0]
@@ -557,8 +561,12 @@ def test_therapist_plan_rating_count_excludes_out_of_range_numeric_answer_key(mo
     assert resp.status_code == 200
     body = resp.json()
     entry = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention.id))
-    assert entry["ratingCount"] == 1, f"Out-of-range answerKey counted as a rating: {entry['ratingCount']}"
-    assert entry["averageRating"] == 5.0, f"Out-of-range answerKey diluted averageRating: {entry['averageRating']}"
+    assert (
+        entry["patientRatingCount"] == 1
+    ), f"Out-of-range answerKey counted as a rating: {entry['patientRatingCount']}"
+    assert (
+        entry["patientAverageRating"] == 5.0
+    ), f"Out-of-range answerKey diluted averageRating: {entry['patientAverageRating']}"
 
 
 def test_get_patient_plan_for_therapist_skips_feedback_entry_with_deleted_question(mongo_mock):
@@ -633,8 +641,8 @@ def test_get_patient_plan_for_therapist_skips_feedback_entry_with_deleted_questi
     body = resp.json()
     entry = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention.id))
     # The dangling entry must be skipped, not blow up the whole plan view.
-    assert entry["ratingCount"] == 1
-    assert entry["averageRating"] == 4.0
+    assert entry["patientRatingCount"] == 1
+    assert entry["patientAverageRating"] == 4.0
     all_feedback = [fb for d in entry["dates"] for fb in d["feedback"]]
     assert len(all_feedback) == 1
     assert all_feedback[0]["question"]["id"] == str(live_question.id)
@@ -719,10 +727,10 @@ def test_get_patient_plan_for_therapist_multiple_interventions_ratings_stay_sepa
     entry_a = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention_a.id))
     entry_b = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention_b.id))
 
-    assert entry_a["ratingCount"] == 1
-    assert entry_a["averageRating"] == 5.0
-    assert entry_b["ratingCount"] == 1
-    assert entry_b["averageRating"] == 2.0
+    assert entry_a["patientRatingCount"] == 1
+    assert entry_a["patientAverageRating"] == 5.0
+    assert entry_b["patientRatingCount"] == 1
+    assert entry_b["patientAverageRating"] == 2.0
 
     feedback_a = [fb for d in entry_a["dates"] for fb in d["feedback"]]
     feedback_b = [fb for d in entry_b["dates"] for fb in d["feedback"]]
@@ -2315,7 +2323,6 @@ def test_therapist_plan_keeps_library_completions_out_of_the_plan_and_calendar(m
     assert all(d["status"] != "completed" for d in planned["dates"])
     assert all("source" not in d for d in planned["dates"])
     assert planned["completedCount"] == 0
-    assert planned["ratingCount"] == 0
 
 
 def test_therapist_plan_lists_library_completions_with_their_ratings(mongo_mock):
@@ -2341,6 +2348,31 @@ def test_therapist_plan_lists_library_completions_with_their_ratings(mongo_mock)
     assert planned["dates"][0]["feedback"][0]["answer"][0]["key"] == "4", "oldest first"
     assert by_ref["TEST-EXT-LIB"]["completedCount"] == 0
     assert by_ref["TEST-EXT-LIB"]["dates"][0]["status"] == ""
+
+
+def test_therapist_plan_patient_rating_counts_every_rating_the_patient_gave(mongo_mock):
+    """The patient's rating also counts the library and sessions no longer planned."""
+    patient, _, intervention, plan = setup_basic_plan()
+    question = _star_question()
+    planned_day = timezone.localtime(timezone.make_aware(plan.interventions[0].dates[0])).replace(tzinfo=None)
+    removed_day = planned_day - timedelta(days=10)
+    for day, stars in ((planned_day, 2), (removed_day, 4)):
+        PatientInterventionLogs(
+            userId=patient,
+            interventionId=intervention,
+            rehabilitationPlanId=plan,
+            date=day,
+            status=["completed"],
+            feedback=[FeedbackEntry(questionId=question, answerKey=[AnswerOption(key=str(stars))])],
+        ).save()
+    _library_log(patient, intervention, timezone.localdate(), rating=5, question=question)
+
+    resp = client.get(f"/api/patients/rehabilitation-plan/therapist/{patient.id}/", HTTP_AUTHORIZATION="Bearer test")
+
+    assert resp.status_code == 200, resp.content.decode()
+    planned = resp.json()["interventions"][0]
+    assert planned["patientRatingCount"] == 3
+    assert planned["patientAverageRating"] == round((2 + 4 + 5) / 3, 1)
 
 
 def test_therapist_plan_counts_a_day_once_even_with_a_duplicate_library_log(mongo_mock):
