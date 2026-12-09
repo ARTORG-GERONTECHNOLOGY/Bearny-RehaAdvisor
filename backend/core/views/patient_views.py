@@ -3248,8 +3248,10 @@ def _feedback_questions_by_id(logs) -> dict:
     return {q.id: q for q in FeedbackQuestion.objects(id__in=ids)}
 
 
-def _patient_ratings_for_therapist(session_logs, library_logs, star_q_ids):
+def _patient_ratings_for_therapist(patient, library_logs, star_q_ids):
     """Every star rating the patient gave per intervention, from any plan or the library, grouped by external_id."""
+    # Only the two fields read here: a long history means many session logs.
+    session_logs = PatientInterventionLogs.objects(userId=patient).only("interventionId", "feedback").no_dereference()
     values_by_variant: dict = {}
     for log in list(session_logs) + list(library_logs):
         for fb in log.feedback or []:
@@ -3375,7 +3377,6 @@ def get_patient_plan_for_therapist(request, patient_id):
             # The library needs no plan, so what the patient did there is still shown.
             library_logs = list(LibraryInterventionLogs.objects(userId=patient).no_dereference())
             star_q_ids = set(_get_star_q_ids())
-            session_logs = PatientInterventionLogs.objects(userId=patient).no_dereference()
             return JsonResponse(
                 {
                     "success": False,
@@ -3385,7 +3386,7 @@ def get_patient_plan_for_therapist(request, patient_id):
                     "library_completions": _library_completions_for_therapist(
                         library_logs, _feedback_questions_by_id(library_logs), star_q_ids
                     ),
-                    "patient_ratings": _patient_ratings_for_therapist(session_logs, library_logs, star_q_ids),
+                    "patient_ratings": _patient_ratings_for_therapist(patient, library_logs, star_q_ids),
                 },
                 status=200,
             )
@@ -3439,15 +3440,14 @@ def get_patient_plan_for_therapist(request, patient_id):
         star_q_ids = set(_get_star_q_ids())
 
         # One log fetch and one FeedbackQuestion fetch for the whole plan, instead of a pair per intervention group.
-        # The fetch spans every plan and intervention: the patient's ratings count them all, the sessions only these.
-        _variant_id_set = {vid for g in _groups for vid in variant_ids[g["intervention"].pk]}
-        _patient_logs = list(PatientInterventionLogs.objects(userId=patient).no_dereference())
-        _plan_logs = [
-            lg
-            for lg in _patient_logs
-            if getattr(lg.rehabilitationPlanId, "id", None) == plan.id
-            and getattr(lg.interventionId, "id", None) in _variant_id_set
-        ]
+        _plan_variant_ids = [vid for g in _groups for vid in variant_ids[g["intervention"].pk]]
+        _plan_logs = list(
+            PatientInterventionLogs.objects(
+                userId=patient,
+                rehabilitationPlanId=plan,
+                interventionId__in=_plan_variant_ids,
+            ).no_dereference()
+        )
         _logs_by_variant_id: dict = {}
         for _log in _plan_logs:
             _logs_by_variant_id.setdefault(_log.interventionId.id, []).append(_log)
@@ -3461,7 +3461,7 @@ def get_patient_plan_for_therapist(request, patient_id):
             _library_logs, _questions_by_id, star_q_ids
         )
 
-        plan_data["patient_ratings"] = _patient_ratings_for_therapist(_patient_logs, _library_logs, star_q_ids)
+        plan_data["patient_ratings"] = _patient_ratings_for_therapist(patient, _library_logs, star_q_ids)
 
         for _group in _groups:
             assignment = _group["canonical"]
