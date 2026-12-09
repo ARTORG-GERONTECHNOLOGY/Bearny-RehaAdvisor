@@ -3508,12 +3508,14 @@ def get_patient_plan_for_therapist(request, patient_id):
 
                 # A completed session shows when the patient submitted it; any other keeps its planned slot,
                 # which dragging, rescheduling and removing it rely on.
-                display_dt = log.createdAt if status == "completed" and getattr(log, "createdAt", None) else date
+                shown_at_submission = status == "completed" and getattr(log, "createdAt", None) is not None
+                display_dt = log.createdAt if shown_at_submission else date
                 intervention_dates.append(
                     {
                         # Attach the UTC offset explicitly — a naive isoformat string
                         # gets misparsed as local time by the frontend's `new Date()`.
                         "datetime": _as_aware_utc(display_dt).isoformat(),
+                        **({"planned_datetime": _as_aware_utc(date).isoformat()} if shown_at_submission else {}),
                         "status": status,
                         "feedback": feedback_entries,
                         **({"video": video_feedback} if video_feedback else {}),

@@ -1,6 +1,9 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
+import { format } from 'date-fns';
 import InterventionCalendar from '@/components/RehaTablePage/InterventionCalendar';
+import { getDateFnsLocale } from '@/utils/dateLocale';
 
 jest.mock('react-i18next', () => jest.requireActual('@/__mocks__/react-i18next'));
 
@@ -9,6 +12,7 @@ jest.mock('react-i18next', () => jest.requireActual('@/__mocks__/react-i18next')
 // onSelectEvent, onEventDrop, draggableAccessor, onNavigate, onView), exposing
 // enough via buttons/data attributes to exercise and assert on that wiring.
 jest.mock('react-big-calendar', () => {
+  const React = jest.requireActual('react');
   const Views = { MONTH: 'month', WEEK: 'week', DAY: 'day', AGENDA: 'agenda' };
   const Calendar = (props: any) => {
     const firstEvent = props.events?.[0];
@@ -35,6 +39,11 @@ jest.mock('react-big-calendar', () => {
           {firstEvent ? String(props.draggableAccessor?.(firstEvent)) : ''}
         </div>
         <div data-testid="resizable">{String(props.resizable)}</div>
+        <div data-testid="week-event">
+          {props.view === 'week' && firstEvent && props.components?.week?.event
+            ? React.createElement(props.components.week.event, { event: firstEvent })
+            : null}
+        </div>
         <div data-testid="resizable-accessor">{String(props.resizableAccessor?.())}</div>
 
         {firstEvent && (
@@ -57,6 +66,7 @@ jest.mock('react-big-calendar', () => {
           navigate
         </button>
         <button onClick={() => props.onView?.('month')}>switch to month</button>
+        <button onClick={() => props.onView?.('week')}>switch to week</button>
       </div>
     );
   };
@@ -278,6 +288,52 @@ describe('InterventionCalendar agenda table', () => {
       />
     );
     expect(screen.getByText('Gleichgewichtstraining')).toBeInTheDocument();
+  });
+});
+
+describe('InterventionCalendar planned time of a completed session', () => {
+  const TWO_DAYS_AGO = new Date(TODAY.getTime() - 2 * 86_400_000);
+  const plannedText = `planned ${format(TWO_DAYS_AGO, 'EEE dd.MM.yyyy', { locale: getDateFnsLocale('en') })}`;
+
+  it('shows the planned day under the date when it was done on another day', async () => {
+    render(
+      <InterventionCalendar
+        patientData={
+          makePatientData(TODAY, null, { planned_datetime: TWO_DAYS_AGO.toISOString() }) as any
+        }
+      />
+    );
+    expect(screen.getByText(plannedText, { selector: 'div' })).toBeInTheDocument();
+
+    expect(screen.getByTestId('event-classname').textContent).not.toContain('!pl-6');
+
+    fireEvent.click(screen.getByText('switch to week'));
+    expect(screen.getByTestId('week-event')).toHaveTextContent('Balance Training');
+    await userEvent.hover(screen.getByLabelText(plannedText));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(plannedText);
+    expect(screen.getByTestId('event-classname').textContent).toContain('!pl-6');
+
+    expect(screen.getByTestId('event-classname').textContent).not.toContain('relative');
+
+    fireEvent.click(screen.getByText('switch to month'));
+    expect(screen.getByTestId('event-classname').textContent).toContain('!pl-6 relative');
+  });
+
+  it('shows no planned day when it was done on the planned day', () => {
+    const earlierToday = new Date(TODAY);
+    earlierToday.setHours(8);
+    render(
+      <InterventionCalendar
+        patientData={
+          makePatientData(TODAY, null, { planned_datetime: earlierToday.toISOString() }) as any
+        }
+      />
+    );
+    expect(screen.queryByText(/^planned /)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('switch to week'));
+    expect(screen.getByTestId('week-event')).toHaveTextContent('Balance Training');
+    expect(screen.queryByLabelText(/^planned /)).not.toBeInTheDocument();
   });
 });
 

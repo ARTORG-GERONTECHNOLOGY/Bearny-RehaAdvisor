@@ -1337,7 +1337,27 @@ components:
           items: {}
         interventions:
           type: array
-          items: { type: object, additionalProperties: true }
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              dates:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    datetime:
+                      type: string
+                      format: date-time
+                      description: Planned time of the session; for a completed session, when the patient submitted it.
+                    planned_datetime:
+                      type: string
+                      format: date-time
+                      description: Planned time of a completed session. Only present on completed sessions.
+                    status:
+                      type: string
+                      enum: [completed, accessed, missed, today, upcoming]
     AddInterventionToPatientRequest:
       type: object
       required: [therapistId, patientId, interventions]

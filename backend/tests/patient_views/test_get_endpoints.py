@@ -802,6 +802,7 @@ def test_therapist_plan_completed_date_uses_log_created_at(mongo_mock):
     assert dates[0]["status"] == "completed"
     # datetime must reflect actual completion time, not scheduled 06:00
     assert "10:06" in dates[0]["datetime"] or "10-06" in dates[0]["datetime"]
+    assert dates[0]["planned_datetime"] == scheduled_dt.replace(tzinfo=dt_timezone.utc).isoformat()
 
 
 def test_therapist_plan_upcoming_date_uses_scheduled_time(mongo_mock):
@@ -826,6 +827,7 @@ def test_therapist_plan_upcoming_date_uses_scheduled_time(mongo_mock):
     assert len(dates) == 1
     assert dates[0]["status"] == "upcoming"
     assert "08:00" in dates[0]["datetime"]
+    assert "planned_datetime" not in dates[0]
 
 
 def _local_noon_utc(days_offset):
@@ -1001,6 +1003,7 @@ def test_therapist_plan_shows_a_non_completed_session_with_a_log_at_its_planned_
     entry = resp.json()["interventions"][0]["dates"][0]
     assert entry["status"] == "upcoming"
     assert entry["datetime"] == scheduled_dt.replace(tzinfo=dt_timezone.utc).isoformat()
+    assert "planned_datetime" not in entry
 
 
 def test_patient_plan_carries_accessed_to_the_new_day_but_not_a_view_logged_after_the_move(mongo_mock):

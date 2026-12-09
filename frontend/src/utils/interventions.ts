@@ -309,6 +309,18 @@ export const getInterventionDateStatusClass = (status: string): string => {
   }
 };
 
+/** The planned time of a session completed on another day than planned, in the viewer's time zone; else null. */
+export const getPlannedDateIfOtherDay = (entry: {
+  datetime?: string;
+  planned_datetime?: string;
+}): Date | null => {
+  if (!entry.planned_datetime || !entry.datetime) return null;
+  const planned = new Date(entry.planned_datetime);
+  const done = new Date(entry.datetime);
+  if (Number.isNaN(planned.getTime()) || Number.isNaN(done.getTime())) return null;
+  return planned.toDateString() === done.toDateString() ? null : planned;
+};
+
 /** What the patient completed or rated from the library, as the therapist plan returns it (library_completions). */
 export type LibraryCompletion = {
   _id: string;

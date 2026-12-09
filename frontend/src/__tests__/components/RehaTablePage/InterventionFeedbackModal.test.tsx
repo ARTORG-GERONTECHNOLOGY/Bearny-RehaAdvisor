@@ -240,6 +240,36 @@ describe('InterventionFeedbackModal', () => {
     expect(screen.getByText('No feedback available')).toBeInTheDocument();
   });
 
+  it('shows the planned time next to a session done on another day, but not one done on the planned day', () => {
+    const onTime = { datetime: '2025-04-30T10:00:00Z', planned_datetime: '2025-04-30T08:00:00Z' };
+    const late = { datetime: '2025-05-02T10:00:00Z', planned_datetime: '2025-04-28T10:00:00Z' };
+    const intervention = {
+      _id: 'exercise-123',
+      title: 'Mock Exercise',
+      dates: [onTime, late].map((d) => ({ ...d, status: 'completed', feedback: [] })),
+    };
+    const fmt = (iso: string) =>
+      new Date(iso).toLocaleString([], {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+    render(
+      <InterventionFeedbackModal
+        show={true}
+        onHide={jest.fn()}
+        intervention={intervention}
+        initialDatetime={late.datetime}
+      />
+    );
+
+    expect(screen.getByText(`planned ${fmt(late.planned_datetime)}`)).toBeInTheDocument();
+    expect(screen.queryByText(`planned ${fmt(onTime.planned_datetime)}`)).not.toBeInTheDocument();
+  });
+
   it('toggles "only with feedback" and switches the selected date via the list', () => {
     const intervention = {
       _id: 'exercise-123',
