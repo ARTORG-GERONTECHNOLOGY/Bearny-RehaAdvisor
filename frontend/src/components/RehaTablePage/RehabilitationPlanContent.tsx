@@ -18,7 +18,11 @@ import '@/assets/styles/RehabTable.css';
 import { RehabilitationPlanContentLoadingSkeleton } from '@/components/skeletons/TherapistPatientDetailSkeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { DATE_STATUS_LABELS, getInterventionDateStatusClass } from '@/utils/interventions';
+import {
+  DATE_STATUS_LABELS,
+  findLibraryCompletion,
+  getInterventionDateStatusClass,
+} from '@/utils/interventions';
 
 interface RehabilitationPlanContentProps {
   patientId: string;
@@ -51,6 +55,22 @@ const RehabilitationPlanContent: React.FC<RehabilitationPlanContentProps> = obse
       store.setUserLang(i18n.language || 'en');
       store.translateVisibleItems();
     }, [i18n.language]);
+
+    // An intervention outside the plan carries no patient rating; one given from the library still counts.
+    const selectedItem = store.selectedExerciseFromPlan;
+    const inPlan = Boolean(store.selectedAssignment);
+    const libraryCompletions = store.libraryCompletions;
+    const infoItem = useMemo(() => {
+      if (!selectedItem || inPlan) return selectedItem;
+      const library = findLibraryCompletion(libraryCompletions, selectedItem);
+      return library?.ratingCount
+        ? {
+            ...selectedItem,
+            patientAverageRating: library.averageRating,
+            patientRatingCount: library.ratingCount,
+          }
+        : selectedItem;
+    }, [selectedItem, inPlan, libraryCompletions]);
 
     const refreshAfterScheduleChange = async () => {
       await Promise.all([store.fetchAll(t as any), store.fetchInts(t as any)]);
@@ -196,10 +216,10 @@ const RehabilitationPlanContent: React.FC<RehabilitationPlanContentProps> = obse
         </div>
 
         {/* INFO POPUP */}
-        {store.showInfoInterventionModal && store.selectedExerciseFromPlan && (
+        {store.showInfoInterventionModal && infoItem && (
           <PatientInterventionPopUp
             show
-            item={store.selectedExerciseFromPlan as any}
+            item={infoItem as any}
             handleClose={store.closeInfoModal}
           />
         )}

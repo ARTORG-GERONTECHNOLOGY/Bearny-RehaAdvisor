@@ -123,7 +123,9 @@ const InterventionStatsModal: React.FC<Props> = ({ show, onHide, intervention, p
         <Table>
           <TableBody>
             <TableRow>
-              <TableCell className="font-medium w-1/3">{safeT(t, 'Average rating')}</TableCell>
+              <TableCell className="font-medium w-1/3">
+                {safeT(t, 'Average rating (all plans and library)')}
+              </TableCell>
               <TableCell>
                 {stats.avgRating > 0 ? (
                   <StarRating value={stats.avgRating} count={stats.ratingCount} showNumber />

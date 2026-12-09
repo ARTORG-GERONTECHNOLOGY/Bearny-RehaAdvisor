@@ -3404,14 +3404,12 @@ def get_patient_plan_for_therapist(request, patient_id):
         star_q_ids = set(_get_star_q_ids())
 
         # One log fetch and one FeedbackQuestion fetch for the whole plan, instead of a pair per intervention group.
+        # The fetch spans every plan: the patient's rating counts them all, the sessions only this one.
         _all_variant_ids = [vid for g in _groups for vid in variant_ids[g["intervention"].pk]]
-        _all_logs = list(
-            PatientInterventionLogs.objects(
-                userId=patient,
-                rehabilitationPlanId=plan,
-                interventionId__in=_all_variant_ids,
-            ).no_dereference()
+        _patient_logs = list(
+            PatientInterventionLogs.objects(userId=patient, interventionId__in=_all_variant_ids).no_dereference()
         )
+        _all_logs = [lg for lg in _patient_logs if getattr(lg.rehabilitationPlanId, "id", None) == plan.id]
         _logs_by_variant_id: dict = {}
         for _log in _all_logs:
             _logs_by_variant_id.setdefault(_log.interventionId.id, []).append(_log)
@@ -3427,9 +3425,9 @@ def get_patient_plan_for_therapist(request, patient_id):
 
         # Every rating the patient gave, from any plan or the library, counted like the all-patients average.
         _variant_id_set = set(_all_variant_ids)
-        _patient_rated_logs = list(
-            PatientInterventionLogs.objects(userId=patient, interventionId__in=_all_variant_ids).no_dereference()
-        ) + [lg for lg in _library_logs if getattr(lg.interventionId, "id", None) in _variant_id_set]
+        _patient_rated_logs = _patient_logs + [
+            lg for lg in _library_logs if getattr(lg.interventionId, "id", None) in _variant_id_set
+        ]
         _patient_ratings_by_variant: dict = {}
         for _log in _patient_rated_logs:
             for _fb in _log.feedback or []:

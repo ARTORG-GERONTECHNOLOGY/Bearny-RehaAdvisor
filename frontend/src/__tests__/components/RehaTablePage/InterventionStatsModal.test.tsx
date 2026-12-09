@@ -106,7 +106,7 @@ describe('InterventionStatsModal', () => {
     expect(screen.getByText('today: 0')).toBeInTheDocument();
 
     // Check table rows
-    expect(screen.getByText(/Average rating/)).toBeInTheDocument();
+    expect(screen.getByText('Average rating (all plans and library)')).toBeInTheDocument();
     expect(screen.getByText('4.5')).toBeInTheDocument();
     expect(screen.getByText('(8)')).toBeInTheDocument();
     expect(screen.getByText(/Feedback entries/)).toBeInTheDocument();

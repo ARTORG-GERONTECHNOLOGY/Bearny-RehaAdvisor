@@ -239,7 +239,7 @@ const InterventionLeftPanel: React.FC<InterventionLeftPanelProps> = ({
             {completedFromLibrary && (
               <Badge
                 variant="dashboard"
-                className={`mt-1 ${getInterventionDateStatusClass('completed')}`}
+                className={`mt-1 normal-case ${getInterventionDateStatusClass('completed')}`}
               >
                 {assigned ? t('Also done via library') : t('Done via library')}
               </Badge>

@@ -2303,7 +2303,7 @@ def _library_log(patient, intervention, day, rating=None, question=None, complet
 
 
 def test_therapist_plan_keeps_library_completions_out_of_the_plan_and_calendar(mongo_mock):
-    """A library completion on a planned session day neither completes the session nor feeds its ratings."""
+    """A library completion on a planned session day doesn't complete the session; its rating counts for the patient."""
     patient, _, intervention, plan = setup_basic_plan()
     question = _star_question()
     today = timezone.localdate()
@@ -2323,6 +2323,7 @@ def test_therapist_plan_keeps_library_completions_out_of_the_plan_and_calendar(m
     assert all(d["status"] != "completed" for d in planned["dates"])
     assert all("source" not in d for d in planned["dates"])
     assert planned["completedCount"] == 0
+    assert planned["patientRatingCount"] == 1
 
 
 def test_therapist_plan_lists_library_completions_with_their_ratings(mongo_mock):
@@ -2351,16 +2352,29 @@ def test_therapist_plan_lists_library_completions_with_their_ratings(mongo_mock)
 
 
 def test_therapist_plan_patient_rating_counts_every_rating_the_patient_gave(mongo_mock):
-    """The patient's rating also counts the library and sessions no longer planned."""
-    patient, _, intervention, plan = setup_basic_plan()
+    """The patient's rating also counts the library, other plans and sessions no longer planned."""
+    patient, therapist, intervention, plan = setup_basic_plan()
     question = _star_question()
     planned_day = timezone.localtime(timezone.make_aware(plan.interventions[0].dates[0])).replace(tzinfo=None)
     removed_day = planned_day - timedelta(days=10)
-    for day, stars in ((planned_day, 2), (removed_day, 4)):
+    older_plan = RehabilitationPlan(
+        patientId=patient,
+        therapistId=therapist,
+        startDate=datetime.now() - timedelta(days=60),
+        endDate=datetime.now() - timedelta(days=30),
+        status="completed",
+        interventions=[],
+    ).save()
+    # The older plan's log falls on one of this plan's session days, so leaking it would complete that session.
+    for day, stars, log_plan in (
+        (planned_day, 2, plan),
+        (removed_day, 4, plan),
+        (planned_day + timedelta(days=1), 3, older_plan),
+    ):
         PatientInterventionLogs(
             userId=patient,
             interventionId=intervention,
-            rehabilitationPlanId=plan,
+            rehabilitationPlanId=log_plan,
             date=day,
             status=["completed"],
             feedback=[FeedbackEntry(questionId=question, answerKey=[AnswerOption(key=str(stars))])],
@@ -2371,8 +2385,9 @@ def test_therapist_plan_patient_rating_counts_every_rating_the_patient_gave(mong
 
     assert resp.status_code == 200, resp.content.decode()
     planned = resp.json()["interventions"][0]
-    assert planned["patientRatingCount"] == 3
-    assert planned["patientAverageRating"] == round((2 + 4 + 5) / 3, 1)
+    assert planned["patientRatingCount"] == 4
+    assert planned["patientAverageRating"] == round((2 + 4 + 3 + 5) / 4, 1)
+    assert planned["completedCount"] == 1
 
 
 def test_therapist_plan_counts_a_day_once_even_with_a_duplicate_library_log(mongo_mock):
