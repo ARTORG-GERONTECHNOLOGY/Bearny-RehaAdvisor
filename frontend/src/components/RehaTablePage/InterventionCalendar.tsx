@@ -18,7 +18,6 @@ import {
 } from 'date-fns';
 
 import type { Intervention } from '@/types';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getPlannedDateIfOtherDay } from '@/utils/interventions';
 import StarRating, { getRatingFromDateEntry } from './StarRating';
 import { getDateFnsLocale, LOCALE_MAP } from '@/utils/dateLocale';
@@ -85,18 +84,11 @@ const addMinutes = (d: Date, minutes: number) => new Date(d.getTime() + minutes 
 
 const DnDCalendar = withDragAndDrop(Calendar);
 
-// A Radix tooltip, since the browser's title tooltip takes about a second to show.
+// Its own title wins over the event's, so hovering the icon shows the planned day.
 const PlannedIcon = ({ label, className }: { label: string; className: string }) => (
-  <TooltipProvider delayDuration={150}>
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className={className} role="img" aria-label={label}>
-          <FaRegClock className="block h-3 w-3" aria-hidden="true" />
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  </TooltipProvider>
+  <span className={className} role="img" aria-label={label} title={label}>
+    <FaRegClock className="block h-3 w-3" aria-hidden="true" />
+  </span>
 );
 
 // Pinned into the padding eventPropGetter reserves, so a truncated title can't hide it.

@@ -1,5 +1,4 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { format } from 'date-fns';
 import InterventionCalendar from '@/components/RehaTablePage/InterventionCalendar';
@@ -295,7 +294,7 @@ describe('InterventionCalendar planned time of a completed session', () => {
   const TWO_DAYS_AGO = new Date(TODAY.getTime() - 2 * 86_400_000);
   const plannedText = `planned ${format(TWO_DAYS_AGO, 'EEE, dd.MM.yyyy', { locale: getDateFnsLocale('en') })}`;
 
-  it('shows the planned day under the date when it was done on another day', async () => {
+  it('shows the planned day under the date when it was done on another day', () => {
     render(
       <InterventionCalendar
         patientData={
@@ -309,8 +308,7 @@ describe('InterventionCalendar planned time of a completed session', () => {
 
     fireEvent.click(screen.getByText('switch to week'));
     expect(screen.getByTestId('week-event')).toHaveTextContent('Balance Training');
-    await userEvent.hover(screen.getByLabelText(plannedText));
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(plannedText);
+    expect(screen.getByLabelText(plannedText)).toHaveAttribute('title', plannedText);
     // Also positioned here: a session past midnight lands in the all-day row, which isn't.
     expect(screen.getByTestId('event-classname').textContent).toContain('!pl-6 relative');
 
