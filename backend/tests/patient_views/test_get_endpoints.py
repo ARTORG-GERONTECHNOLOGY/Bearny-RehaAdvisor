@@ -404,6 +404,52 @@ def test_therapist_plan_includes_rating_count(mongo_mock):
     assert entry["averageRating"] == round((4 + 4 + 2) / 3, 1)
 
 
+def test_therapist_plan_counts_a_shared_day_log_rating_once(mongo_mock):
+    """Two sessions planned on one day share that day's log; its rating counts once, not per session."""
+    patient, therapist, intervention, plan = setup_basic_plan()
+    assignment = plan.interventions[0]
+    morning = timezone.make_aware(datetime(2026, 9, 17, 8, 0)).astimezone(dt_timezone.utc).replace(tzinfo=None)
+    assignment.dates = [morning, morning + timedelta(hours=4), morning + timedelta(days=1)]
+    plan.save()
+
+    question = FeedbackQuestion(
+        questionSubject="Intervention",
+        questionKey="rating_stars_shared_day",
+        translations=[Translation(language="en", text="Rate this")],
+        possibleAnswers=[
+            AnswerOption(key=str(i), translations=[Translation(language="en", text=str(i))]) for i in range(1, 6)
+        ],
+        answer_type="select",
+    )
+    question.save()
+
+    for day, stars in ((datetime(2026, 9, 17, 9, 0), 2), (datetime(2026, 9, 18, 9, 0), 5)):
+        PatientInterventionLogs(
+            userId=patient,
+            interventionId=intervention,
+            rehabilitationPlanId=plan,
+            date=day,
+            status=["completed"],
+            feedback=[
+                FeedbackEntry(
+                    questionId=question,
+                    answerKey=[AnswerOption(key=str(stars), translations=[Translation(language="en", text="x")])],
+                )
+            ],
+        ).save()
+
+    resp = client.get(
+        f"/api/patients/rehabilitation-plan/therapist/{patient.id}/",
+        HTTP_AUTHORIZATION="Bearer test",
+    )
+    assert resp.status_code == 200
+    entry = next(iv for iv in resp.json()["interventions"] if iv["_id"] == str(intervention.id))
+    assert entry["ratingCount"] == 2
+    assert entry["averageRating"] == 3.5
+    # Both sessions on the shared day still show its feedback.
+    assert [len(d["feedback"]) for d in entry["dates"]] == [1, 1, 1]
+
+
 def test_therapist_plan_rating_count_excludes_non_star_feedback(mongo_mock):
     """
     Regression: only ``rating_stars_*`` questions must feed ratingCount /

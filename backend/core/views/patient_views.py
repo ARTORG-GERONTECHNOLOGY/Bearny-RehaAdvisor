@@ -3441,6 +3441,7 @@ def get_patient_plan_for_therapist(request, patient_id):
             current_total_count = 0
             rating_sum = 0
             rating_count = 0
+            rated_log_ids = set()
 
             for date in all_dates:
                 date_local = _local_day(date)
@@ -3463,8 +3464,11 @@ def get_patient_plan_for_therapist(request, patient_id):
                     status = "upcoming"
 
                 feedback_entries, ratings = _therapist_feedback(log, questions_by_id, star_q_ids)
-                rating_sum += sum(ratings)
-                rating_count += len(ratings)
+                # Two sessions on one day share that day's log: count its ratings once.
+                if log and log.pk not in rated_log_ids:
+                    rated_log_ids.add(log.pk)
+                    rating_sum += sum(ratings)
+                    rating_count += len(ratings)
 
                 # Video feedback if present
                 video_feedback = None
