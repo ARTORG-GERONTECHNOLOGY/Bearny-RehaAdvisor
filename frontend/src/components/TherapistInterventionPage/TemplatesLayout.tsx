@@ -250,7 +250,12 @@ const TemplatesLayout: React.FC<Props> = ({
                                   size="dashboard"
                                   variant="secondary"
                                   onClick={() =>
-                                    onOpenAssign(entry!.intervention._id, displayTitle, 'modify')
+                                    onOpenAssign(
+                                      entry!.intervention._id,
+                                      translatedTitles[entry!.intervention._id]?.title ??
+                                        entry!.intervention.title,
+                                      'modify'
+                                    )
                                   }
                                   className="px-2"
                                 >

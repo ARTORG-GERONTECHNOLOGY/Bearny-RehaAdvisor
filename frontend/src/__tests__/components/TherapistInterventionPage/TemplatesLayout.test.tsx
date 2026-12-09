@@ -291,7 +291,7 @@ describe('TemplatesLayout', () => {
       const [modifyBtn, removeBtn] = within(row).getAllByRole('button');
 
       fireEvent.click(modifyBtn);
-      expect(onOpenAssign).toHaveBeenCalledWith('int-2-fr', 'Squats', 'modify');
+      expect(onOpenAssign).toHaveBeenCalledWith('int-2-fr', 'Squats (FR)', 'modify');
 
       fireEvent.click(removeBtn);
       expect(onRemoveTemplateItem).toHaveBeenCalledWith('COPD', 'int-2-fr');

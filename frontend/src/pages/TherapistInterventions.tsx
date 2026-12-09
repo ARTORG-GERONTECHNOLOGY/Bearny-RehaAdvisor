@@ -705,11 +705,11 @@ const TherapistRecomendations: React.FC = observer(() => {
       const candidates = templateItemsByIntervention.get(
         intervention.external_id || intervention._id
       );
-      if (!candidates) return undefined;
-      if (templateDiag) {
-        return candidates.find((it) => it.diagnosis === templateDiag);
-      }
-      return candidates[0];
+      const matches = templateDiag
+        ? candidates?.filter((it) => it.diagnosis === templateDiag)
+        : candidates;
+      // A template may hold several language versions; prefer the row's own.
+      return matches?.find((it) => it.intervention._id === intervention._id) ?? matches?.[0];
     },
     [templateItemsByIntervention, templateDiag]
   );

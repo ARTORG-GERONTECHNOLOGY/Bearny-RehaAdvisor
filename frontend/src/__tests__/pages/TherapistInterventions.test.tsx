@@ -233,7 +233,9 @@ jest.mock(
             <button onClick={() => props.onBrowseItemClick(browseItem)}>browse-click</button>
           )}
           {browseItem && (
-            <div data-testid="find-template-for">{String(!!props.findTemplateFor(browseItem))}</div>
+            <div data-testid="find-template-for">
+              {props.findTemplateFor(browseItem)?.intervention._id ?? 'none'}
+            </div>
           )}
         </div>
       );
@@ -952,7 +954,27 @@ describe('TherapistInterventions — Templates tab', () => {
       await selectNamedTemplate('HasItems');
 
       await waitFor(() =>
-        expect(screen.getByTestId('find-template-for')).toHaveTextContent('true')
+        expect(screen.getByTestId('find-template-for')).toHaveTextContent('fr-variant-id')
+      );
+    });
+
+    it("prefers the browse item's own language version when the template holds several", async () => {
+      const otherLanguageItem = {
+        ...planItem,
+        intervention: { _id: 'fr-variant-id', external_id: 'EXT-STRETCH', title: 'Étirements' },
+      };
+      const ownItem = {
+        ...planItem,
+        intervention: { ...planItem.intervention, external_id: 'EXT-STRETCH' },
+      };
+      mockApiGet([makeDoc({ id: 'tpl-2', name: 'HasItems' })], [otherLanguageItem, ownItem]);
+      await goToTemplatesTab();
+      await selectNamedTemplate('HasItems');
+
+      await waitFor(() =>
+        expect(screen.getByTestId('find-template-for')).toHaveTextContent(
+          '675a88cc8ea37a32e90afe68'
+        )
       );
     });
 
@@ -966,7 +988,7 @@ describe('TherapistInterventions — Templates tab', () => {
       await selectNamedTemplate('HasItems');
       await screen.findByText('click-item');
 
-      expect(screen.getByTestId('find-template-for')).toHaveTextContent('false');
+      expect(screen.getByTestId('find-template-for')).toHaveTextContent('none');
     });
 
     it('shows an error when the clicked template item is not in the loaded library', async () => {
