@@ -2407,7 +2407,12 @@ def test_therapist_plan_patient_rating_counts_every_rating_the_patient_gave(mong
     """The patient's rating also counts the library, other plans and sessions no longer planned."""
     patient, therapist, intervention, plan = setup_basic_plan()
     question = _star_question()
-    planned_day = timezone.localtime(timezone.make_aware(plan.interventions[0].dates[0])).replace(tzinfo=None)
+    # Midday sessions, so the stored UTC date and the log's local day agree at any time of day.
+    (first_dt, first_day), (second_dt, second_day), (third_dt, _) = (_local_noon_utc(d) for d in (0, 1, 2))
+    plan.interventions[0].dates = [first_dt, second_dt, third_dt]
+    plan.save()
+    noon = datetime.min.time().replace(hour=12)
+    planned_day = datetime.combine(first_day, noon)
     removed_day = planned_day - timedelta(days=10)
     older_plan = RehabilitationPlan(
         patientId=patient,
@@ -2421,7 +2426,7 @@ def test_therapist_plan_patient_rating_counts_every_rating_the_patient_gave(mong
     for day, stars, log_plan in (
         (planned_day, 2, plan),
         (removed_day, 4, plan),
-        (planned_day + timedelta(days=1), 3, older_plan),
+        (datetime.combine(second_day, noon), 3, older_plan),
     ):
         PatientInterventionLogs(
             userId=patient,
