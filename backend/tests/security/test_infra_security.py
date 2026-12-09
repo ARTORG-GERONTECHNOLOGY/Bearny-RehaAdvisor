@@ -359,24 +359,11 @@ def test_prune_returns_counts(mongo_mock):
 # 3. Content-Security-Policy in nginx config (static check)
 # ===========================================================================
 
-# nginx config is mounted in the nginx container, not django.
-# Try a few candidate paths so the tests work both on the host (running pytest
-# directly) and inside the django container if the repo root happens to be
-# accessible via a bind mount.
-_NGINX_CONF = next(
-    (
-        p
-        for p in [
-            Path(__file__).resolve().parents[2] / "nginx" / "conf" / "prod.reha-advisor.nginx.conf",
-            Path("/home/ubuntu/repos/telerehabapp/nginx/conf/prod.reha-advisor.nginx.conf"),
-        ]
-        if p.exists()
-    ),
-    None,
-)
+# The django container mounts only backend/, so these tests skip there and run on the host and in CI.
+_NGINX_CONF = Path(__file__).resolve().parents[3] / "nginx" / "conf" / "prod.reha-advisor.nginx.conf"
 
 _skip_nginx = pytest.mark.skipif(
-    _NGINX_CONF is None,
+    not _NGINX_CONF.exists(),
     reason="nginx config not accessible from this test environment (run on host)",
 )
 
