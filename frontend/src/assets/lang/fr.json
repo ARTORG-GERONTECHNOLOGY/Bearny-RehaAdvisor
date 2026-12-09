@@ -752,7 +752,7 @@
   "inactiveAccountsCount_one": "{{count}} compte inactif (en attente de validation ou désactivé)",
   "inactiveAccountsCount_other": "{{count}} comptes inactifs (en attente de validation ou désactivés)",
   "inactivity": "Temps sédentaire",
-  "inactivity_sleep_warning": "Le temps d'inactivité est probablement surestimé en raison d'un sommeil non détecté",
+  "inactivity_unreliable_days_warning": "Les jours grisés ne sont pas pris en compte dans la moyenne : moins de 3 h de sommeil détecté ou montre portée moins de 10 h",
   "inactivityTip": "Minutes sédentaires (inactives) — hors AP légère et sommeil",
   "Increased Endurance": "Endurance accrue",
   "Increased Flexibility": "Flexibilité accrue",

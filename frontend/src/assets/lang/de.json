@@ -752,7 +752,7 @@
   "inactiveAccountsCount_one": "{{count}} inaktives Konto (wartet auf Freigabe oder deaktiviert)",
   "inactiveAccountsCount_other": "{{count}} inaktive Konten (warten auf Freigabe oder deaktiviert)",
   "inactivity": "Sitzende Zeit",
-  "inactivity_sleep_warning": "Die Inaktivitätszeit ist aufgrund von nicht erkanntem Schlaf wahrscheinlich überschätzt",
+  "inactivity_unreliable_days_warning": "Ausgegraute Tage zählen nicht zum Durchschnitt: weniger als 3 h Schlaf erkannt oder Uhr weniger als 10 h getragen",
   "inactivityTip": "Sitzende (inaktive) Minuten — ohne leichte PA und Schlaf",
   "Increased Endurance": "Erhöhte Ausdauer",
   "Increased Flexibility": "Erhöhte Flexibilität",

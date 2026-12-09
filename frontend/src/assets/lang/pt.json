@@ -752,7 +752,7 @@
   "inactiveAccountsCount_one": "{{count}} conta inativa (a aguardar aprovação ou desativada)",
   "inactiveAccountsCount_other": "{{count}} contas inativas (a aguardar aprovação ou desativadas)",
   "inactivity": "Tempo sedentário",
-  "inactivity_sleep_warning": "O tempo de inatividade está provavelmente superestimado devido ao sono não detectado",
+  "inactivity_unreliable_days_warning": "Os dias a cinzento não entram na média: menos de 3 h de sono detetado ou relógio usado menos de 10 h",
   "inactivityTip": "Minutos sedentários (inativos) — excl. AP leve e sono",
   "Increased Endurance": "Resistência Aumentada",
   "Increased Flexibility": "Flexibilidade Aumentada",

@@ -752,7 +752,7 @@
   "inactiveAccountsCount_one": "{{count}} inactive account (awaiting approval or deactivated)",
   "inactiveAccountsCount_other": "{{count}} inactive accounts (awaiting approval or deactivated)",
   "inactivity": "Sedentary time",
-  "inactivity_sleep_warning": "Inactivity time is likely overestimated due to undetected sleep",
+  "inactivity_unreliable_days_warning": "Greyed-out days are left out of the average: less than 3 h of sleep detected or watch worn less than 10 h",
   "inactivityTip": "Sedentary (inactive) minutes — excludes light PA and sleep",
   "Increased Endurance": "Increased Endurance",
   "Increased Flexibility": "Increased Flexibility",

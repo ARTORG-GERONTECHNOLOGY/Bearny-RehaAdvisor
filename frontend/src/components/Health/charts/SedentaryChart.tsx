@@ -1,5 +1,5 @@
 import { forwardRef, useMemo } from 'react';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -23,21 +23,53 @@ type Props = {
   className?: string;
 };
 
-type SedentaryRow = { date: string; sedentaryMinutes: number | null };
+type SedentaryRow = { date: string; sedentaryMinutes: number | null; reliable: boolean };
+
+// Same thresholds as the REDCap export (wearables_redcap_service.py).
+const MIN_WEAR_MINUTES = 600;
+const MIN_WEAR_STEPS_FALLBACK = 1000;
+const MIN_SLEEP_MINUTES = 180;
+
+const isValidActivityDay = (d: FitbitEntry): boolean =>
+  d.wear_time_minutes == null
+    ? (d.steps ?? 0) >= MIN_WEAR_STEPS_FALLBACK
+    : d.wear_time_minutes >= MIN_WEAR_MINUTES;
+
+const isValidSleepNight = (d: FitbitEntry): boolean => {
+  if (!d.sleep) return false;
+  const mins = d.sleep.minutes_asleep ?? (d.sleep.sleep_duration ?? 0) / 60_000;
+  return mins >= MIN_SLEEP_MINUTES;
+};
+
+// Without a valid night, the formula counts the night as sedentary.
+const isReliableSedentaryDay = (d: FitbitEntry | undefined): boolean =>
+  !!d && isValidActivityDay(d) && isValidSleepNight(d);
 
 export const filterSedentaryInRange = (
   data: FitbitEntry[],
   start?: Date | null,
   end?: Date | null
-): SedentaryRow[] =>
-  buildDailyRows(data, start, end, 'sedentaryMinutes', (d) => d.inactivity_minutes || null);
+): SedentaryRow[] => {
+  const dataByDate = new Map(data.map((d) => [d.date, d]));
+  return buildDailyRows(
+    data,
+    start,
+    end,
+    'sedentaryMinutes',
+    (d) => d.inactivity_minutes || null
+  ).map((r) => ({ ...r, reliable: isReliableSedentaryDay(dataByDate.get(r.date)) }));
+};
 
 export const averageSedentary = (
   data: FitbitEntry[],
   start?: Date | null,
   end?: Date | null
 ): number | null =>
-  averageNonNull(filterSedentaryInRange(data, start, end).map((r) => r.sedentaryMinutes));
+  averageNonNull(
+    filterSedentaryInRange(data, start, end)
+      .filter((r) => r.reliable)
+      .map((r) => r.sedentaryMinutes)
+  );
 
 // The ref points at ChartContainer's wrapping <div>, not the inner <svg> — Recharts only
 // mounts its <svg> once it has measured a size, so callers should query for it at read time
@@ -48,16 +80,14 @@ const SedentaryChart = forwardRef<HTMLDivElement, Props>(({ data, start, end, cl
   const rows = useMemo(() => filterSedentaryInRange(data, start, end), [data, start, end]);
   const hasReadings = useMemo(() => rows.some((r) => r.sedentaryMinutes != null), [rows]);
 
-  // Warn when any day with sedentary data has no detected sleep — missing sleep
-  // inflates the inactivity figure since sleep_minutes contributes 0 to the formula.
-  const hasMissingSleep = useMemo(() => {
-    const dataByDate = new Map(data.map((d) => [d.date, d]));
-    return rows.some((r) => r.sedentaryMinutes != null && !dataByDate.get(r.date)?.sleep);
-  }, [rows, data]);
+  const hasUnreliableDays = useMemo(
+    () => rows.some((r) => r.sedentaryMinutes != null && !r.reliable),
+    [rows]
+  );
 
   const chartConfig: ChartConfig = useMemo(
     () => ({
-      sedentaryMinutes: { label: t('sedentary_minutes'), color: colors.chartMuted },
+      sedentaryMinutes: { label: t('sedentary_minutes'), color: colors.brand },
     }),
     [t]
   );
@@ -74,13 +104,17 @@ const SedentaryChart = forwardRef<HTMLDivElement, Props>(({ data, start, end, cl
           <YAxis domain={[0, 'auto']} {...chartYAxisProps(formatTickInteger)} />
           <XAxis {...chartXAxisProps} />
           <ChartTooltip content={<ChartTooltipContent hideIndicator />} />
-          <Bar dataKey="sedentaryMinutes" fill={colors.chartMuted} />
+          <Bar dataKey="sedentaryMinutes" fill={colors.brand}>
+            {rows.map((r) => (
+              <Cell key={r.date} fill={r.reliable ? colors.brand : colors.chartMuted} />
+            ))}
+          </Bar>
         </BarChart>
       </ChartContainer>
-      {hasMissingSleep && (
+      {hasUnreliableDays && (
         <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
           <AlertTriangle className="h-3 w-3 shrink-0" />
-          {t('inactivity_sleep_warning')}
+          {t('inactivity_unreliable_days_warning')}
         </p>
       )}
     </div>
