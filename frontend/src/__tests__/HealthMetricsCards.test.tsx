@@ -308,9 +308,7 @@ describe('HealthMetricsCards – cards with no data are not clickable', () => {
       <HealthMetricsCards store={makeStore({ fitbitData })} t={t} lang="en" svgRefs={svgRefs} />
     );
 
-    await user.click(
-      screen.getAllByRole('button').filter((el) => el.dataset.testid !== 'info-bubble-icon')[0]
-    );
+    await user.click(screen.getByRole('button', { name: /inactivity/ }));
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByText('700 min')).toHaveStyle({ color: colors.brand });
     expect(dialog.getByText('1300 min')).toHaveStyle({ color: 'hsl(var(--muted-foreground))' });

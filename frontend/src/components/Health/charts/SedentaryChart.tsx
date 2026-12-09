@@ -25,7 +25,7 @@ type Props = {
 
 type SedentaryRow = { date: string; sedentaryMinutes: number | null; reliable: boolean };
 
-// Same thresholds as the REDCap export (wearables_redcap_service.py).
+// REDCap's wear and sleep thresholds; unlike REDCap's sedentary mean, both must pass.
 const MIN_WEAR_MINUTES = 600;
 const MIN_WEAR_STEPS_FALLBACK = 1000;
 const MIN_SLEEP_MINUTES = 180;

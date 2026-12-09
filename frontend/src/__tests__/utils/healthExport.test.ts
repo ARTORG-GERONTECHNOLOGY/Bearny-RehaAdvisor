@@ -391,6 +391,21 @@ describe('buildHealthPdf', () => {
     expect(captions.some((c) => typeof c === 'string' && c.includes('avg'))).toBe(true);
   });
 
+  it('explains greyed-out sedentary days in the caption, only when there are some', async () => {
+    const sleep = { minutes_asleep: 420 };
+    const day = { date: '2024-03-01', inactivity_minutes: 700, wear_time_minutes: 1400 };
+    const refs: SvgRefs = { ...emptySvgRefs, sedentary: svgRef() };
+    const selections = { ...noSelections, sedentary: true };
+    const captions = async (data: FitbitEntry[]) => {
+      textMock.mockClear();
+      await buildHealthPdf({ ...store, fitbitData: data }, refs, from, to, selections, t, 'en');
+      return textMock.mock.calls.map((call) => call[0]);
+    };
+
+    expect(await captions([{ ...day, sleep }])).not.toContain('inactivity_unreliable_days_warning');
+    expect(await captions([day])).toContain('inactivity_unreliable_days_warning');
+  });
+
   it('draws the range/stats summary at the top of the chart page, above the image', async () => {
     const refs: SvgRefs = { ...emptySvgRefs, steps: svgRef() };
     await buildHealthPdf(store, refs, from, to, { ...noSelections, steps: true }, t, 'en');
