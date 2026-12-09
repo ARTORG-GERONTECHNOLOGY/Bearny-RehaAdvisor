@@ -688,20 +688,23 @@ const TherapistRecomendations: React.FC = observer(() => {
     localStorage.setItem('templateSeenMap', JSON.stringify(updated));
   };
 
-  // Indexed by intervention id so browseAllItems rows don't each scan all of templateItems.
+  // Keyed by external_id so any language version of an intervention matches.
   const templateItemsByIntervention = useMemo(() => {
     const map = new Map<string, TemplateItem[]>();
     templateItems.forEach((it) => {
-      const list = map.get(it.intervention._id);
+      const key = it.intervention.external_id || it.intervention._id;
+      const list = map.get(key);
       if (list) list.push(it);
-      else map.set(it.intervention._id, [it]);
+      else map.set(key, [it]);
     });
     return map;
   }, [templateItems]);
 
   const findTemplateFor = useCallback(
-    (intId: string): TemplateItem | undefined => {
-      const candidates = templateItemsByIntervention.get(intId);
+    (intervention: Pick<InterventionTypeTh, '_id' | 'external_id'>): TemplateItem | undefined => {
+      const candidates = templateItemsByIntervention.get(
+        intervention.external_id || intervention._id
+      );
       if (!candidates) return undefined;
       if (templateDiag) {
         return candidates.find((it) => it.diagnosis === templateDiag);

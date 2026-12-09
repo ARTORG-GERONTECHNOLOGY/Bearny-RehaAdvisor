@@ -37,7 +37,9 @@ type Props = {
 
   browseAllItems: InterventionTypeTh[];
   getLibraryItem: (ref: TemplateItem['intervention']) => InterventionTypeTh | undefined;
-  findTemplateFor: (intId: string) => TemplateItem | undefined;
+  findTemplateFor: (
+    intervention: Pick<InterventionTypeTh, '_id' | 'external_id'>
+  ) => TemplateItem | undefined;
   onOpenAssign: (id: string, title?: string, mode?: 'create' | 'modify') => void;
   onBrowseItemClick: (intervention: InterventionTypeTh) => void;
 
@@ -200,7 +202,7 @@ const TemplatesLayout: React.FC<Props> = ({
                 {browseAllItems.map((intervention) => {
                   const displayTitle =
                     translatedTitles[intervention._id]?.title ?? intervention.title;
-                  const entry = findTemplateFor(intervention._id);
+                  const entry = findTemplateFor(intervention);
                   const inTemplate = !!entry;
 
                   return (
