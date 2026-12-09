@@ -188,10 +188,15 @@ describe('PatientInterventionPopUp Component', () => {
       ...defaultItem,
       avg_rating: 4.2,
       rating_count: 10,
-      patientAverageRating: 3,
-      patientRatingCount: 2,
     };
-    render(<PatientInterventionPopUp show={true} item={item} handleClose={jest.fn()} />);
+    render(
+      <PatientInterventionPopUp
+        show={true}
+        item={item}
+        handleClose={jest.fn()}
+        patientRating={{ _id: 'x', external_id: '', averageRating: 3, ratingCount: 2 }}
+      />
+    );
 
     const summary = screen.getByTestId('rating-summary');
     expect(summary).toHaveTextContent('4.2');
@@ -204,8 +209,6 @@ describe('PatientInterventionPopUp Component', () => {
       ...defaultItem,
       avg_rating: 4.2,
       rating_count: 10,
-      patientAverageRating: 0,
-      patientRatingCount: 0,
     };
     render(<PatientInterventionPopUp show={true} item={item} handleClose={jest.fn()} />);
 

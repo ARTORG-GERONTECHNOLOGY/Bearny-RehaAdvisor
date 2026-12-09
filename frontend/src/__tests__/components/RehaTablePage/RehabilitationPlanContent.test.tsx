@@ -28,7 +28,7 @@ jest.mock(
       return (
         <div data-testid="info-popup">
           <span data-testid="info-patient-rating">
-            {props.item?.patientAverageRating ?? ''}/{props.item?.patientRatingCount ?? ''}
+            {props.patientRating?.averageRating ?? ''}/{props.patientRating?.ratingCount ?? ''}
           </span>
           <button onClick={props.handleClose}>close-info</button>
         </div>
@@ -54,6 +54,9 @@ jest.mock(
     function InterventionStatsModal(props: any) {
       return (
         <div data-testid="stats-modal">
+          <span data-testid="stats-patient-rating">
+            {props.patientRating?.averageRating ?? ''}/{props.patientRating?.ratingCount ?? ''}
+          </span>
           <button onClick={props.onHide}>close-stats</button>
         </div>
       );
@@ -128,8 +131,7 @@ const mockStore = {
   pastLanguageFilter: [],
   showInfoInterventionModal: false,
   selectedExerciseFromPlan: null as Record<string, unknown> | null,
-  libraryCompletions: new Map<string, any>(),
-  selectedAssignment: null as Record<string, unknown> | null,
+  patientRatings: new Map<string, any>(),
   showRepeatModal: false,
   repeatMode: 'create' as 'create' | 'modify',
   modifyDefaults: null,
@@ -269,41 +271,33 @@ describe('RehabilitationPlanContent', () => {
     mockStore.selectedExerciseFromPlan = null;
   });
 
-  it("fills in the patient's library rating for an intervention outside the plan", () => {
+  it("passes both popups the patient's rating, found by external_id", () => {
     mockStore.showInfoInterventionModal = true;
-    mockStore.selectedExerciseFromPlan = { _id: 'lib-1', external_id: 'EXT-LIB' };
-    mockStore.libraryCompletions = new Map([
-      ['EXT-LIB', { _id: 'lib-1', external_id: 'EXT-LIB', ratingCount: 2, averageRating: 4.5 }],
+    mockStore.showExerciseStats = true;
+    mockStore.selectedExerciseFromPlan = { _id: 'en-variant', external_id: 'EXT-1' };
+    mockStore.patientRatings = new Map([
+      ['EXT-1', { _id: 'fr-variant', external_id: 'EXT-1', ratingCount: 4, averageRating: 2.8 }],
     ]);
     render(<RehabilitationPlanContent patientId="patient-abc" />);
 
-    expect(screen.getByTestId('info-patient-rating')).toHaveTextContent('4.5/2');
+    expect(screen.getByTestId('info-patient-rating')).toHaveTextContent('2.8/4');
+    expect(screen.getByTestId('stats-patient-rating')).toHaveTextContent('2.8/4');
 
     mockStore.showInfoInterventionModal = false;
+    mockStore.showExerciseStats = false;
     mockStore.selectedExerciseFromPlan = null;
-    mockStore.libraryCompletions = new Map();
+    mockStore.patientRatings = new Map();
   });
 
-  it("keeps the plan's patient rating for an intervention in the plan", () => {
+  it('passes no patient rating when the patient has not rated the intervention', () => {
     mockStore.showInfoInterventionModal = true;
-    mockStore.selectedExerciseFromPlan = {
-      _id: 'lib-1',
-      external_id: 'EXT-LIB',
-      patientAverageRating: 3,
-      patientRatingCount: 5,
-    };
-    mockStore.selectedAssignment = mockStore.selectedExerciseFromPlan;
-    mockStore.libraryCompletions = new Map([
-      ['EXT-LIB', { _id: 'lib-1', external_id: 'EXT-LIB', ratingCount: 2, averageRating: 4.5 }],
-    ]);
+    mockStore.selectedExerciseFromPlan = { _id: 'ex-1', external_id: 'EXT-1' };
     render(<RehabilitationPlanContent patientId="patient-abc" />);
 
-    expect(screen.getByTestId('info-patient-rating')).toHaveTextContent('3/5');
+    expect(screen.getByTestId('info-patient-rating')).toHaveTextContent(/^\/$/);
 
     mockStore.showInfoInterventionModal = false;
     mockStore.selectedExerciseFromPlan = null;
-    mockStore.selectedAssignment = null;
-    mockStore.libraryCompletions = new Map();
   });
 
   it('does not show the info popup when there is no selected exercise', () => {

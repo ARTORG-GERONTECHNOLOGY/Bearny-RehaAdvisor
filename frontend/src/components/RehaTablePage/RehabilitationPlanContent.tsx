@@ -20,7 +20,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import {
   DATE_STATUS_LABELS,
-  findLibraryCompletion,
+  findPatientRating,
   getInterventionDateStatusClass,
 } from '@/utils/interventions';
 
@@ -56,21 +56,7 @@ const RehabilitationPlanContent: React.FC<RehabilitationPlanContentProps> = obse
       store.translateVisibleItems();
     }, [i18n.language]);
 
-    // An intervention outside the plan carries no patient rating; one given from the library still counts.
-    const selectedItem = store.selectedExerciseFromPlan;
-    const inPlan = Boolean(store.selectedAssignment);
-    const libraryCompletions = store.libraryCompletions;
-    const infoItem = useMemo(() => {
-      if (!selectedItem || inPlan) return selectedItem;
-      const library = findLibraryCompletion(libraryCompletions, selectedItem);
-      return library?.ratingCount
-        ? {
-            ...selectedItem,
-            patientAverageRating: library.averageRating,
-            patientRatingCount: library.ratingCount,
-          }
-        : selectedItem;
-    }, [selectedItem, inPlan, libraryCompletions]);
+    const patientRating = findPatientRating(store.patientRatings, store.selectedExerciseFromPlan);
 
     const refreshAfterScheduleChange = async () => {
       await Promise.all([store.fetchAll(t as any), store.fetchInts(t as any)]);
@@ -216,11 +202,12 @@ const RehabilitationPlanContent: React.FC<RehabilitationPlanContentProps> = obse
         </div>
 
         {/* INFO POPUP */}
-        {store.showInfoInterventionModal && infoItem && (
+        {store.showInfoInterventionModal && store.selectedExerciseFromPlan && (
           <PatientInterventionPopUp
             show
-            item={infoItem as any}
+            item={store.selectedExerciseFromPlan as any}
             handleClose={store.closeInfoModal}
+            patientRating={patientRating}
           />
         )}
 
@@ -247,6 +234,7 @@ const RehabilitationPlanContent: React.FC<RehabilitationPlanContentProps> = obse
             onHide={store.closeStatsModal}
             intervention={store.selectedExerciseFromPlan as any}
             patientData={store.patientData as any}
+            patientRating={patientRating}
           />
         )}
 

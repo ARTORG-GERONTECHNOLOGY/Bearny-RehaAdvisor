@@ -27,6 +27,7 @@ import {
   guessMediaTypeFromUrl,
   guessProvider,
   type InterventionMedia,
+  type PatientRating,
 } from '@/utils/interventions';
 import { asArray, asArrayOrWrap } from '@/utils/typeGuards';
 import ArrowLeftIcon from '@/assets/icons/arrow-left-fill.svg?react';
@@ -40,6 +41,7 @@ type Props = {
   show: boolean;
   item: any;
   handleClose: () => void;
+  patientRating?: PatientRating | null;
 };
 
 type LangOpt = { language: string; title?: string | null };
@@ -156,7 +158,7 @@ const getMetaTags = (item: any): string[] => {
   return uniq(out.map((x) => x.trim()).filter(Boolean));
 };
 
-const PatientInterventionPopUp: React.FC<Props> = ({ show, item, handleClose }) => {
+const PatientInterventionPopUp: React.FC<Props> = ({ show, item, handleClose, patientRating }) => {
   const { t, i18n } = useTranslation();
 
   const [error, setError] = useState('');
@@ -559,8 +561,8 @@ const PatientInterventionPopUp: React.FC<Props> = ({ show, item, handleClose }) 
             <RatingSummary
               rating={item?.avg_rating}
               count={item?.rating_count}
-              patientRating={item?.patientAverageRating}
-              patientCount={item?.patientRatingCount}
+              patientRating={patientRating?.averageRating}
+              patientCount={patientRating?.ratingCount}
             />
           </DialogHeader>
 

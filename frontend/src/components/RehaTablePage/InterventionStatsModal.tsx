@@ -11,7 +11,11 @@ import StarRating from './StarRating';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableRow, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { DATE_STATUS_LABELS, getInterventionDateStatusClass } from '@/utils/interventions';
+import {
+  DATE_STATUS_LABELS,
+  getInterventionDateStatusClass,
+  type PatientRating,
+} from '@/utils/interventions';
 import { asArray } from '@/utils/typeGuards';
 
 type AnyObj = Record<string, any>;
@@ -21,6 +25,7 @@ interface Props {
   onHide: () => void;
   intervention: AnyObj; // merged intervention (catalog + assigned)
   patientData: AnyObj; // plan payload
+  patientRating?: PatientRating | null;
 }
 
 const safeT = (t: any, key: string) => {
@@ -28,7 +33,13 @@ const safeT = (t: any, key: string) => {
   return typeof v === 'string' ? v : key;
 };
 
-const InterventionStatsModal: React.FC<Props> = ({ show, onHide, intervention, patientData }) => {
+const InterventionStatsModal: React.FC<Props> = ({
+  show,
+  onHide,
+  intervention,
+  patientData,
+  patientRating,
+}) => {
   const { t } = useTranslation();
 
   const stats = useMemo(() => {
@@ -61,19 +72,8 @@ const InterventionStatsModal: React.FC<Props> = ({ show, onHide, intervention, p
 
     const total = dates.length;
 
-    const avgRating =
-      typeof assigned?.patientAverageRating === 'number'
-        ? assigned.patientAverageRating
-        : typeof intervention?.patientAverageRating === 'number'
-          ? intervention.patientAverageRating
-          : 0;
-
-    const ratingCount =
-      typeof assigned?.patientRatingCount === 'number'
-        ? assigned.patientRatingCount
-        : typeof intervention?.patientRatingCount === 'number'
-          ? intervention.patientRatingCount
-          : undefined;
+    const avgRating = patientRating?.averageRating ?? 0;
+    const ratingCount = patientRating?.ratingCount;
 
     const duration = assigned?.duration ?? intervention?.duration ?? 0;
 

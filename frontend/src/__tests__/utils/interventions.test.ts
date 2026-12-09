@@ -14,6 +14,8 @@ import {
   getContentTypeIcon,
   indexLibraryCompletions,
   findLibraryCompletion,
+  indexPatientRatings,
+  findPatientRating,
 } from '@/utils/interventions';
 import type { InterventionMedia } from '@/utils/interventions';
 
@@ -534,5 +536,33 @@ describe('library completions lookup', () => {
     expect(findLibraryCompletion(indexLibraryCompletions(raw), { _id: 'nope' })).toBeNull();
     expect(findLibraryCompletion(indexLibraryCompletions(undefined), { _id: 'iv-2' })).toBeNull();
     expect(findLibraryCompletion(indexLibraryCompletions(raw), null)).toBeNull();
+  });
+});
+
+describe('patient ratings lookup', () => {
+  const index = indexPatientRatings([
+    { _id: 'fr-1', external_id: 'EXT-1', ratingCount: 4, averageRating: 2.8 },
+    { _id: 'solo-1', external_id: '', ratingCount: '2', averageRating: '4' },
+    'not a record',
+  ]);
+
+  it('finds any language version by external_id', () => {
+    expect(findPatientRating(index, { _id: 'en-1', external_id: 'EXT-1' })).toMatchObject({
+      ratingCount: 4,
+      averageRating: 2.8,
+    });
+  });
+
+  it('falls back to _id and coerces numbers', () => {
+    expect(findPatientRating(index, { _id: 'solo-1' })).toMatchObject({
+      ratingCount: 2,
+      averageRating: 4,
+    });
+  });
+
+  it('returns null for an unrated intervention or a non-record', () => {
+    expect(findPatientRating(index, { _id: 'other' })).toBeNull();
+    expect(findPatientRating(index, null)).toBeNull();
+    expect(indexPatientRatings(undefined).size).toBe(0);
   });
 });

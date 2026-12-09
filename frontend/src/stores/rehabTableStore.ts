@@ -5,7 +5,11 @@ import authStore from '@/stores/authStore';
 import { filterInterventions } from '@/utils/filterUtils';
 import { translateText } from '@/utils/translate';
 import { toLocalYMD } from '@/utils/dateFormat';
-import { findLibraryCompletion, indexLibraryCompletions } from '@/utils/interventions';
+import {
+  findLibraryCompletion,
+  indexLibraryCompletions,
+  indexPatientRatings,
+} from '@/utils/interventions';
 import { extractApiError, toStr } from '@/utils/apiErrorMessages';
 import config from '@/config/config.json';
 import type { Intervention } from '@/types';
@@ -311,6 +315,10 @@ export class RehabTableStore {
     return indexLibraryCompletions(this.patientData?.library_completions);
   }
 
+  get patientRatings() {
+    return indexPatientRatings(this.patientData?.patient_ratings);
+  }
+
   // External ids (or ids) of everything the patient opened, including unplanned library views.
   private get viewedInterventions(): Set<string> {
     const raw = this.patientData?.viewed_interventions;
@@ -606,6 +614,7 @@ export class RehabTableStore {
           this.patientData = {
             ...EMPTY_PLAN,
             library_completions: raw.library_completions,
+            patient_ratings: raw.patient_ratings,
             viewed_interventions: raw.viewed_interventions,
           };
           this.error = message;

@@ -338,13 +338,44 @@ export const indexLibraryCompletions = (raw: unknown): Map<string, LibraryComple
   return map;
 };
 
-export const findLibraryCompletion = (
-  index: Map<string, LibraryCompletion>,
-  item: unknown
-): LibraryCompletion | null => {
+const findByInterventionRef = <T>(index: Map<string, T>, item: unknown): T | null => {
   if (!isRecord(item)) return null;
   return index.get(asString(item.external_id, '')) ?? index.get(asString(item._id, '')) ?? null;
 };
+
+export const findLibraryCompletion = (
+  index: Map<string, LibraryCompletion>,
+  item: unknown
+): LibraryCompletion | null => findByInterventionRef(index, item);
+
+/** The patient's own rating of an intervention, from any plan or the library (patient_ratings). */
+export type PatientRating = {
+  _id: string;
+  external_id: string;
+  ratingCount: number;
+  averageRating: number;
+};
+
+export const indexPatientRatings = (raw: unknown): Map<string, PatientRating> => {
+  const map = new Map<string, PatientRating>();
+  for (const entry of asArray<unknown>(raw)) {
+    if (!isRecord(entry)) continue;
+    const rating: PatientRating = {
+      _id: asString(entry._id, ''),
+      external_id: asString(entry.external_id, ''),
+      ratingCount: Number(entry.ratingCount) || 0,
+      averageRating: Number(entry.averageRating) || 0,
+    };
+    if (rating.external_id) map.set(rating.external_id, rating);
+    if (rating._id) map.set(rating._id, rating);
+  }
+  return map;
+};
+
+export const findPatientRating = (
+  index: Map<string, PatientRating>,
+  item: unknown
+): PatientRating | null => findByInterventionRef(index, item);
 
 /** Label derived from PRIMARY media item. Used by list rows. */
 export function getMediaTypeLabelFromIntervention(item?: unknown): string {

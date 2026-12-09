@@ -28,8 +28,6 @@ describe('InterventionStatsModal', () => {
       patient_types: [],
       benefitFor: [],
       tags: [],
-      patientAverageRating: 4.5,
-      patientRatingCount: 8,
     };
 
     const patientData = {
@@ -85,6 +83,7 @@ describe('InterventionStatsModal', () => {
         onHide={jest.fn()}
         intervention={intervention}
         patientData={patientData}
+        patientRating={{ _id: '123', external_id: '', ratingCount: 8, averageRating: 4.5 }}
       />
     );
 

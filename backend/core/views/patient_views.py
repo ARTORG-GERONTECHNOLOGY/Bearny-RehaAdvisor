@@ -3248,6 +3248,38 @@ def _feedback_questions_by_id(logs) -> dict:
     return {q.id: q for q in FeedbackQuestion.objects(id__in=ids)}
 
 
+def _patient_ratings_for_therapist(session_logs, library_logs, star_q_ids):
+    """Every star rating the patient gave per intervention, from any plan or the library, grouped by external_id."""
+    values_by_variant: dict = {}
+    for log in list(session_logs) + list(library_logs):
+        for fb in log.feedback or []:
+            value = _star_rating_value(getattr(fb.questionId, "id", None), fb.answerKey, star_q_ids)
+            if value is not None:
+                values_by_variant.setdefault(log.interventionId.id, []).append(value)
+    if not values_by_variant:
+        return []
+
+    external_ids = {
+        iv.id: iv.external_id for iv in Intervention.objects(id__in=list(values_by_variant)).only("external_id")
+    }
+    groups: dict = {}
+    for variant_id, values in values_by_variant.items():
+        external_id = external_ids.get(variant_id) or ""
+        group = groups.setdefault(
+            external_id or str(variant_id), {"_id": str(variant_id), "external_id": external_id, "values": []}
+        )
+        group["values"].extend(values)
+    return [
+        {
+            "_id": g["_id"],
+            "external_id": g["external_id"],
+            "ratingCount": len(g["values"]),
+            "averageRating": round(sum(g["values"]) / len(g["values"]), 1),
+        }
+        for g in groups.values()
+    ]
+
+
 def _library_completions_for_therapist(library_logs, questions_by_id, star_q_ids) -> list:
     """Library logs grouped per intervention (by external_id), each entry shaped like a plan date."""
     refs = _intervention_refs({lg.interventionId.id for lg in library_logs})
@@ -3342,6 +3374,8 @@ def get_patient_plan_for_therapist(request, patient_id):
             )
             # The library needs no plan, so what the patient did there is still shown.
             library_logs = list(LibraryInterventionLogs.objects(userId=patient).no_dereference())
+            star_q_ids = set(_get_star_q_ids())
+            session_logs = PatientInterventionLogs.objects(userId=patient).no_dereference()
             return JsonResponse(
                 {
                     "success": False,
@@ -3349,8 +3383,9 @@ def get_patient_plan_for_therapist(request, patient_id):
                     "rehab_plan": [],
                     "viewed_interventions": _viewed_intervention_refs(_accessed_logs(patient)),
                     "library_completions": _library_completions_for_therapist(
-                        library_logs, _feedback_questions_by_id(library_logs), set(_get_star_q_ids())
+                        library_logs, _feedback_questions_by_id(library_logs), star_q_ids
                     ),
+                    "patient_ratings": _patient_ratings_for_therapist(session_logs, library_logs, star_q_ids),
                 },
                 status=200,
             )
@@ -3404,36 +3439,29 @@ def get_patient_plan_for_therapist(request, patient_id):
         star_q_ids = set(_get_star_q_ids())
 
         # One log fetch and one FeedbackQuestion fetch for the whole plan, instead of a pair per intervention group.
-        # The fetch spans every plan: the patient's rating counts them all, the sessions only this one.
-        _all_variant_ids = [vid for g in _groups for vid in variant_ids[g["intervention"].pk]]
-        _patient_logs = list(
-            PatientInterventionLogs.objects(userId=patient, interventionId__in=_all_variant_ids).no_dereference()
-        )
-        _all_logs = [lg for lg in _patient_logs if getattr(lg.rehabilitationPlanId, "id", None) == plan.id]
+        # The fetch spans every plan and intervention: the patient's ratings count them all, the sessions only these.
+        _variant_id_set = {vid for g in _groups for vid in variant_ids[g["intervention"].pk]}
+        _patient_logs = list(PatientInterventionLogs.objects(userId=patient).no_dereference())
+        _plan_logs = [
+            lg
+            for lg in _patient_logs
+            if getattr(lg.rehabilitationPlanId, "id", None) == plan.id
+            and getattr(lg.interventionId, "id", None) in _variant_id_set
+        ]
         _logs_by_variant_id: dict = {}
-        for _log in _all_logs:
+        for _log in _plan_logs:
             _logs_by_variant_id.setdefault(_log.interventionId.id, []).append(_log)
 
         # Never merged into the plan's dates: library completions are listed apart (library_completions).
         _library_logs = list(LibraryInterventionLogs.objects(userId=patient).no_dereference())
-        _questions_by_id = _feedback_questions_by_id(_all_logs + _library_logs)
+        _questions_by_id = _feedback_questions_by_id(_plan_logs + _library_logs)
         accessed_logs = _accessed_logs(patient, since=_accessed_since(plan))
         plan_data["viewed_interventions"] = _viewed_intervention_refs(accessed_logs)
         plan_data["library_completions"] = _library_completions_for_therapist(
             _library_logs, _questions_by_id, star_q_ids
         )
 
-        # Every rating the patient gave, from any plan or the library, counted like the all-patients average.
-        _variant_id_set = set(_all_variant_ids)
-        _patient_rated_logs = _patient_logs + [
-            lg for lg in _library_logs if getattr(lg.interventionId, "id", None) in _variant_id_set
-        ]
-        _patient_ratings_by_variant: dict = {}
-        for _log in _patient_rated_logs:
-            for _fb in _log.feedback or []:
-                _value = _star_rating_value(getattr(_fb.questionId, "id", None), _fb.answerKey, star_q_ids)
-                if _value is not None:
-                    _patient_ratings_by_variant.setdefault(_log.interventionId.id, []).append(_value)
+        plan_data["patient_ratings"] = _patient_ratings_for_therapist(_patient_logs, _library_logs, star_q_ids)
 
         for _group in _groups:
             assignment = _group["canonical"]
@@ -3449,9 +3477,6 @@ def get_patient_plan_for_therapist(request, patient_id):
             intervention_dates = []
             completed_count = 0
             current_total_count = 0
-            patient_ratings = [
-                v for vid in variant_ids[intervention.pk] for v in _patient_ratings_by_variant.get(vid, [])
-            ]
 
             for date in all_dates:
                 date_local = _local_day(date)
@@ -3511,10 +3536,6 @@ def get_patient_plan_for_therapist(request, patient_id):
                     "totalCount": len(all_dates),
                     "currentTotalCount": current_total_count,
                     "completedCount": completed_count,
-                    "patientAverageRating": (
-                        round(sum(patient_ratings) / len(patient_ratings), 1) if patient_ratings else 0
-                    ),
-                    "patientRatingCount": len(patient_ratings),
                     "duration": getattr(intervention, "duration", 0),
                 }
             )
