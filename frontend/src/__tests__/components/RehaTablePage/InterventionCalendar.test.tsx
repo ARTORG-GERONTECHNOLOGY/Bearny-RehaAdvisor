@@ -293,7 +293,7 @@ describe('InterventionCalendar agenda table', () => {
 
 describe('InterventionCalendar planned time of a completed session', () => {
   const TWO_DAYS_AGO = new Date(TODAY.getTime() - 2 * 86_400_000);
-  const plannedText = `planned ${format(TWO_DAYS_AGO, 'EEE dd.MM.yyyy', { locale: getDateFnsLocale('en') })}`;
+  const plannedText = `planned ${format(TWO_DAYS_AGO, 'EEE, dd.MM.yyyy', { locale: getDateFnsLocale('en') })}`;
 
   it('shows the planned day under the date when it was done on another day', async () => {
     render(

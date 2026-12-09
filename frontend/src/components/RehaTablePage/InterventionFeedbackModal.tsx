@@ -32,10 +32,10 @@ const safeT = (t: any, key: string) => {
   return typeof v === 'string' ? v : key;
 };
 
-const formatDateTime = (iso: string) => {
+const formatDateTime = (iso: string, lang: string) => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString([], {
+  return d.toLocaleString(lang, {
     year: 'numeric',
     month: 'short',
     day: '2-digit',
@@ -182,12 +182,12 @@ const InterventionFeedbackModal: React.FC<Props> = ({
                           )}
                         >
                           <span style={{ fontSize: 13 }}>
-                            {formatDateTime(String(d?.datetime || ''))}
+                            {formatDateTime(String(d?.datetime || ''), userLang)}
                             {planned && (
                               <span className="flex items-start gap-1 text-xs opacity-70">
                                 <FaRegClock className="mt-0.5 shrink-0" aria-hidden="true" />
                                 {t('planned {{date}}', {
-                                  date: formatDateTime(planned.toISOString()),
+                                  date: formatDateTime(planned.toISOString(), userLang),
                                 })}
                               </span>
                             )}

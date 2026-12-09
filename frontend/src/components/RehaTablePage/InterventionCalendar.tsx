@@ -194,7 +194,7 @@ const InterventionCalendar: React.FC<Props> = ({
             status: d.status,
             plannedLabel: planned
               ? t('planned {{date}}', {
-                  date: format(planned, 'EEE dd.MM.yyyy', { locale: dateFnsLocale }),
+                  date: format(planned, 'EEE, dd.MM.yyyy', { locale: dateFnsLocale }),
                 })
               : undefined,
           },

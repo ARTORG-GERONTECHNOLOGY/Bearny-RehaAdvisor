@@ -249,7 +249,7 @@ describe('InterventionFeedbackModal', () => {
       dates: [onTime, late].map((d) => ({ ...d, status: 'completed', feedback: [] })),
     };
     const fmt = (iso: string) =>
-      new Date(iso).toLocaleString([], {
+      new Date(iso).toLocaleString('en', {
         year: 'numeric',
         month: 'short',
         day: '2-digit',
