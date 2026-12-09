@@ -40,7 +40,7 @@ type Props = {
   findTemplateFor: (
     intervention: Pick<InterventionTypeTh, '_id' | 'external_id'>
   ) => TemplateItem | undefined;
-  onOpenAssign: (id: string, title?: string, mode?: 'create' | 'modify') => void;
+  onOpenAssign: (id: string, title?: string) => void;
   onBrowseItemClick: (intervention: InterventionTypeTh) => void;
 
   filters: TemplatesFiltersState;
@@ -230,9 +230,7 @@ const TemplatesLayout: React.FC<Props> = ({
                               <Button
                                 size="dashboard"
                                 variant="secondary"
-                                onClick={() =>
-                                  onOpenAssign(intervention._id, displayTitle, 'create')
-                                }
+                                onClick={() => onOpenAssign(intervention._id, displayTitle)}
                                 className="px-2"
                               >
                                 <FaPlus className="text-ok" />
@@ -249,14 +247,7 @@ const TemplatesLayout: React.FC<Props> = ({
                                 <Button
                                   size="dashboard"
                                   variant="secondary"
-                                  onClick={() =>
-                                    onOpenAssign(
-                                      entry!.intervention._id,
-                                      translatedTitles[entry!.intervention._id]?.title ??
-                                        entry!.intervention.title,
-                                      'modify'
-                                    )
-                                  }
+                                  onClick={() => onModifyTemplate(entry!)}
                                   className="px-2"
                                 >
                                   <FaEdit />

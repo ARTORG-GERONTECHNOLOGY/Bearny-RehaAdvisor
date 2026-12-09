@@ -503,12 +503,8 @@ const TherapistRecomendations: React.FC = observer(() => {
     });
   }, [templateItems, activeTemplateId]);
 
-  const openAssignToTemplate = (
-    id: string,
-    title?: string,
-    mode: 'create' | 'modify' = 'create'
-  ) => {
-    setAssignMode(mode);
+  const openAssignToTemplate = (id: string, title?: string) => {
+    setAssignMode('create');
     setAssignInterventionId(id);
     setAssignInterventionTitle(title);
     setAssignDiagnosis(templateDiag);

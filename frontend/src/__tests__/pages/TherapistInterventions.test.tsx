@@ -226,9 +226,7 @@ jest.mock(
               </div>
             </>
           )}
-          <button onClick={() => props.onOpenAssign('int-2', 'Some Title', 'create')}>
-            open-assign
-          </button>
+          <button onClick={() => props.onOpenAssign('int-2', 'Some Title')}>open-assign</button>
           {browseItem && (
             <button onClick={() => props.onBrowseItemClick(browseItem)}>browse-click</button>
           )}
