@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar, dateFnsLocalizer, Views, type View } from 'react-big-calendar';
+import { FaRegClock } from 'react-icons/fa';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
@@ -17,6 +18,7 @@ import {
 } from 'date-fns';
 
 import type { Intervention } from '@/types';
+import { getPlannedDateIfOtherDay } from '@/utils/interventions';
 import StarRating, { getRatingFromDateEntry } from './StarRating';
 import { getDateFnsLocale, LOCALE_MAP } from '@/utils/dateLocale';
 import {
@@ -33,6 +35,7 @@ type PatientPlan = { interventions: Intervention[] } & Record<string, any>;
 
 type DateEntry = {
   datetime: string;
+  planned_datetime?: string;
   status?: 'completed' | 'accessed' | 'missed' | 'today' | 'upcoming' | string;
   feedback?: any[];
   video?: any;
@@ -48,6 +51,7 @@ type CalendarEvent = {
     intervention: any;
     dateEntry: DateEntry;
     status?: string;
+    plannedLabel?: string;
   };
 };
 
@@ -79,6 +83,42 @@ const safeDate = (v: string): Date | null => {
 const addMinutes = (d: Date, minutes: number) => new Date(d.getTime() + minutes * 60_000);
 
 const DnDCalendar = withDragAndDrop(Calendar);
+
+// Its own title wins over the event's, so hovering the icon shows the planned day.
+const PlannedIcon = ({ label, className }: { label: string; className: string }) => (
+  <span className={className} role="img" aria-label={label} title={label}>
+    <FaRegClock className="block h-3 w-3" aria-hidden="true" />
+  </span>
+);
+
+// Pinned into the padding eventPropGetter reserves, so a truncated title can't hide it.
+const MonthEvent = ({ event }: { event: CalendarEvent }) => (
+  <>
+    {event.resource.plannedLabel && (
+      <PlannedIcon
+        label={event.resource.plannedLabel}
+        className="absolute left-1.5 top-1/2 -translate-y-1/2"
+      />
+    )}
+    {event.title}
+  </>
+);
+
+// Short sessions wrap their content out of view, so the icon is pinned into padding eventPropGetter reserves.
+const TimeEvent = ({ event }: { event: CalendarEvent }) => (
+  <>
+    {event.resource.plannedLabel && (
+      <PlannedIcon label={event.resource.plannedLabel} className="absolute left-1.5 top-[4px]" />
+    )}
+    {event.title}
+  </>
+);
+
+const CALENDAR_COMPONENTS = {
+  month: { event: MonthEvent },
+  week: { event: TimeEvent },
+  day: { event: TimeEvent },
+};
 
 const DRAGGABLE_STATUSES = ['today', 'upcoming', 'accessed'];
 
@@ -132,6 +172,7 @@ const InterventionCalendar: React.FC<Props> = ({
       for (const d of dates) {
         const start = safeDate(d.datetime);
         if (!start) continue;
+        const planned = getPlannedDateIfOtherDay(d);
 
         out.push({
           id: `${it._id}__${d.datetime}`,
@@ -143,13 +184,18 @@ const InterventionCalendar: React.FC<Props> = ({
             intervention: it,
             dateEntry: d,
             status: d.status,
+            plannedLabel: planned
+              ? t('planned {{date}}', {
+                  date: format(planned, 'EEE, dd.MM.yyyy', { locale: dateFnsLocale }),
+                })
+              : undefined,
           },
         });
       }
     }
 
     return out;
-  }, [patientData, titleMap]);
+  }, [patientData, titleMap, t, dateFnsLocale]);
 
   const displayEvents = useMemo(() => {
     if (!pendingMove) return events;
@@ -161,7 +207,9 @@ const InterventionCalendar: React.FC<Props> = ({
   // Colors mirror the status legend
   const eventPropGetter = (event: CalendarEvent) => {
     const status = event.resource?.status;
-    const base = `!rounded-lg ${isEventDraggable(event) ? 'rbc-event--draggable cursor-grab active:cursor-grabbing' : ''}`;
+    // The pinned icon needs a positioned event; the time grid's own absolute rule outranks `relative`.
+    const iconRoom = event.resource?.plannedLabel && view !== Views.AGENDA ? '!pl-6 relative' : '';
+    const base = `!rounded-lg ${iconRoom} ${isEventDraggable(event) ? 'rbc-event--draggable cursor-grab active:cursor-grabbing' : ''}`;
     if (status === 'completed') return { className: `${base} !bg-ok/10 !text-ok` };
     if (status === 'accessed') return { className: `${base} !bg-blue-500/10 !text-blue-500` };
     if (status === 'missed') return { className: `${base} !bg-pink/20 !text-pink` };
@@ -203,6 +251,7 @@ const InterventionCalendar: React.FC<Props> = ({
         views={[Views.MONTH, Views.WEEK, Views.DAY, Views.AGENDA]}
         popup
         eventPropGetter={eventPropGetter}
+        components={CALENDAR_COMPONENTS}
         dayPropGetter={dayPropGetter}
         onSelectEvent={(ev) => {
           if (Date.now() - lastDropAtRef.current < 300) return;
@@ -254,6 +303,7 @@ const InterventionCalendar: React.FC<Props> = ({
               )}
               {sortedEvents.map((ev) => {
                 const rating = getRatingFromDateEntry(ev.resource.dateEntry);
+                const planned = ev.resource.plannedLabel;
                 const status = ev.resource.status || '';
                 const rowBg =
                   status === 'completed'
@@ -284,6 +334,12 @@ const InterventionCalendar: React.FC<Props> = ({
                         const s = format(ev.start, 'EEE, dd.MM.yyyy', { locale: dateFnsLocale });
                         return s.charAt(0).toUpperCase() + s.slice(1);
                       })()}
+                      {planned && (
+                        <div className="flex items-start gap-1 text-xs opacity-70">
+                          <FaRegClock className="mt-0.5 shrink-0" aria-hidden="true" />
+                          {planned}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">
                       {format(ev.start, 'HH:mm')} – {format(ev.end, 'HH:mm')}

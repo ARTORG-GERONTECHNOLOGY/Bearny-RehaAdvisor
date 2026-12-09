@@ -729,6 +729,8 @@ JWT required. Returns the plan in therapist-oriented format (includes additional
 
 Same path parameter semantics and error codes as the patient variant.
 
+Each session in `interventions[].dates` has a `datetime`: the planned time, or for a completed session the time the patient submitted it. A session shown at its submission time also carries `planned_datetime`, the time it was planned for, so the UI can show when a session was done on another day than planned.
+
 ---
 
 #### `POST /api/interventions/add-to-patient/`

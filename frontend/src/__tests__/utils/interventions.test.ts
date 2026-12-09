@@ -16,6 +16,7 @@ import {
   findLibraryCompletion,
   indexPatientRatings,
   findPatientRating,
+  getPlannedDateIfOtherDay,
 } from '@/utils/interventions';
 import type { InterventionMedia } from '@/utils/interventions';
 
@@ -564,5 +565,27 @@ describe('patient ratings lookup', () => {
     expect(findPatientRating(index, { _id: 'other' })).toBeNull();
     expect(findPatientRating(index, null)).toBeNull();
     expect(indexPatientRatings(undefined).size).toBe(0);
+  });
+});
+
+describe('getPlannedDateIfOtherDay', () => {
+  const local = (d: number, h: number) => new Date(2026, 11, d, h, 0).toISOString();
+
+  it('returns the planned time when the session was done on another local day', () => {
+    const planned = local(8, 9);
+    expect(
+      getPlannedDateIfOtherDay({ datetime: local(10, 14), planned_datetime: planned })
+    ).toEqual(new Date(planned));
+  });
+
+  it('returns null when done on the planned local day', () => {
+    expect(
+      getPlannedDateIfOtherDay({ datetime: local(8, 23), planned_datetime: local(8, 0) })
+    ).toBeNull();
+  });
+
+  it('returns null without a planned time or with an unreadable one', () => {
+    expect(getPlannedDateIfOtherDay({ datetime: local(10, 14) })).toBeNull();
+    expect(getPlannedDateIfOtherDay({ datetime: local(10, 14), planned_datetime: 'x' })).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { FaRegClock } from 'react-icons/fa';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { getInterventionDateStatusClass } from '@/utils/interventions';
+import { getInterventionDateStatusClass, getPlannedDateIfOtherDay } from '@/utils/interventions';
 import { asArray } from '@/utils/typeGuards';
 
 type AnyObj = Record<string, any>;
@@ -31,10 +32,10 @@ const safeT = (t: any, key: string) => {
   return typeof v === 'string' ? v : key;
 };
 
-const formatDateTime = (iso: string) => {
+const formatDateTime = (iso: string, lang: string) => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString([], {
+  return d.toLocaleString(lang, {
     year: 'numeric',
     month: 'short',
     day: '2-digit',
@@ -166,6 +167,7 @@ const InterventionFeedbackModal: React.FC<Props> = ({
                       const fbCount = asArray<any>(d?.feedback).length;
                       const hasVid = !!d?.video?.video_url;
                       const isActive = idx === selectedIdx;
+                      const planned = getPlannedDateIfOtherDay(d ?? {});
 
                       return (
                         <button
@@ -180,7 +182,15 @@ const InterventionFeedbackModal: React.FC<Props> = ({
                           )}
                         >
                           <span style={{ fontSize: 13 }}>
-                            {formatDateTime(String(d?.datetime || ''))}
+                            {formatDateTime(String(d?.datetime || ''), userLang)}
+                            {planned && (
+                              <span className="flex items-start gap-1 text-xs opacity-70">
+                                <FaRegClock className="mt-0.5 shrink-0" aria-hidden="true" />
+                                {t('planned {{date}}', {
+                                  date: formatDateTime(planned.toISOString(), userLang),
+                                })}
+                              </span>
+                            )}
                           </span>
 
                           <span className="flex gap-1 items-center">
