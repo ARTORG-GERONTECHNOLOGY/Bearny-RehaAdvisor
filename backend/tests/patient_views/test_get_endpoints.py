@@ -182,6 +182,15 @@ def setup_basic_plan(with_plan=True):
     return patient, therapist, intervention, plan
 
 
+def _patient_rating(body, item):
+    """The patient's rating for a plan item, looked up in patient_ratings by external_id, else _id."""
+    ref = item.get("external_id") or item["_id"]
+    return next(
+        (r for r in body["patient_ratings"] if (r["external_id"] or r["_id"]) == ref),
+        {"ratingCount": 0, "averageRating": 0},
+    )
+
+
 # ===========================================================================
 # get_patient_plan  —  GET /api/patients/rehabilitation-plan/patient/<id>/
 # ===========================================================================
@@ -353,7 +362,7 @@ def test_get_patient_plan_for_therapist_no_plan(mongo_mock):
 
 def test_therapist_plan_includes_rating_count(mongo_mock):
     """
-    Each intervention entry must expose ``ratingCount`` (the number of star
+    patient_ratings must expose each intervention's ``ratingCount`` (the number of star
     ratings the ``averageRating`` was computed from) alongside the average,
     so the frontend can display "4.5 (3 ratings)" instead of a bare average.
     """
@@ -400,14 +409,61 @@ def test_therapist_plan_includes_rating_count(mongo_mock):
     assert resp.status_code == 200
     body = resp.json()
     entry = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention.id))
-    assert entry["ratingCount"] == 3
-    assert entry["averageRating"] == round((4 + 4 + 2) / 3, 1)
+    assert _patient_rating(body, entry)["ratingCount"] == 3
+    assert _patient_rating(body, entry)["averageRating"] == round((4 + 4 + 2) / 3, 1)
+
+
+def test_therapist_plan_counts_a_shared_day_log_rating_once(mongo_mock):
+    """Two sessions planned on one day share that day's log; its rating counts once, not per session."""
+    patient, therapist, intervention, plan = setup_basic_plan()
+    assignment = plan.interventions[0]
+    morning = timezone.make_aware(datetime(2026, 9, 17, 8, 0)).astimezone(dt_timezone.utc).replace(tzinfo=None)
+    assignment.dates = [morning, morning + timedelta(hours=4), morning + timedelta(days=1)]
+    plan.save()
+
+    question = FeedbackQuestion(
+        questionSubject="Intervention",
+        questionKey="rating_stars_shared_day",
+        translations=[Translation(language="en", text="Rate this")],
+        possibleAnswers=[
+            AnswerOption(key=str(i), translations=[Translation(language="en", text=str(i))]) for i in range(1, 6)
+        ],
+        answer_type="select",
+    )
+    question.save()
+
+    for day, stars in ((datetime(2026, 9, 17, 9, 0), 2), (datetime(2026, 9, 18, 9, 0), 5)):
+        PatientInterventionLogs(
+            userId=patient,
+            interventionId=intervention,
+            rehabilitationPlanId=plan,
+            date=day,
+            status=["completed"],
+            feedback=[
+                FeedbackEntry(
+                    questionId=question,
+                    answerKey=[AnswerOption(key=str(stars), translations=[Translation(language="en", text="x")])],
+                )
+            ],
+        ).save()
+
+    resp = client.get(
+        f"/api/patients/rehabilitation-plan/therapist/{patient.id}/",
+        HTTP_AUTHORIZATION="Bearer test",
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    entry = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention.id))
+    assert _patient_rating(body, entry)["ratingCount"] == 2
+    assert _patient_rating(body, entry)["averageRating"] == 3.5
+    # Both sessions on the shared day still show its feedback.
+    assert [len(d["feedback"]) for d in entry["dates"]] == [1, 1, 1]
 
 
 def test_therapist_plan_rating_count_excludes_non_star_feedback(mongo_mock):
     """
-    Regression: only ``rating_stars_*`` questions must feed ratingCount /
-    averageRating. A non-star question with a numeric-looking answer key
+    Regression: only ``rating_stars_*`` questions must feed the patient's
+    ratingCount / averageRating. A non-star question with a numeric-looking answer key
     (e.g. a difficulty scale) must not be counted as a rating.
     """
     patient, therapist, intervention, plan = setup_basic_plan()
@@ -460,15 +516,19 @@ def test_therapist_plan_rating_count_excludes_non_star_feedback(mongo_mock):
     assert resp.status_code == 200
     body = resp.json()
     entry = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention.id))
-    assert entry["ratingCount"] == 1, f"Expected only the star rating to count, got {entry['ratingCount']}"
-    assert entry["averageRating"] == 5.0, f"Difficulty answer leaked into averageRating: {entry['averageRating']}"
+    assert (
+        _patient_rating(body, entry)["ratingCount"] == 1
+    ), f"Expected only the star rating to count, got {_patient_rating(body, entry)['ratingCount']}"
+    assert (
+        _patient_rating(body, entry)["averageRating"] == 5.0
+    ), f"Difficulty answer leaked into averageRating: {_patient_rating(body, entry)['averageRating']}"
 
 
 def test_therapist_plan_rating_count_excludes_out_of_range_numeric_answer_key(mongo_mock):
     """
     Regression: a FeedbackEntry on a rating_stars_* question with a numeric but
     out-of-range answerKey (e.g. a malformed/direct API submission, not the 1-5
-    star widget) must be excluded from ratingCount/averageRating, not counted.
+    star widget) must be excluded from the patient's ratingCount/averageRating, not counted.
     """
     patient, therapist, intervention, plan = setup_basic_plan()
     assignment = plan.interventions[0]
@@ -511,8 +571,12 @@ def test_therapist_plan_rating_count_excludes_out_of_range_numeric_answer_key(mo
     assert resp.status_code == 200
     body = resp.json()
     entry = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention.id))
-    assert entry["ratingCount"] == 1, f"Out-of-range answerKey counted as a rating: {entry['ratingCount']}"
-    assert entry["averageRating"] == 5.0, f"Out-of-range answerKey diluted averageRating: {entry['averageRating']}"
+    assert (
+        _patient_rating(body, entry)["ratingCount"] == 1
+    ), f"Out-of-range answerKey counted as a rating: {_patient_rating(body, entry)['ratingCount']}"
+    assert (
+        _patient_rating(body, entry)["averageRating"] == 5.0
+    ), f"Out-of-range answerKey diluted averageRating: {_patient_rating(body, entry)['averageRating']}"
 
 
 def test_get_patient_plan_for_therapist_skips_feedback_entry_with_deleted_question(mongo_mock):
@@ -587,8 +651,8 @@ def test_get_patient_plan_for_therapist_skips_feedback_entry_with_deleted_questi
     body = resp.json()
     entry = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention.id))
     # The dangling entry must be skipped, not blow up the whole plan view.
-    assert entry["ratingCount"] == 1
-    assert entry["averageRating"] == 4.0
+    assert _patient_rating(body, entry)["ratingCount"] == 1
+    assert _patient_rating(body, entry)["averageRating"] == 4.0
     all_feedback = [fb for d in entry["dates"] for fb in d["feedback"]]
     assert len(all_feedback) == 1
     assert all_feedback[0]["question"]["id"] == str(live_question.id)
@@ -673,10 +737,10 @@ def test_get_patient_plan_for_therapist_multiple_interventions_ratings_stay_sepa
     entry_a = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention_a.id))
     entry_b = next(iv for iv in body["interventions"] if iv["_id"] == str(intervention_b.id))
 
-    assert entry_a["ratingCount"] == 1
-    assert entry_a["averageRating"] == 5.0
-    assert entry_b["ratingCount"] == 1
-    assert entry_b["averageRating"] == 2.0
+    assert _patient_rating(body, entry_a)["ratingCount"] == 1
+    assert _patient_rating(body, entry_a)["averageRating"] == 5.0
+    assert _patient_rating(body, entry_b)["ratingCount"] == 1
+    assert _patient_rating(body, entry_b)["averageRating"] == 2.0
 
     feedback_a = [fb for d in entry_a["dates"] for fb in d["feedback"]]
     feedback_b = [fb for d in entry_b["dates"] for fb in d["feedback"]]
@@ -2249,7 +2313,7 @@ def _library_log(patient, intervention, day, rating=None, question=None, complet
 
 
 def test_therapist_plan_keeps_library_completions_out_of_the_plan_and_calendar(mongo_mock):
-    """A library completion on a planned session day neither completes the session nor feeds its ratings."""
+    """A library completion on a planned session day doesn't complete the session; its rating counts for the patient."""
     patient, _, intervention, plan = setup_basic_plan()
     question = _star_question()
     today = timezone.localdate()
@@ -2269,7 +2333,7 @@ def test_therapist_plan_keeps_library_completions_out_of_the_plan_and_calendar(m
     assert all(d["status"] != "completed" for d in planned["dates"])
     assert all("source" not in d for d in planned["dates"])
     assert planned["completedCount"] == 0
-    assert planned["ratingCount"] == 0
+    assert _patient_rating(body, planned)["ratingCount"] == 1
 
 
 def test_therapist_plan_lists_library_completions_with_their_ratings(mongo_mock):
@@ -2295,6 +2359,85 @@ def test_therapist_plan_lists_library_completions_with_their_ratings(mongo_mock)
     assert planned["dates"][0]["feedback"][0]["answer"][0]["key"] == "4", "oldest first"
     assert by_ref["TEST-EXT-LIB"]["completedCount"] == 0
     assert by_ref["TEST-EXT-LIB"]["dates"][0]["status"] == ""
+
+
+def test_therapist_plan_rates_an_intervention_outside_the_plan_from_older_plans_and_library(mongo_mock):
+    """An intervention no longer planned still gets the patient's ratings from older plans and the library."""
+    patient, therapist, _, _ = setup_basic_plan()
+    question = _star_question()
+    unplanned = Intervention(
+        title="Breathing", description="d", content_type="Video", external_id="TEST-EXT-OLD", language="en"
+    ).save()
+    unplanned_fr = Intervention(
+        title="Respiration", description="d", content_type="Video", external_id="TEST-EXT-OLD", language="fr"
+    ).save()
+    older_plan = RehabilitationPlan(
+        patientId=patient,
+        therapistId=therapist,
+        startDate=datetime.now() - timedelta(days=60),
+        endDate=datetime.now() - timedelta(days=30),
+        status="completed",
+        interventions=[],
+    ).save()
+    for days_ago, variant in ((50, unplanned), (45, unplanned), (40, unplanned_fr)):
+        PatientInterventionLogs(
+            userId=patient,
+            interventionId=variant,
+            rehabilitationPlanId=older_plan,
+            date=datetime.now() - timedelta(days=days_ago),
+            status=["completed"],
+            feedback=[FeedbackEntry(questionId=question, answerKey=[AnswerOption(key="2")])],
+        ).save()
+    _library_log(patient, unplanned, timezone.localdate(), rating=5, question=question)
+
+    resp = client.get(f"/api/patients/rehabilitation-plan/therapist/{patient.id}/", HTTP_AUTHORIZATION="Bearer test")
+
+    assert resp.status_code == 200, resp.content.decode()
+    body = resp.json()
+    assert "TEST-EXT-OLD" not in [iv.get("external_id") for iv in body["interventions"]]
+    rating = _patient_rating(body, {"_id": str(unplanned.id), "external_id": "TEST-EXT-OLD"})
+    assert rating["ratingCount"] == 4
+    assert rating["averageRating"] == round((2 + 2 + 2 + 5) / 4, 1)
+
+
+def test_therapist_plan_patient_rating_counts_every_rating_the_patient_gave(mongo_mock):
+    """The patient's rating also counts the library, other plans and sessions no longer planned."""
+    patient, therapist, intervention, plan = setup_basic_plan()
+    question = _star_question()
+    planned_day = timezone.localtime(timezone.make_aware(plan.interventions[0].dates[0])).replace(tzinfo=None)
+    removed_day = planned_day - timedelta(days=10)
+    older_plan = RehabilitationPlan(
+        patientId=patient,
+        therapistId=therapist,
+        startDate=datetime.now() - timedelta(days=60),
+        endDate=datetime.now() - timedelta(days=30),
+        status="completed",
+        interventions=[],
+    ).save()
+    # The older plan's log falls on one of this plan's session days, so leaking it would complete that session.
+    for day, stars, log_plan in (
+        (planned_day, 2, plan),
+        (removed_day, 4, plan),
+        (planned_day + timedelta(days=1), 3, older_plan),
+    ):
+        PatientInterventionLogs(
+            userId=patient,
+            interventionId=intervention,
+            rehabilitationPlanId=log_plan,
+            date=day,
+            status=["completed"],
+            feedback=[FeedbackEntry(questionId=question, answerKey=[AnswerOption(key=str(stars))])],
+        ).save()
+    _library_log(patient, intervention, timezone.localdate(), rating=5, question=question)
+
+    resp = client.get(f"/api/patients/rehabilitation-plan/therapist/{patient.id}/", HTTP_AUTHORIZATION="Bearer test")
+
+    assert resp.status_code == 200, resp.content.decode()
+    body = resp.json()
+    planned = body["interventions"][0]
+    assert _patient_rating(body, planned)["ratingCount"] == 4
+    assert _patient_rating(body, planned)["averageRating"] == round((2 + 4 + 3 + 5) / 4, 1)
+    assert planned["completedCount"] == 1
 
 
 def test_therapist_plan_counts_a_day_once_even_with_a_duplicate_library_log(mongo_mock):
@@ -2331,6 +2474,9 @@ def test_therapist_view_shows_library_completions_for_a_patient_without_a_plan(m
         1,
         1,
     )
+    assert body["patient_ratings"] == [
+        {"_id": str(intervention.id), "external_id": "TEST-EXT-001", "ratingCount": 1, "averageRating": 4.0}
+    ]
 
 
 def test_therapist_plan_has_no_library_completions_by_default(mongo_mock):

@@ -3248,6 +3248,36 @@ def _feedback_questions_by_id(logs) -> dict:
     return {q.id: q for q in FeedbackQuestion.objects(id__in=ids)}
 
 
+def _patient_ratings_for_therapist(patient, library_logs, star_q_ids):
+    """Every star rating the patient gave per intervention, from any plan or the library, grouped by external_id."""
+    # Only the two fields read here: a long history means many session logs.
+    session_logs = PatientInterventionLogs.objects(userId=patient).only("interventionId", "feedback").no_dereference()
+    values_by_variant: dict = {}
+    for log in list(session_logs) + list(library_logs):
+        for fb in log.feedback or []:
+            value = _star_rating_value(getattr(fb.questionId, "id", None), fb.answerKey, star_q_ids)
+            if value is not None:
+                values_by_variant.setdefault(log.interventionId.id, []).append(value)
+    if not values_by_variant:
+        return []
+
+    refs = _intervention_refs(values_by_variant)
+    groups: dict = {}
+    for variant_id, values in values_by_variant.items():
+        ref = refs[str(variant_id)]
+        group = groups.setdefault(ref, {"_id": str(variant_id), "external_id": ref, "values": []})
+        group["values"].extend(values)
+    return [
+        {
+            "_id": g["_id"],
+            "external_id": g["external_id"],
+            "ratingCount": len(g["values"]),
+            "averageRating": round(sum(g["values"]) / len(g["values"]), 1),
+        }
+        for g in groups.values()
+    ]
+
+
 def _library_completions_for_therapist(library_logs, questions_by_id, star_q_ids) -> list:
     """Library logs grouped per intervention (by external_id), each entry shaped like a plan date."""
     refs = _intervention_refs({lg.interventionId.id for lg in library_logs})
@@ -3342,6 +3372,7 @@ def get_patient_plan_for_therapist(request, patient_id):
             )
             # The library needs no plan, so what the patient did there is still shown.
             library_logs = list(LibraryInterventionLogs.objects(userId=patient).no_dereference())
+            star_q_ids = set(_get_star_q_ids())
             return JsonResponse(
                 {
                     "success": False,
@@ -3349,8 +3380,9 @@ def get_patient_plan_for_therapist(request, patient_id):
                     "rehab_plan": [],
                     "viewed_interventions": _viewed_intervention_refs(_accessed_logs(patient)),
                     "library_completions": _library_completions_for_therapist(
-                        library_logs, _feedback_questions_by_id(library_logs), set(_get_star_q_ids())
+                        library_logs, _feedback_questions_by_id(library_logs), star_q_ids
                     ),
+                    "patient_ratings": _patient_ratings_for_therapist(patient, library_logs, star_q_ids),
                 },
                 status=200,
             )
@@ -3404,26 +3436,28 @@ def get_patient_plan_for_therapist(request, patient_id):
         star_q_ids = set(_get_star_q_ids())
 
         # One log fetch and one FeedbackQuestion fetch for the whole plan, instead of a pair per intervention group.
-        _all_variant_ids = [vid for g in _groups for vid in variant_ids[g["intervention"].pk]]
-        _all_logs = list(
+        _plan_variant_ids = [vid for g in _groups for vid in variant_ids[g["intervention"].pk]]
+        _plan_logs = list(
             PatientInterventionLogs.objects(
                 userId=patient,
                 rehabilitationPlanId=plan,
-                interventionId__in=_all_variant_ids,
+                interventionId__in=_plan_variant_ids,
             ).no_dereference()
         )
         _logs_by_variant_id: dict = {}
-        for _log in _all_logs:
+        for _log in _plan_logs:
             _logs_by_variant_id.setdefault(_log.interventionId.id, []).append(_log)
 
         # Never merged into the plan's dates: library completions are listed apart (library_completions).
         _library_logs = list(LibraryInterventionLogs.objects(userId=patient).no_dereference())
-        _questions_by_id = _feedback_questions_by_id(_all_logs + _library_logs)
+        _questions_by_id = _feedback_questions_by_id(_plan_logs + _library_logs)
         accessed_logs = _accessed_logs(patient, since=_accessed_since(plan))
         plan_data["viewed_interventions"] = _viewed_intervention_refs(accessed_logs)
         plan_data["library_completions"] = _library_completions_for_therapist(
             _library_logs, _questions_by_id, star_q_ids
         )
+
+        plan_data["patient_ratings"] = _patient_ratings_for_therapist(patient, _library_logs, star_q_ids)
 
         for _group in _groups:
             assignment = _group["canonical"]
@@ -3439,8 +3473,6 @@ def get_patient_plan_for_therapist(request, patient_id):
             intervention_dates = []
             completed_count = 0
             current_total_count = 0
-            rating_sum = 0
-            rating_count = 0
 
             for date in all_dates:
                 date_local = _local_day(date)
@@ -3462,9 +3494,7 @@ def get_patient_plan_for_therapist(request, patient_id):
                 else:
                     status = "upcoming"
 
-                feedback_entries, ratings = _therapist_feedback(log, questions_by_id, star_q_ids)
-                rating_sum += sum(ratings)
-                rating_count += len(ratings)
+                feedback_entries, _ = _therapist_feedback(log, questions_by_id, star_q_ids)
 
                 # Video feedback if present
                 video_feedback = None
@@ -3502,8 +3532,6 @@ def get_patient_plan_for_therapist(request, patient_id):
                     "totalCount": len(all_dates),
                     "currentTotalCount": current_total_count,
                     "completedCount": completed_count,
-                    "averageRating": (round(rating_sum / rating_count, 1) if rating_count > 0 else 0),
-                    "ratingCount": rating_count,
                     "duration": getattr(intervention, "duration", 0),
                 }
             )

@@ -64,10 +64,10 @@ const mockPlanResponse = {
       totalCount: 1,
       currentTotalCount: 1,
       completedCount: 0,
-      averageRating: 0,
       duration: 0,
     },
   ],
+  patient_ratings: [],
 };
 
 /** Mocked catalog response — same external_id but different (DE) ObjectId. */

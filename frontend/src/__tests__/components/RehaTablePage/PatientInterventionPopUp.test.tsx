@@ -183,6 +183,38 @@ describe('PatientInterventionPopUp Component', () => {
     expect(fallbackLink).toHaveClass('no-underline');
   });
 
+  it("shows the all-patients rating and the patient's own rating", () => {
+    const item = {
+      ...defaultItem,
+      avg_rating: 4.2,
+      rating_count: 10,
+    };
+    render(
+      <PatientInterventionPopUp
+        show={true}
+        item={item}
+        handleClose={jest.fn()}
+        patientRating={{ _id: 'x', external_id: '', averageRating: 3, ratingCount: 2 }}
+      />
+    );
+
+    const summary = screen.getByTestId('rating-summary');
+    expect(summary).toHaveTextContent('4.2');
+    expect(summary).toHaveTextContent('(10)');
+    expect(summary).toHaveTextContent('This patient 3.0 (2)');
+  });
+
+  it('leaves out the patient line when the patient has not rated it', () => {
+    const item = {
+      ...defaultItem,
+      avg_rating: 4.2,
+      rating_count: 10,
+    };
+    render(<PatientInterventionPopUp show={true} item={item} handleClose={jest.fn()} />);
+
+    expect(screen.getByTestId('rating-summary')).not.toHaveTextContent('This patient');
+  });
+
   // ── Media carousel ────────────────────────────────────────────────────────
 
   describe('media carousel', () => {

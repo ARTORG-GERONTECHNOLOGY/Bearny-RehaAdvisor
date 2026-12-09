@@ -11,7 +11,11 @@ import StarRating from './StarRating';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableRow, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { DATE_STATUS_LABELS, getInterventionDateStatusClass } from '@/utils/interventions';
+import {
+  DATE_STATUS_LABELS,
+  getInterventionDateStatusClass,
+  type PatientRating,
+} from '@/utils/interventions';
 import { asArray } from '@/utils/typeGuards';
 
 type AnyObj = Record<string, any>;
@@ -21,6 +25,7 @@ interface Props {
   onHide: () => void;
   intervention: AnyObj; // merged intervention (catalog + assigned)
   patientData: AnyObj; // plan payload
+  patientRating?: PatientRating | null;
 }
 
 const safeT = (t: any, key: string) => {
@@ -28,7 +33,13 @@ const safeT = (t: any, key: string) => {
   return typeof v === 'string' ? v : key;
 };
 
-const InterventionStatsModal: React.FC<Props> = ({ show, onHide, intervention, patientData }) => {
+const InterventionStatsModal: React.FC<Props> = ({
+  show,
+  onHide,
+  intervention,
+  patientData,
+  patientRating,
+}) => {
   const { t } = useTranslation();
 
   const stats = useMemo(() => {
@@ -61,19 +72,8 @@ const InterventionStatsModal: React.FC<Props> = ({ show, onHide, intervention, p
 
     const total = dates.length;
 
-    const avgRating =
-      typeof assigned?.averageRating === 'number'
-        ? assigned.averageRating
-        : typeof intervention?.averageRating === 'number'
-          ? intervention.averageRating
-          : 0;
-
-    const ratingCount =
-      typeof assigned?.ratingCount === 'number'
-        ? assigned.ratingCount
-        : typeof intervention?.ratingCount === 'number'
-          ? intervention.ratingCount
-          : undefined;
+    const avgRating = patientRating?.averageRating ?? 0;
+    const ratingCount = patientRating?.ratingCount;
 
     const duration = assigned?.duration ?? intervention?.duration ?? 0;
 
@@ -92,7 +92,7 @@ const InterventionStatsModal: React.FC<Props> = ({ show, onHide, intervention, p
       frequency: assigned?.frequency || '',
       notes: assigned?.notes || '',
     };
-  }, [intervention, patientData]);
+  }, [intervention, patientData, patientRating]);
 
   const title = intervention?.title || safeT(t, 'Intervention');
 
@@ -123,7 +123,9 @@ const InterventionStatsModal: React.FC<Props> = ({ show, onHide, intervention, p
         <Table>
           <TableBody>
             <TableRow>
-              <TableCell className="font-medium w-1/3">{safeT(t, 'Average rating')}</TableCell>
+              <TableCell className="font-medium w-1/3">
+                {safeT(t, 'Average rating (all plans and library)')}
+              </TableCell>
               <TableCell>
                 {stats.avgRating > 0 ? (
                   <StarRating value={stats.avgRating} count={stats.ratingCount} showNumber />

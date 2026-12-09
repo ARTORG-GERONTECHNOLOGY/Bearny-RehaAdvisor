@@ -88,6 +88,7 @@ const renderLayout = (overrides: Partial<React.ComponentProps<typeof TemplatesLa
       onModifyTemplate={onModifyTemplate}
       onRemoveTemplateItem={onRemoveTemplateItem}
       browseAllItems={[]}
+      getLibraryItem={() => undefined}
       findTemplateFor={findTemplateFor}
       onOpenAssign={onOpenAssign}
       onBrowseItemClick={onBrowseItemClick}
@@ -95,7 +96,6 @@ const renderLayout = (overrides: Partial<React.ComponentProps<typeof TemplatesLa
       onFilters={onFilters}
       onResetFilters={onResetFilters}
       timeline={<div>Timeline content</div>}
-      tagColors={{}}
       {...overrides}
     />
   );
@@ -143,6 +143,26 @@ describe('TemplatesLayout', () => {
       });
       expect(screen.getByText('Atemübung')).toBeInTheDocument();
       expect(screen.getByText(/Translated from.*de/)).toBeInTheDocument();
+    });
+
+    it('shows type, languages and rating from the library item on a template item', () => {
+      renderLayout({
+        templateItems: [templateItem()],
+        getLibraryItem: (ref) =>
+          ref._id === 'int-1'
+            ? ({
+                _id: 'int-1',
+                title: 'Breathing Exercise',
+                content_type: 'Audio',
+                language: 'fr',
+                avg_rating: 3,
+                rating_count: 2,
+              } as any)
+            : undefined,
+      });
+      expect(screen.getByText('Audio')).toBeInTheDocument();
+      expect(screen.getByText('FR')).toBeInTheDocument();
+      expect(screen.getByTestId('compact-rating')).toHaveTextContent('3.0 (2)');
     });
 
     it('renders the segment summary lines for a template item', () => {
@@ -200,18 +220,27 @@ describe('TemplatesLayout', () => {
       expect(screen.getByText('Squats')).toBeInTheDocument();
     });
 
-    it('renders tag badges for a browse item that has tags', () => {
+    it('shows type, languages and rating like the patient plan list, without tag badges', () => {
       renderLayout({
-        browseAllItems: [browseItem({ tags: ['Exercise', 'Home'] })],
-        tagColors: { exercise: '#ff0000' },
+        browseAllItems: [
+          browseItem({
+            content_type: 'Video',
+            available_languages: ['de', 'en'],
+            tags: ['Home'],
+            avg_rating: 4.25,
+            rating_count: 8,
+          }),
+        ],
       });
-      expect(screen.getByText('Exercise')).toBeInTheDocument();
-      expect(screen.getByText('Home')).toBeInTheDocument();
+      expect(screen.getByText('Video')).toBeInTheDocument();
+      expect(screen.getByText('DE, EN')).toBeInTheDocument();
+      expect(screen.getByTestId('compact-rating')).toHaveTextContent('4.3 (8)');
+      expect(screen.queryByText('Home')).not.toBeInTheDocument();
     });
 
-    it('does not render a tags row when the item has no tags', () => {
-      renderLayout({ browseAllItems: [browseItem({ tags: [] })] });
-      expect(screen.queryByLabelText('Tags')).not.toBeInTheDocument();
+    it('shows no rating on a browse item nobody has rated', () => {
+      renderLayout({ browseAllItems: [browseItem({ content_type: 'Video' })] });
+      expect(screen.queryByTestId('compact-rating')).not.toBeInTheDocument();
     });
 
     it('shows an Add button for items not yet in the template', () => {

@@ -17,6 +17,7 @@ export type TemplateItem = {
   diagnosis: string;
   intervention: {
     _id: string;
+    external_id?: string | null;
     title: string;
     duration?: number;
     content_type?: string;

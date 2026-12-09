@@ -18,7 +18,11 @@ import '@/assets/styles/RehabTable.css';
 import { RehabilitationPlanContentLoadingSkeleton } from '@/components/skeletons/TherapistPatientDetailSkeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { DATE_STATUS_LABELS, getInterventionDateStatusClass } from '@/utils/interventions';
+import {
+  DATE_STATUS_LABELS,
+  findPatientRating,
+  getInterventionDateStatusClass,
+} from '@/utils/interventions';
 
 interface RehabilitationPlanContentProps {
   patientId: string;
@@ -51,6 +55,8 @@ const RehabilitationPlanContent: React.FC<RehabilitationPlanContentProps> = obse
       store.setUserLang(i18n.language || 'en');
       store.translateVisibleItems();
     }, [i18n.language]);
+
+    const patientRating = findPatientRating(store.patientRatings, store.selectedExerciseFromPlan);
 
     const refreshAfterScheduleChange = async () => {
       await Promise.all([store.fetchAll(t as any), store.fetchInts(t as any)]);
@@ -201,6 +207,7 @@ const RehabilitationPlanContent: React.FC<RehabilitationPlanContentProps> = obse
             show
             item={store.selectedExerciseFromPlan as any}
             handleClose={store.closeInfoModal}
+            patientRating={patientRating}
           />
         )}
 
@@ -227,6 +234,7 @@ const RehabilitationPlanContent: React.FC<RehabilitationPlanContentProps> = obse
             onHide={store.closeStatsModal}
             intervention={store.selectedExerciseFromPlan as any}
             patientData={store.patientData as any}
+            patientRating={patientRating}
           />
         )}
 

@@ -28,8 +28,6 @@ describe('InterventionStatsModal', () => {
       patient_types: [],
       benefitFor: [],
       tags: [],
-      averageRating: 4.5,
-      ratingCount: 8,
     };
 
     const patientData = {
@@ -85,6 +83,7 @@ describe('InterventionStatsModal', () => {
         onHide={jest.fn()}
         intervention={intervention}
         patientData={patientData}
+        patientRating={{ _id: '123', external_id: '', ratingCount: 8, averageRating: 4.5 }}
       />
     );
 
@@ -106,7 +105,7 @@ describe('InterventionStatsModal', () => {
     expect(screen.getByText('today: 0')).toBeInTheDocument();
 
     // Check table rows
-    expect(screen.getByText(/Average rating/)).toBeInTheDocument();
+    expect(screen.getByText('Average rating (all plans and library)')).toBeInTheDocument();
     expect(screen.getByText('4.5')).toBeInTheDocument();
     expect(screen.getByText('(8)')).toBeInTheDocument();
     expect(screen.getByText(/Feedback entries/)).toBeInTheDocument();

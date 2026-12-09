@@ -27,18 +27,21 @@ import {
   guessMediaTypeFromUrl,
   guessProvider,
   type InterventionMedia,
+  type PatientRating,
 } from '@/utils/interventions';
 import { asArray, asArrayOrWrap } from '@/utils/typeGuards';
 import ArrowLeftIcon from '@/assets/icons/arrow-left-fill.svg?react';
 import ArrowRightIcon from '@/assets/icons/arrow-right-fill.svg?react';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
+import { RatingSummary } from '@/components/common/InterventionMeta';
 
 // ---------- types ----------
 type Props = {
   show: boolean;
   item: any;
   handleClose: () => void;
+  patientRating?: PatientRating | null;
 };
 
 type LangOpt = { language: string; title?: string | null };
@@ -155,7 +158,7 @@ const getMetaTags = (item: any): string[] => {
   return uniq(out.map((x) => x.trim()).filter(Boolean));
 };
 
-const PatientInterventionPopUp: React.FC<Props> = ({ show, item, handleClose }) => {
+const PatientInterventionPopUp: React.FC<Props> = ({ show, item, handleClose, patientRating }) => {
   const { t, i18n } = useTranslation();
 
   const [error, setError] = useState('');
@@ -554,6 +557,13 @@ const PatientInterventionPopUp: React.FC<Props> = ({ show, item, handleClose }) 
                 titleRaw
               )}
             </DialogTitle>
+            {/* From the prop, not effectiveItem: a switched language variant carries no rating */}
+            <RatingSummary
+              rating={item?.avg_rating}
+              count={item?.rating_count}
+              patientRating={patientRating?.averageRating}
+              patientCount={patientRating?.ratingCount}
+            />
           </DialogHeader>
 
           {error && <ErrorAlert message={error} onClose={() => setError('')} />}

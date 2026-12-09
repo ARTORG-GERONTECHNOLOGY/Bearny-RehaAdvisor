@@ -27,6 +27,9 @@ jest.mock(
     function PatientInterventionPopUp(props: any) {
       return (
         <div data-testid="info-popup">
+          <span data-testid="info-patient-rating">
+            {props.patientRating?.averageRating ?? ''}/{props.patientRating?.ratingCount ?? ''}
+          </span>
           <button onClick={props.handleClose}>close-info</button>
         </div>
       );
@@ -51,6 +54,9 @@ jest.mock(
     function InterventionStatsModal(props: any) {
       return (
         <div data-testid="stats-modal">
+          <span data-testid="stats-patient-rating">
+            {props.patientRating?.averageRating ?? ''}/{props.patientRating?.ratingCount ?? ''}
+          </span>
           <button onClick={props.onHide}>close-stats</button>
         </div>
       );
@@ -125,6 +131,7 @@ const mockStore = {
   pastLanguageFilter: [],
   showInfoInterventionModal: false,
   selectedExerciseFromPlan: null as Record<string, unknown> | null,
+  patientRatings: new Map<string, any>(),
   showRepeatModal: false,
   repeatMode: 'create' as 'create' | 'modify',
   modifyDefaults: null,
@@ -259,6 +266,35 @@ describe('RehabilitationPlanContent', () => {
     expect(screen.getByTestId('info-popup')).toBeInTheDocument();
     fireEvent.click(screen.getByText('close-info'));
     expect(mockStore.closeInfoModal).toHaveBeenCalled();
+
+    mockStore.showInfoInterventionModal = false;
+    mockStore.selectedExerciseFromPlan = null;
+  });
+
+  it("passes both popups the patient's rating, found by external_id", () => {
+    mockStore.showInfoInterventionModal = true;
+    mockStore.showExerciseStats = true;
+    mockStore.selectedExerciseFromPlan = { _id: 'en-variant', external_id: 'EXT-1' };
+    mockStore.patientRatings = new Map([
+      ['EXT-1', { _id: 'fr-variant', external_id: 'EXT-1', ratingCount: 4, averageRating: 2.8 }],
+    ]);
+    render(<RehabilitationPlanContent patientId="patient-abc" />);
+
+    expect(screen.getByTestId('info-patient-rating')).toHaveTextContent('2.8/4');
+    expect(screen.getByTestId('stats-patient-rating')).toHaveTextContent('2.8/4');
+
+    mockStore.showInfoInterventionModal = false;
+    mockStore.showExerciseStats = false;
+    mockStore.selectedExerciseFromPlan = null;
+    mockStore.patientRatings = new Map();
+  });
+
+  it('passes no patient rating when the patient has not rated the intervention', () => {
+    mockStore.showInfoInterventionModal = true;
+    mockStore.selectedExerciseFromPlan = { _id: 'ex-1', external_id: 'EXT-1' };
+    render(<RehabilitationPlanContent patientId="patient-abc" />);
+
+    expect(screen.getByTestId('info-patient-rating')).toHaveTextContent(/^\/$/);
 
     mockStore.showInfoInterventionModal = false;
     mockStore.selectedExerciseFromPlan = null;

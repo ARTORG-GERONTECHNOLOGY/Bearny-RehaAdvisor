@@ -1073,6 +1073,7 @@ def template_calendar(request, template_id):
                         "diagnosis": dx if dx != _ALL_DX else "",
                         "intervention": {
                             "_id": str(inter.id),
+                            "external_id": getattr(inter, "external_id", None),
                             "title": title_str,
                             "duration": getattr(inter, "duration", 30),
                             "content_type": getattr(inter, "content_type", ""),

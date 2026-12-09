@@ -267,6 +267,23 @@ const TherapistRecomendations: React.FC = observer(() => {
     });
   }, [recommendations, libraryFilters, translatedTitles, t]);
 
+  const libraryIndex = useMemo(() => {
+    const byId = new Map<string, InterventionTypeTh>();
+    const byExternalId = new Map<string, InterventionTypeTh>();
+    recommendations.forEach((r) => {
+      byId.set(r._id, r);
+      if (r.external_id) byExternalId.set(r.external_id, r);
+    });
+    return { byId, byExternalId };
+  }, [recommendations]);
+  // The library may list another language version of a template's intervention than the one stored.
+  const getLibraryItem = useCallback(
+    (ref: TemplateItem['intervention']) =>
+      libraryIndex.byId.get(ref._id) ??
+      (ref.external_id ? libraryIndex.byExternalId.get(ref.external_id) : undefined),
+    [libraryIndex]
+  );
+
   const templateFilteredAll = useMemo(() => {
     return filterInterventions(recommendations, translatedTitles, {
       diagnosisFilter: templatesFilters.tDiagnosisFilter,
@@ -708,7 +725,7 @@ const TherapistRecomendations: React.FC = observer(() => {
   };
 
   const handleTemplateItemClick = (it: TemplateItem) => {
-    const full = recommendations.find((r) => r._id === it.intervention._id);
+    const full = getLibraryItem(it.intervention);
     if (full) handleItemClick(full);
     else
       setError(
@@ -1146,6 +1163,7 @@ const TherapistRecomendations: React.FC = observer(() => {
               onRemoveTemplateItem={removeTemplateItem}
               // browse all list
               browseAllItems={templateFilteredAll}
+              getLibraryItem={getLibraryItem}
               findTemplateFor={findTemplateFor}
               onOpenAssign={openAssignToTemplate}
               onBrowseItemClick={handleItemClick}
@@ -1161,7 +1179,6 @@ const TherapistRecomendations: React.FC = observer(() => {
                   translatedTitles={translatedTitles}
                 />
               }
-              tagColors={tagColors}
             />
           </>
         )}
