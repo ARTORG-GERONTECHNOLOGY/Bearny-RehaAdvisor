@@ -311,9 +311,8 @@ describe('InterventionCalendar planned time of a completed session', () => {
     expect(screen.getByTestId('week-event')).toHaveTextContent('Balance Training');
     await userEvent.hover(screen.getByLabelText(plannedText));
     expect(await screen.findByRole('tooltip')).toHaveTextContent(plannedText);
-    expect(screen.getByTestId('event-classname').textContent).toContain('!pl-6');
-
-    expect(screen.getByTestId('event-classname').textContent).not.toContain('relative');
+    // Also positioned here: a session past midnight lands in the all-day row, which isn't.
+    expect(screen.getByTestId('event-classname').textContent).toContain('!pl-6 relative');
 
     fireEvent.click(screen.getByText('switch to month'));
     expect(screen.getByTestId('event-classname').textContent).toContain('!pl-6 relative');

@@ -215,9 +215,8 @@ const InterventionCalendar: React.FC<Props> = ({
   // Colors mirror the status legend
   const eventPropGetter = (event: CalendarEvent) => {
     const status = event.resource?.status;
-    // Month events aren't positioned in the "+N more" popup, which the pinned icon needs.
-    const hasIcon = !!event.resource?.plannedLabel && view !== Views.AGENDA;
-    const iconRoom = hasIcon ? `!pl-6 ${view === Views.MONTH ? 'relative' : ''}` : '';
+    // The pinned icon needs a positioned event; the time grid's own absolute rule outranks `relative`.
+    const iconRoom = event.resource?.plannedLabel && view !== Views.AGENDA ? '!pl-6 relative' : '';
     const base = `!rounded-lg ${iconRoom} ${isEventDraggable(event) ? 'rbc-event--draggable cursor-grab active:cursor-grabbing' : ''}`;
     if (status === 'completed') return { className: `${base} !bg-ok/10 !text-ok` };
     if (status === 'accessed') return { className: `${base} !bg-blue-500/10 !text-blue-500` };
