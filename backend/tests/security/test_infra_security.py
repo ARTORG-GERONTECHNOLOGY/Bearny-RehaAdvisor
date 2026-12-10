@@ -1,7 +1,7 @@
 """
 Infrastructure security tests — fix/security-infra
 
-Covers the four hardening measures added alongside the code-level security
+Covers the infrastructure hardening measures added alongside the code-level security
 fixes.  Each section pins one security contract so regressions are caught
 before they reach production.
 
@@ -441,7 +441,7 @@ def test_renew_certificates_skips_certbot_random_sleep(monkeypatch):
 
 def test_installed_sentry_sdk_accepts_settings_options():
     """An option the SDK no longer knows raises TypeError at settings import and crash-loops prod."""
-    import sentry_sdk
     from django.conf import settings
+    from sentry_sdk.client import get_options
 
-    sentry_sdk.Client(**settings.SENTRY_OPTIONS)
+    get_options(**settings.SENTRY_OPTIONS)
