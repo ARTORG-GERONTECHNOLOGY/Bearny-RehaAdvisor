@@ -599,5 +599,6 @@ describe('getMovedFromDate', () => {
   it('returns null without a day or with an unreadable one', () => {
     expect(getMovedFromDate({})).toBeNull();
     expect(getMovedFromDate({ moved_from: '2026-12-07T10:00:00Z' })).toBeNull();
+    expect(getMovedFromDate({ moved_from: '2026-02-30' })).toBeNull();
   });
 });
