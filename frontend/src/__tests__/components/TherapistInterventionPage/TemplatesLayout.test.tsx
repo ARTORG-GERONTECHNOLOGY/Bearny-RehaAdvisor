@@ -249,7 +249,7 @@ describe('TemplatesLayout', () => {
         .getByText('Squats')
         .closest('[title="Click to view details"]') as HTMLElement;
       fireEvent.click(within(row).getByRole('button'));
-      expect(onOpenAssign).toHaveBeenCalledWith('int-2', 'Squats', 'create');
+      expect(onOpenAssign).toHaveBeenCalledWith('int-2', 'Squats');
     });
 
     it('shows Modify/Remove buttons for items already in the template', () => {
@@ -257,7 +257,7 @@ describe('TemplatesLayout', () => {
         diagnosis: 'COPD',
         intervention: { _id: 'int-2', title: 'Squats' },
       });
-      const { onOpenAssign, onRemoveTemplateItem } = renderLayout({
+      const { onModifyTemplate, onRemoveTemplateItem } = renderLayout({
         browseAllItems: [browseItem()],
         findTemplateFor: () => entry,
       });
@@ -269,10 +269,32 @@ describe('TemplatesLayout', () => {
       expect(buttons).toHaveLength(2);
 
       fireEvent.click(buttons[0]);
-      expect(onOpenAssign).toHaveBeenCalledWith('int-2', 'Squats', 'modify');
+      expect(onModifyTemplate).toHaveBeenCalledWith(entry);
 
       fireEvent.click(buttons[1]);
       expect(onRemoveTemplateItem).toHaveBeenCalledWith('COPD', 'int-2');
+    });
+
+    it('acts on the stored entry when the template holds another language version', () => {
+      const entry = templateItem({
+        diagnosis: 'COPD',
+        intervention: { _id: 'int-2-fr', title: 'Squats (FR)' },
+      });
+      const { onModifyTemplate, onRemoveTemplateItem } = renderLayout({
+        browseAllItems: [browseItem()],
+        findTemplateFor: () => entry,
+      });
+
+      const row = screen
+        .getByText('Squats')
+        .closest('[title="Click to view details"]') as HTMLElement;
+      const [modifyBtn, removeBtn] = within(row).getAllByRole('button');
+
+      fireEvent.click(modifyBtn);
+      expect(onModifyTemplate).toHaveBeenCalledWith(entry);
+
+      fireEvent.click(removeBtn);
+      expect(onRemoveTemplateItem).toHaveBeenCalledWith('COPD', 'int-2-fr');
     });
 
     it('calls onBrowseItemClick when the row is clicked', () => {
