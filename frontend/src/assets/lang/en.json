@@ -936,6 +936,7 @@
   "More information": "More information",
   "motivation": "Motivation",
   "Motivierend": "Motivating",
+  "moved by patient from {{date}}": "moved by patient from {{date}}",
   "movement disorders": "Movement Disorders",
   "multiMediaExcelInfo": "To add multiple media to one intervention, append a slot number to the ID: e.g. 3500_web_de for the primary file, 3500_web_de_2 for a second file, 3500_web_de_3 for a third. Each row in the Excel sheet is a separate slot. Existing slots are replaced individually; other slots are kept.",
   "multiMediaFileUploadInfo": "To add multiple media files to one intervention, append a slot number to the filename: e.g. 3500_web_de.mp4 (primary), 3500_web_de_2.mp4 (slot 2), 3500_web_de_3.mp4 (slot 3). Accepted audio formats: mp3, m4a, wav. Each uploaded file replaces only its own slot; other slots are kept.",

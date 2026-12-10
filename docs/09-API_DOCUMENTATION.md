@@ -731,6 +731,8 @@ Same path parameter semantics and error codes as the patient variant.
 
 Each session in `interventions[].dates` has a `datetime`: the planned time, or for a completed session the time the patient submitted it. A session shown at its submission time also carries `planned_datetime`, the time it was planned for, so the UI can show when a session was done on another day than planned.
 
+A session the patient rescheduled carries `moved_from`, the local day (`YYYY-MM-DD`) it was planned on before the patient moved it, followed back through a chain of moves. It is read from the `INTERVENTION_RESCHEDULE` activity logs. A move by a therapist re-plans the session and clears it, and a session moved back to its original day has none.
+
 ---
 
 #### `POST /api/interventions/add-to-patient/`

@@ -135,6 +135,7 @@ export interface Intervention {
 export interface InterventionDate {
   datetime: string;
   planned_datetime?: string;
+  moved_from?: string;
   status?: 'completed' | 'accessed' | 'missed' | 'today' | 'upcoming';
   feedback?: FeedbackEntry[];
 }

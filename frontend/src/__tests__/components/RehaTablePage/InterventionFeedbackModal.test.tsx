@@ -270,6 +270,35 @@ describe('InterventionFeedbackModal', () => {
     expect(screen.queryByText(`planned ${fmt(onTime.planned_datetime)}`)).not.toBeInTheDocument();
   });
 
+  it('shows the day a session was moved from by the patient', () => {
+    const intervention = {
+      _id: 'exercise-123',
+      title: 'Mock Exercise',
+      dates: [
+        {
+          datetime: '2025-05-02T10:00:00Z',
+          moved_from: '2025-04-28',
+          status: 'missed',
+          feedback: [],
+        },
+        { datetime: '2025-05-05T10:00:00Z', status: 'missed', feedback: [] },
+      ],
+    };
+    const day = new Date(2025, 3, 28).toLocaleDateString('en', {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+    });
+
+    render(
+      <InterventionFeedbackModal show={true} onHide={jest.fn()} intervention={intervention} />
+    );
+    fireEvent.click(screen.getByRole('switch'));
+
+    expect(screen.getAllByText(/^moved by patient from /)).toHaveLength(1);
+    expect(screen.getByText(`moved by patient from ${day}`)).toBeInTheDocument();
+  });
+
   it('toggles "only with feedback" and switches the selected date via the list', () => {
     const intervention = {
       _id: 'exercise-123',
