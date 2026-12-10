@@ -1212,7 +1212,7 @@ def assign_intervention_to_types(request, therapist_id):
                 )
 
     interval = int(payload.get("interval", -99))
-    if interval is -99:
+    if interval == -99:
         add_error("interventions[0].interval", "Must be an integer.")
     elif interval <= 0:
         add_error("interventions[0].interval", "Must be greater than 0.")
@@ -1234,7 +1234,7 @@ def assign_intervention_to_types(request, therapist_id):
                 add_error(f"interventions[0].selectedDays[{i}]", "Must be a string day name.")
 
     start_day = int(payload.get("start_day", -99))
-    if start_day is -99:
+    if start_day == -99:
         add_error("interventions[0].start_day", "Must be an integer.")
     elif start_day < 1:
         add_error("interventions[0].start_day", "Must be >= 1.")
@@ -1246,7 +1246,7 @@ def assign_intervention_to_types(request, therapist_id):
         add_error("interventions[0].end.type", "Only 'count' is currently supported.")
 
     count_limit = int(end_block.get("count", -99))
-    if count_limit is -99:
+    if count_limit == -99:
         add_error("interventions[0].end.count", "Must be an integer.")
     elif start_day is not None and count_limit < start_day:
         add_error("interventions[0].end.count", "Must be >= start_day.")

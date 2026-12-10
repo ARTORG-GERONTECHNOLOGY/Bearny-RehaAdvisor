@@ -14,6 +14,7 @@ Sections
 3. Content-Security-Policy — nginx config contains the CSP header directive
 4. Beat schedule         — prune_old_logs is registered in CELERY_BEAT_SCHEDULE
 5. Certificate renewal   — certbot runs without its random delay, which exceeds the task timeout
+6. Sentry options        — the installed sentry-sdk accepts every option settings pass to init
 """
 
 import json
@@ -431,3 +432,16 @@ def test_renew_certificates_skips_certbot_random_sleep(monkeypatch):
 
     assert renew_certificates() == "renewed"
     assert "--no-random-sleep-on-renew" in calls[0]
+
+
+# ===========================================================================
+# 6. Sentry options — prod only calls init when SENTRY_DSN is set
+# ===========================================================================
+
+
+def test_installed_sentry_sdk_accepts_settings_options():
+    """An option the SDK no longer knows raises TypeError at settings import and crash-loops prod."""
+    import sentry_sdk
+    from django.conf import settings
+
+    sentry_sdk.Client(**settings.SENTRY_OPTIONS)
