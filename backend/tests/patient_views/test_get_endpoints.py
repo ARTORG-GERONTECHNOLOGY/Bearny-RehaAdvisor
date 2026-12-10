@@ -937,6 +937,73 @@ def test_therapist_plan_does_not_leave_the_vacated_day_accessed_after_a_reschedu
     assert [d["status"] for d in resp.json()["interventions"][0]["dates"]] == ["upcoming", "accessed"]
 
 
+def test_therapist_plan_shows_where_a_patient_moved_a_session_from(mongo_mock):
+    """
+    A session the patient moved carries the day it was planned on, followed back through a chain of moves.
+    A therapist's move, a move back to the original day and an unmoved session carry nothing.
+    """
+    patient, _, intervention, plan = setup_basic_plan()
+    days = [_local_noon_utc(d) for d in range(1, 9)]
+    (a_dt, a_day), (b_dt, _), (c_dt, _), (d_dt, _), (e_dt, _), (f_dt, _), (g_dt, _), (h_dt, _) = days
+    plan.interventions[0].dates = [c_dt, e_dt, f_dt, h_dt]
+    plan.startDate = datetime.utcnow() - timedelta(days=7)
+    plan.save()
+    at = datetime.utcnow() - timedelta(days=1)
+    ext = intervention.external_id
+
+    _log_reschedule(patient, ext, a_dt, b_dt, at)
+    _log_reschedule(patient, ext, b_dt, c_dt, at + timedelta(hours=1))
+    Logs(
+        userId=patient.userId,
+        action="INTERVENTION_RESCHEDULE",
+        actor_role="Therapist",
+        patient=patient,
+        timestamp=at,
+        details=f"from={d_dt.isoformat()}+00:00 to={e_dt.isoformat()}+00:00 intervention_id={ext} intervention=x",
+    ).save()
+    _log_reschedule(patient, ext, f_dt, g_dt, at)
+    _log_reschedule(patient, ext, g_dt, f_dt, at + timedelta(hours=1))
+
+    resp = client.get(
+        f"/api/patients/rehabilitation-plan/therapist/{patient.id}/",
+        HTTP_AUTHORIZATION="Bearer test",
+    )
+    assert resp.status_code == 200, resp.content.decode()
+    assert [d.get("moved_from") for d in resp.json()["interventions"][0]["dates"]] == [
+        a_day.isoformat(),
+        None,
+        None,
+        None,
+    ]
+
+
+def test_therapist_plan_drops_a_patient_move_the_therapist_moved_on(mongo_mock):
+    """A therapist moving a patient-moved session re-plans it: its new day is the planned one."""
+    patient, _, intervention, plan = setup_basic_plan()
+    (a_dt, _), (b_dt, _), (c_dt, _) = (_local_noon_utc(d) for d in (1, 2, 3))
+    plan.interventions[0].dates = [c_dt]
+    plan.startDate = datetime.utcnow() - timedelta(days=7)
+    plan.save()
+    at = datetime.utcnow() - timedelta(days=1)
+    _log_reschedule(patient, intervention.external_id, a_dt, b_dt, at)
+    Logs(
+        userId=patient.userId,
+        action="INTERVENTION_RESCHEDULE",
+        actor_role="Therapist",
+        patient=patient,
+        timestamp=at + timedelta(hours=1),
+        details=f"from={b_dt.isoformat()}+00:00 to={c_dt.isoformat()}+00:00 "
+        f"intervention_id={intervention.external_id} intervention=x",
+    ).save()
+
+    resp = client.get(
+        f"/api/patients/rehabilitation-plan/therapist/{patient.id}/",
+        HTTP_AUTHORIZATION="Bearer test",
+    )
+    assert resp.status_code == 200, resp.content.decode()
+    assert "moved_from" not in resp.json()["interventions"][0]["dates"][0]
+
+
 def test_accessed_ignores_logs_from_before_the_plan_started(mongo_mock):
     """Views older than the plan can't belong to its sessions, and reading them grew every plan load."""
     patient, _, intervention, plan = setup_basic_plan()
