@@ -334,6 +334,41 @@ describe('InterventionCalendar planned time of a completed session', () => {
   });
 });
 
+describe('InterventionCalendar session moved by the patient', () => {
+  const dayText = (d: Date) => format(d, 'EEE, dd.MM.yyyy', { locale: getDateFnsLocale('en') });
+
+  it('shows the day it was moved from, and both hints on one icon with the planned day', () => {
+    const movedFrom = new Date(2026, 11, 7);
+    const twoDaysAgo = new Date(TODAY.getTime() - 2 * 86_400_000);
+    const movedText = `moved by patient from ${dayText(movedFrom)}`;
+    const plannedText = `planned ${dayText(twoDaysAgo)}`;
+    render(
+      <InterventionCalendar
+        patientData={
+          makePatientData(TODAY, null, {
+            moved_from: '2026-12-07',
+            planned_datetime: twoDaysAgo.toISOString(),
+          }) as any
+        }
+      />
+    );
+    expect(screen.getByText(movedText, { selector: 'div' })).toBeInTheDocument();
+    expect(screen.getByText(plannedText, { selector: 'div' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('switch to week'));
+    expect(screen.getAllByRole('img', { name: `${movedText} · ${plannedText}` })).toHaveLength(1);
+    expect(screen.getByTestId('event-classname').textContent).toContain('!pl-6 relative');
+  });
+
+  it('shows no moved hint for a session that was not moved', () => {
+    render(<InterventionCalendar patientData={makePatientData(TODAY, null) as any} />);
+    expect(screen.queryByText(/^moved by patient/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('switch to week'));
+    expect(screen.queryByLabelText(/moved by patient/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('event-classname').textContent).not.toContain('!pl-6');
+  });
+});
+
 describe('InterventionCalendar big-calendar wiring', () => {
   it('colors a completed event and marks it non-draggable', () => {
     render(

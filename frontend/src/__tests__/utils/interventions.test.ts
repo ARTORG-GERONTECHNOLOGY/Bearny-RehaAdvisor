@@ -17,6 +17,7 @@ import {
   indexPatientRatings,
   findPatientRating,
   getPlannedDateIfOtherDay,
+  getMovedFromDate,
 } from '@/utils/interventions';
 import type { InterventionMedia } from '@/utils/interventions';
 
@@ -587,5 +588,17 @@ describe('getPlannedDateIfOtherDay', () => {
   it('returns null without a planned time or with an unreadable one', () => {
     expect(getPlannedDateIfOtherDay({ datetime: local(10, 14) })).toBeNull();
     expect(getPlannedDateIfOtherDay({ datetime: local(10, 14), planned_datetime: 'x' })).toBeNull();
+  });
+});
+
+describe('getMovedFromDate', () => {
+  it('reads the day as a local date', () => {
+    expect(getMovedFromDate({ moved_from: '2026-12-07' })).toEqual(new Date(2026, 11, 7));
+  });
+
+  it('returns null without a day or with an unreadable one', () => {
+    expect(getMovedFromDate({})).toBeNull();
+    expect(getMovedFromDate({ moved_from: '2026-12-07T10:00:00Z' })).toBeNull();
+    expect(getMovedFromDate({ moved_from: '2026-02-30' })).toBeNull();
   });
 });
