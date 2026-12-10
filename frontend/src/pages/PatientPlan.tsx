@@ -75,10 +75,12 @@ const PatientPlan: React.FC = observer(() => {
             aria-label={t('Previous week')}
             onClick={goToPreviousWeek}
           />
-          <PageHeader
-            title={`${format(start, 'dd.MM.')} - ${format(end, 'dd.MM.')}`}
-            subtitle={format(patientUiStore.selectedDate, 'MMMM yyyy', { locale })}
-          />
+          <div className="min-w-[10.75rem]">
+            <PageHeader
+              title={`${format(start, 'dd.MM.')} - ${format(end, 'dd.MM.')}`}
+              subtitle={format(patientUiStore.selectedDate, 'MMMM yyyy', { locale })}
+            />
+          </div>
           <ArrowRightIcon
             className="mt-2 h-4 w-4 hover:cursor-pointer"
             aria-label={t('Next week')}

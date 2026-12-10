@@ -37,7 +37,9 @@ const HealthViewControls: React.FC<Props> = observer(
             />
             <div className="text-sm capitalize">
               {t(VIEW_MODE_LABELS[store.viewMode])},{' '}
-              {formatRangeLabel(store.viewStart, store.viewEnd)}
+              <span className="inline-block min-w-[10.75rem]">
+                {formatRangeLabel(store.viewStart, store.viewEnd)}
+              </span>
             </div>
             <ArrowRightIcon
               className="mt-0.5 h-4 w-4 hover:cursor-pointer"
