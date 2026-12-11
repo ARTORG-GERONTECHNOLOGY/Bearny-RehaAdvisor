@@ -752,7 +752,7 @@
   "inactiveAccountsCount_one": "{{count}} inactief account (wacht op goedkeuring of gedeactiveerd)",
   "inactiveAccountsCount_other": "{{count}} inactieve accounts (wachten op goedkeuring of gedeactiveerd)",
   "inactivity": "Zittende tijd",
-  "inactivity_sleep_warning": "De inactiviteitstijd is waarschijnlijk overschat door niet-gedetecteerde slaap",
+  "inactivity_unreliable_days_warning": "Grijze dagen tellen niet mee in het gemiddelde: minder dan 3 u slaap gedetecteerd of horloge minder dan 10 u gedragen",
   "inactivityTip": "Zittende (inactieve) minuten — excl. lichte PA en slaap",
   "Increased Endurance": "Verbeterd uithoudingsvermogen",
   "Increased Flexibility": "Verbeterde flexibiliteit",

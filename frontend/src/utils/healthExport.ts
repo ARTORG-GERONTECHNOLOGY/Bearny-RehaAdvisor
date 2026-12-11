@@ -28,6 +28,7 @@ import { filterWeightInRange } from '@/components/Health/charts/WeightChart';
 import { filterExerciseInRange } from '@/components/Health/charts/ExerciseSessionsChart';
 import { filterSleepInRange } from '@/components/Health/charts/SleepChart';
 import { filterBreathingInRange } from '@/components/Health/charts/BreathingChart';
+import { filterSedentaryInRange } from '@/components/Health/charts/SedentaryChart';
 
 // ─────────────────────────────────────────────────────────
 // CSV export
@@ -276,6 +277,12 @@ export const buildHealthPdf = async (
   const fmt = (v: number, decimals = 0) => v.toFixed(decimals);
 
   const captionBuilders: Record<string, () => string | null> = {
+    sedentary: () =>
+      filterSedentaryInRange(store.fitbitData, from, to).some(
+        (r) => r.sedentaryMinutes != null && !r.reliable
+      )
+        ? t('inactivity_unreliable_days_warning')
+        : null,
     adherence: () =>
       scalarCaption(
         filterAdherenceInRange(store.adherenceData, from, to),
