@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { FaRegClock } from 'react-icons/fa';
+import { FaExchangeAlt, FaRegClock } from 'react-icons/fa';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,11 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { getInterventionDateStatusClass, getPlannedDateIfOtherDay } from '@/utils/interventions';
+import {
+  getInterventionDateStatusClass,
+  getMovedFromDate,
+  getPlannedDateIfOtherDay,
+} from '@/utils/interventions';
 import { asArray } from '@/utils/typeGuards';
 
 type AnyObj = Record<string, any>;
@@ -168,6 +172,7 @@ const InterventionFeedbackModal: React.FC<Props> = ({
                       const hasVid = !!d?.video?.video_url;
                       const isActive = idx === selectedIdx;
                       const planned = getPlannedDateIfOtherDay(d ?? {});
+                      const movedFrom = getMovedFromDate(d ?? {});
 
                       return (
                         <button
@@ -183,6 +188,18 @@ const InterventionFeedbackModal: React.FC<Props> = ({
                         >
                           <span style={{ fontSize: 13 }}>
                             {formatDateTime(String(d?.datetime || ''), userLang)}
+                            {movedFrom && (
+                              <span className="flex items-start gap-1 text-xs opacity-70">
+                                <FaExchangeAlt className="mt-0.5 shrink-0" aria-hidden="true" />
+                                {t('moved by patient from {{date}}', {
+                                  date: movedFrom.toLocaleDateString(userLang, {
+                                    year: 'numeric',
+                                    month: 'short',
+                                    day: '2-digit',
+                                  }),
+                                })}
+                              </span>
+                            )}
                             {planned && (
                               <span className="flex items-start gap-1 text-xs opacity-70">
                                 <FaRegClock className="mt-0.5 shrink-0" aria-hidden="true" />

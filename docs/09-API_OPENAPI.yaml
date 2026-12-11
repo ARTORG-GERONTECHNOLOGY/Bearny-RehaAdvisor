@@ -1355,6 +1355,10 @@ components:
                       type: string
                       format: date-time
                       description: Planned time of a completed session; only present when the session is shown at its submission time.
+                    moved_from:
+                      type: string
+                      format: date
+                      description: Local day the session was planned on before the patient rescheduled it; only present for a session the patient moved. A later move by a therapist clears it.
                     status:
                       type: string
                       enum: [completed, accessed, missed, today, upcoming]

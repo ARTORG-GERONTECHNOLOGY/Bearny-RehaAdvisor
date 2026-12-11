@@ -1117,7 +1117,8 @@ _RESCHEDULE_DETAILS_RE = re.compile(r"from=(\S+) to=(\S+) intervention_id=(\S+)"
 def _accessed_logs(patient, since=None):
     """
     From INTERVENTION_VIEW and INTERVENTION_RESCHEDULE logs:
-    ({ref -> [(session day, logged_at)]}, {external_id -> [(moved_at, from_day, to_day)]}, {every ref opened}).
+    ({ref -> [(session day, logged_at)]}, {external_id -> [(moved_at, from_day, to_day, mover role)]},
+    {every ref opened}).
     """
     window = {"timestamp__gte": since} if since else {}
     views: dict = {}
@@ -1135,7 +1136,10 @@ def _accessed_logs(patient, since=None):
             continue
 
     moves: dict = {}
-    for lg in Logs.objects(patient=patient, action="INTERVENTION_RESCHEDULE", **window).only("details", "timestamp"):
+    reschedules = Logs.objects(patient=patient, action="INTERVENTION_RESCHEDULE", **window).only(
+        "details", "timestamp", "actor_role"
+    )
+    for lg in reschedules:
         m = _RESCHEDULE_DETAILS_RE.match(lg.details or "")
         if not m or not lg.timestamp:
             continue
@@ -1144,7 +1148,7 @@ def _accessed_logs(patient, since=None):
             to_day = _local_day(datetime.datetime.fromisoformat(m.group(2)))
         except ValueError:
             continue
-        moves.setdefault(m.group(3), []).append((lg.timestamp, from_day, to_day))
+        moves.setdefault(m.group(3), []).append((lg.timestamp, from_day, to_day, lg.actor_role))
     return views, moves, opened
 
 
@@ -1161,12 +1165,27 @@ def _accessed_days(accessed_logs, intervention, variant_ids) -> set:
     refs = {str(v) for v in variant_ids} | ({ext_id} if ext_id else set())
     seen = [v for r in refs for v in views.get(r, [])]
 
-    for moved_at, from_day, to_day in sorted(moves.get(ext_id, []) if ext_id else []):
+    for moved_at, from_day, to_day, _ in sorted(moves.get(ext_id, []) if ext_id else []):
         carried = [(day, at) for day, at in seen if day == from_day and at <= moved_at]
         if carried:
             # Moved, not copied: a session later put on the vacated day hasn't been opened.
             seen = [v for v in seen if v not in carried] + [(to_day, moved_at)]
     return {day for day, _ in seen}
+
+
+def _patient_moved_from(accessed_logs, intervention) -> dict:
+    """{current day -> day it was planned on} for sessions the patient rescheduled, following chains of moves."""
+    _, moves, _ = accessed_logs
+    ext_id = getattr(intervention, "external_id", None)
+    origin: dict = {}
+    for _, from_day, to_day, role in sorted(moves.get(ext_id, []) if ext_id else []):
+        start = origin.pop(from_day, from_day)
+        # A therapist's move re-plans the session, so its new day counts as planned.
+        if role == "Patient" and start != to_day:
+            origin[to_day] = start
+        else:
+            origin.pop(to_day, None)
+    return origin
 
 
 def _viewed_intervention_refs(accessed_logs) -> list:
@@ -3469,6 +3488,7 @@ def get_patient_plan_for_therapist(request, patient_id):
             logs = [log for vid in variant_ids[intervention.pk] for log in _logs_by_variant_id.get(vid, [])]
             questions_by_id = _questions_by_id
             accessed_days = _accessed_days(accessed_logs, intervention, variant_ids[intervention.pk])
+            moved_from = _patient_moved_from(accessed_logs, intervention)
 
             intervention_dates = []
             completed_count = 0
@@ -3516,6 +3536,7 @@ def get_patient_plan_for_therapist(request, patient_id):
                         # gets misparsed as local time by the frontend's `new Date()`.
                         "datetime": _as_aware_utc(display_dt).isoformat(),
                         **({"planned_datetime": _as_aware_utc(date).isoformat()} if shown_at_submission else {}),
+                        **({"moved_from": moved_from[date_local].isoformat()} if date_local in moved_from else {}),
                         "status": status,
                         "feedback": feedback_entries,
                         **({"video": video_feedback} if video_feedback else {}),

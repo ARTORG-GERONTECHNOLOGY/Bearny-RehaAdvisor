@@ -936,6 +936,7 @@
   "More information": "Meer informatie",
   "motivation": "Motivatie",
   "Motivierend": "Motiverend",
+  "moved by patient from {{date}}": "verplaatst door patiënt van {{date}}",
   "movement disorders": "Bewegingsstoornissen",
   "multiMediaExcelInfo": "Om meerdere media aan één interventie toe te voegen, voegt u een slotnummer toe aan het ID: bijv. 3500_web_de voor het primaire bestand, 3500_web_de_2 voor een tweede bestand, 3500_web_de_3 voor een derde. Elke rij in het Excel-bestand is een afzonderlijk slot. Bestaande slots worden afzonderlijk vervangen; andere slots blijven ongewijzigd.",
   "multiMediaFileUploadInfo": "Om meerdere mediabestanden aan één interventie toe te voegen, voegt u een slotnummer toe aan de bestandsnaam: bijv. 3500_web_de.mp4 (primair), 3500_web_de_2.mp4 (slot 2), 3500_web_de_3.mp4 (slot 3). Ondersteunde audioformaten: mp3, m4a, wav. Elk geüpload bestand vervangt alleen zijn eigen slot; andere slots blijven ongewijzigd.",

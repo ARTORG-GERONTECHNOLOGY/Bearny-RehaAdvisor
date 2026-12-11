@@ -268,15 +268,15 @@ LOGGING = {
 import sentry_sdk
 
 _sentry_dsn = os.environ.get("SENTRY_DSN", "")
+SENTRY_OPTIONS = {
+    "send_default_pii": False,
+    "enable_logs": True,
+    "traces_sample_rate": 1.0,
+    "profile_session_sample_rate": 1.0,
+    "profile_lifecycle": "trace",
+}
 if _sentry_dsn:
-    sentry_sdk.init(
-        dsn=_sentry_dsn,
-        send_default_pii=False,
-        enable_logs=True,
-        traces_sample_rate=1.0,
-        profile_session_sample_rate=1.0,
-        profile_lifecycle="trace",
-    )
+    sentry_sdk.init(dsn=_sentry_dsn, **SENTRY_OPTIONS)
 
 # Admin system status page
 APP_VERSION = os.environ.get("APP_VERSION", "")

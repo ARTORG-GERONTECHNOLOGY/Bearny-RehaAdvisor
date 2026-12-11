@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar, dateFnsLocalizer, Views, type View } from 'react-big-calendar';
-import { FaRegClock } from 'react-icons/fa';
+import { FaExchangeAlt, FaRegClock } from 'react-icons/fa';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
@@ -18,7 +18,7 @@ import {
 } from 'date-fns';
 
 import type { Intervention } from '@/types';
-import { getPlannedDateIfOtherDay } from '@/utils/interventions';
+import { getMovedFromDate, getPlannedDateIfOtherDay } from '@/utils/interventions';
 import StarRating, { getRatingFromDateEntry } from './StarRating';
 import { getDateFnsLocale, LOCALE_MAP } from '@/utils/dateLocale';
 import {
@@ -36,6 +36,7 @@ type PatientPlan = { interventions: Intervention[] } & Record<string, any>;
 type DateEntry = {
   datetime: string;
   planned_datetime?: string;
+  moved_from?: string;
   status?: 'completed' | 'accessed' | 'missed' | 'today' | 'upcoming' | string;
   feedback?: any[];
   video?: any;
@@ -52,6 +53,7 @@ type CalendarEvent = {
     dateEntry: DateEntry;
     status?: string;
     plannedLabel?: string;
+    movedLabel?: string;
   };
 };
 
@@ -84,22 +86,26 @@ const addMinutes = (d: Date, minutes: number) => new Date(d.getTime() + minutes 
 
 const DnDCalendar = withDragAndDrop(Calendar);
 
-// Its own title wins over the event's, so hovering the icon shows the planned day.
-const PlannedIcon = ({ label, className }: { label: string; className: string }) => (
-  <span className={className} role="img" aria-label={label} title={label}>
-    <FaRegClock className="block h-3 w-3" aria-hidden="true" />
-  </span>
-);
+const hasHint = (event: CalendarEvent) =>
+  Boolean(event.resource?.plannedLabel || event.resource?.movedLabel);
+
+// One icon in the room eventPropGetter reserves; its own title wins over the event's, so hovering it shows both hints.
+const HintIcon = ({ event, className }: { event: CalendarEvent; className: string }) => {
+  const { plannedLabel, movedLabel } = event.resource;
+  if (!plannedLabel && !movedLabel) return null;
+  const label = [movedLabel, plannedLabel].filter(Boolean).join(' · ');
+  const Icon = movedLabel ? FaExchangeAlt : FaRegClock;
+  return (
+    <span className={className} role="img" aria-label={label} title={label}>
+      <Icon className="block h-3 w-3" aria-hidden="true" />
+    </span>
+  );
+};
 
 // Pinned into the padding eventPropGetter reserves, so a truncated title can't hide it.
 const MonthEvent = ({ event }: { event: CalendarEvent }) => (
   <>
-    {event.resource.plannedLabel && (
-      <PlannedIcon
-        label={event.resource.plannedLabel}
-        className="absolute left-1.5 top-1/2 -translate-y-1/2"
-      />
-    )}
+    <HintIcon event={event} className="absolute left-1.5 top-1/2 -translate-y-1/2" />
     {event.title}
   </>
 );
@@ -107,9 +113,7 @@ const MonthEvent = ({ event }: { event: CalendarEvent }) => (
 // Short sessions wrap their content out of view, so the icon is pinned into padding eventPropGetter reserves.
 const TimeEvent = ({ event }: { event: CalendarEvent }) => (
   <>
-    {event.resource.plannedLabel && (
-      <PlannedIcon label={event.resource.plannedLabel} className="absolute left-1.5 top-[4px]" />
-    )}
+    <HintIcon event={event} className="absolute left-1.5 top-[4px]" />
     {event.title}
   </>
 );
@@ -173,6 +177,7 @@ const InterventionCalendar: React.FC<Props> = ({
         const start = safeDate(d.datetime);
         if (!start) continue;
         const planned = getPlannedDateIfOtherDay(d);
+        const movedFrom = getMovedFromDate(d);
 
         out.push({
           id: `${it._id}__${d.datetime}`,
@@ -187,6 +192,11 @@ const InterventionCalendar: React.FC<Props> = ({
             plannedLabel: planned
               ? t('planned {{date}}', {
                   date: format(planned, 'EEE, dd.MM.yyyy', { locale: dateFnsLocale }),
+                })
+              : undefined,
+            movedLabel: movedFrom
+              ? t('moved by patient from {{date}}', {
+                  date: format(movedFrom, 'EEE, dd.MM.yyyy', { locale: dateFnsLocale }),
                 })
               : undefined,
           },
@@ -208,7 +218,7 @@ const InterventionCalendar: React.FC<Props> = ({
   const eventPropGetter = (event: CalendarEvent) => {
     const status = event.resource?.status;
     // The pinned icon needs a positioned event; the time grid's own absolute rule outranks `relative`.
-    const iconRoom = event.resource?.plannedLabel && view !== Views.AGENDA ? '!pl-6 relative' : '';
+    const iconRoom = hasHint(event) && view !== Views.AGENDA ? '!pl-6 relative' : '';
     const base = `!rounded-lg ${iconRoom} ${isEventDraggable(event) ? 'rbc-event--draggable cursor-grab active:cursor-grabbing' : ''}`;
     if (status === 'completed') return { className: `${base} !bg-ok/10 !text-ok` };
     if (status === 'accessed') return { className: `${base} !bg-blue-500/10 !text-blue-500` };
@@ -304,6 +314,7 @@ const InterventionCalendar: React.FC<Props> = ({
               {sortedEvents.map((ev) => {
                 const rating = getRatingFromDateEntry(ev.resource.dateEntry);
                 const planned = ev.resource.plannedLabel;
+                const moved = ev.resource.movedLabel;
                 const status = ev.resource.status || '';
                 const rowBg =
                   status === 'completed'
@@ -334,6 +345,12 @@ const InterventionCalendar: React.FC<Props> = ({
                         const s = format(ev.start, 'EEE, dd.MM.yyyy', { locale: dateFnsLocale });
                         return s.charAt(0).toUpperCase() + s.slice(1);
                       })()}
+                      {moved && (
+                        <div className="flex items-start gap-1 text-xs opacity-70">
+                          <FaExchangeAlt className="mt-0.5 shrink-0" aria-hidden="true" />
+                          {moved}
+                        </div>
+                      )}
                       {planned && (
                         <div className="flex items-start gap-1 text-xs opacity-70">
                           <FaRegClock className="mt-0.5 shrink-0" aria-hidden="true" />
