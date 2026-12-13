@@ -1,0 +1,67 @@
+name: Fetch proprietary assets
+description: >-
+  Copies the licensed fonts and icons (gitignored) from the prod server into
+  frontend/public/fonts and frontend/src/assets/icons. Retries with backoff,
+  because sshd on the prod host sometimes resets new connections during the
+  handshake (kex_exchange_identification: Connection reset by peer).
+
+inputs:
+  ssh-key:
+    description: Private key for the prod host (secrets.PROD_SSH_KEY)
+    required: true
+  host:
+    description: Prod host (secrets.PROD_HOST)
+    required: true
+  username:
+    description: SSH user on the prod host (secrets.PROD_USERNAME)
+    required: true
+  attempts:
+    description: How many times to try each connection before failing
+    required: false
+    default: "3"
+
+runs:
+  using: composite
+  steps:
+    - name: Fetch fonts and icons from prod
+      shell: bash
+      env:
+        SSH_KEY: ${{ inputs.ssh-key }}
+        HOST: ${{ inputs.host }}
+        USERNAME: ${{ inputs.username }}
+        ATTEMPTS: ${{ inputs.attempts }}
+        REMOTE_ROOT: /home/ubuntu/repos/telerehabapp/frontend
+      run: |
+        set -euo pipefail
+
+        mkdir -p ~/.ssh
+        key_file=~/.ssh/deploy_key
+        trap 'rm -f "$key_file"' EXIT
+        printf '%s\n' "$SSH_KEY" > "$key_file"
+        chmod 600 "$key_file"
+
+        retry() {
+          local n=1 delay=5
+          until "$@"; do
+            if [ "$n" -ge "$ATTEMPTS" ]; then
+              echo "::error::Failed after $n attempts: $*"
+              return 1
+            fi
+            echo "::warning::Attempt $n failed, retrying in ${delay}s"
+            sleep "$delay"
+            n=$((n + 1))
+            delay=$((delay * 3))
+          done
+        }
+
+        # ssh-keyscan exits 0 even when the connection is reset, so check that it returned a key.
+        scan_host() {
+          local keys
+          keys=$(ssh-keyscan -H "$HOST" 2>/dev/null) && [ -n "$keys" ] && printf '%s\n' "$keys" >> ~/.ssh/known_hosts
+        }
+
+        retry scan_host
+
+        mkdir -p frontend/public/fonts frontend/src/assets/icons
+        retry scp -i "$key_file" -r "$USERNAME@$HOST:$REMOTE_ROOT/public/fonts/." frontend/public/fonts/
+        retry scp -i "$key_file" -r "$USERNAME@$HOST:$REMOTE_ROOT/src/assets/icons/." frontend/src/assets/icons/
