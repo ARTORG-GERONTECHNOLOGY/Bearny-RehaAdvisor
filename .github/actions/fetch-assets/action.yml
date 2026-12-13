@@ -57,11 +57,14 @@ runs:
         # ssh-keyscan exits 0 even when the connection is reset, so check that it returned a key.
         scan_host() {
           local keys
-          keys=$(ssh-keyscan -H "$HOST" 2>/dev/null) && [ -n "$keys" ] && printf '%s\n' "$keys" >> ~/.ssh/known_hosts
+          keys=$(ssh-keyscan -H "$HOST") && [ -n "$keys" ] && printf '%s\n' "$keys" >> ~/.ssh/known_hosts
         }
 
         retry scan_host
 
+        # Without timeouts a stalled connection hangs until the job times out and is never retried.
+        ssh_opts=(-o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o BatchMode=yes)
+
         mkdir -p frontend/public/fonts frontend/src/assets/icons
-        retry scp -i "$key_file" -r "$USERNAME@$HOST:$REMOTE_ROOT/public/fonts/." frontend/public/fonts/
-        retry scp -i "$key_file" -r "$USERNAME@$HOST:$REMOTE_ROOT/src/assets/icons/." frontend/src/assets/icons/
+        retry scp "${ssh_opts[@]}" -i "$key_file" -r "$USERNAME@$HOST:$REMOTE_ROOT/public/fonts/." frontend/public/fonts/
+        retry scp "${ssh_opts[@]}" -i "$key_file" -r "$USERNAME@$HOST:$REMOTE_ROOT/src/assets/icons/." frontend/src/assets/icons/
