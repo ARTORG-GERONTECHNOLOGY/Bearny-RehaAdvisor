@@ -69,6 +69,15 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
 
+      # Old tags (e.g. a rollback) don't contain the fetch-assets action, so load it from this workflow's commit.
+      - name: Checkout CI actions
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-actions
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
       - name: Write env file
         run: echo "${{ secrets.ENV_FILE_DEV }}" > .env
 
@@ -109,7 +118,7 @@ jobs:
           cache-dependency-path: 'frontend/package-lock.json'
 
       - name: Fetch proprietary assets from server
-        uses: ./.github/actions/fetch-assets
+        uses: ./.ci-actions/.github/actions/fetch-assets
         with:
           ssh-key: ${{ secrets.PROD_SSH_KEY }}
           host: ${{ secrets.PROD_HOST }}
@@ -174,6 +183,15 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
 
+      # Old tags (e.g. a rollback) don't contain the fetch-assets action, so load it from this workflow's commit.
+      - name: Checkout CI actions
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-actions
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
       - name: Write env file
         run: echo "${{ secrets.ENV_FILE_DEV }}" > .env
 
@@ -227,7 +245,7 @@ jobs:
           exit 1
 
       - name: Fetch proprietary assets from server
-        uses: ./.github/actions/fetch-assets
+        uses: ./.ci-actions/.github/actions/fetch-assets
         with:
           ssh-key: ${{ secrets.PROD_SSH_KEY }}
           host: ${{ secrets.PROD_HOST }}
@@ -341,6 +359,15 @@ jobs:
         with:
           ref: ${{ steps.resolve-tag.outputs.tag }}
 
+      # Old tags (e.g. a rollback) don't contain the fetch-assets action, so load it from this workflow's commit.
+      - name: Checkout CI actions
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-actions
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v2
 
@@ -394,7 +421,7 @@ jobs:
           echo "Fitbit client ID configured: ${EFFECTIVE}"
 
       - name: Fetch proprietary assets from server
-        uses: ./.github/actions/fetch-assets
+        uses: ./.ci-actions/.github/actions/fetch-assets
         with:
           ssh-key: ${{ secrets.PROD_SSH_KEY }}
           host: ${{ secrets.PROD_HOST }}
