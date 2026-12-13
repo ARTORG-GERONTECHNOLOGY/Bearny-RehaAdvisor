@@ -15,9 +15,12 @@ Sections
 4. Beat schedule         — prune_old_logs is registered in CELERY_BEAT_SCHEDULE
 5. Certificate renewal   — certbot runs without its random delay, which exceeds the task timeout
 6. Sentry options        — the installed sentry-sdk accepts every option settings pass to init
+7. CI asset download     — fetch-assets retries transient failures and fails fast without secrets
 """
 
 import json
+import re
+import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -445,3 +448,59 @@ def test_installed_sentry_sdk_accepts_settings_options():
     from sentry_sdk.client import get_options
 
     get_options(**settings.SENTRY_OPTIONS)
+
+
+# ===========================================================================
+# 7. CI asset download — .github/actions/fetch-assets retries and fails fast
+# ===========================================================================
+
+# Like the nginx tests: skipped in the django container, which mounts only backend/.
+_FETCH_ASSETS = Path(__file__).resolve().parents[3] / ".github" / "actions" / "fetch-assets" / "action.yml"
+
+_skip_fetch_assets = pytest.mark.skipif(
+    not _FETCH_ASSETS.exists(),
+    reason="fetch-assets action not accessible from this test environment (run on host)",
+)
+
+
+def _fetch_assets_script():
+    lines = _FETCH_ASSETS.read_text().splitlines()
+    start = next(i for i, line in enumerate(lines) if line.strip() == "run: |") + 1
+    return "\n".join(line[8:] for line in lines[start:]) + "\n"
+
+
+def _run_retry(command, attempts=3):
+    retry_fn = re.search(r"^retry\(\) \{.*?^\}$", _fetch_assets_script(), re.S | re.M).group(0)
+    script = f"sleep() {{ :; }}\nATTEMPTS={attempts}\ncalls=0\n{retry_fn}\n{command}\nretry step\nrc=$?\necho calls=$calls\nexit $rc\n"
+    return subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+
+
+@_skip_fetch_assets
+def test_fetch_assets_retry_succeeds_after_transient_failures():
+    result = _run_retry('step() { calls=$((calls + 1)); [ "$calls" -ge 3 ]; }')
+
+    assert result.returncode == 0
+    assert "calls=3" in result.stdout
+    assert result.stdout.count("::warning::Attempt") == 2
+
+
+@_skip_fetch_assets
+def test_fetch_assets_retry_gives_up_after_attempts():
+    result = _run_retry("step() { calls=$((calls + 1)); false; }")
+
+    assert result.returncode == 1
+    assert "calls=3" in result.stdout
+    assert "::error::Failed after 3 attempts" in result.stdout
+
+
+@_skip_fetch_assets
+def test_fetch_assets_fails_fast_without_secrets(tmp_path):
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "SSH_KEY": "", "HOST": "", "USERNAME": "", "ATTEMPTS": "3"}
+
+    result = subprocess.run(
+        ["bash", "-c", _fetch_assets_script()], capture_output=True, text=True, env=env, cwd=tmp_path, timeout=10
+    )
+
+    assert result.returncode == 1
+    assert "is not available in this run" in result.stdout
+    assert not (tmp_path / ".ssh" / "deploy_key").exists()

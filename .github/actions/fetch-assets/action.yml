@@ -34,6 +34,12 @@ runs:
       run: |
         set -euo pipefail
 
+        # Dependabot and fork PRs run without secrets; fail fast instead of retrying an empty host.
+        if [ -z "$SSH_KEY" ] || [ -z "$HOST" ] || [ -z "$USERNAME" ]; then
+          echo "::error::PROD_SSH_KEY, PROD_HOST or PROD_USERNAME is not available in this run"
+          exit 1
+        fi
+
         mkdir -p ~/.ssh
         key_file=~/.ssh/deploy_key
         trap 'rm -f "$key_file"' EXIT
@@ -41,14 +47,16 @@ runs:
         chmod 600 "$key_file"
 
         retry() {
-          local n=1 delay=5
+          local n=1 delay=5 pause
           until "$@"; do
             if [ "$n" -ge "$ATTEMPTS" ]; then
               echo "::error::Failed after $n attempts: $*"
               return 1
             fi
-            echo "::warning::Attempt $n failed, retrying in ${delay}s"
-            sleep "$delay"
+            # Jitter, so parallel jobs that were reset together don't retry at the same moment.
+            pause=$((delay + RANDOM % 5))
+            echo "::warning::Attempt $n failed, retrying in ${pause}s"
+            sleep "$pause"
             n=$((n + 1))
             delay=$((delay * 3))
           done
