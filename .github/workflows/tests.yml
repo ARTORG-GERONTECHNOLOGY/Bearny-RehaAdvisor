@@ -32,6 +32,7 @@ on:
       - 'backend/**'
       - 'nginx/**'
       - '.github/workflows/tests.yml'
+      - '.github/actions/**'
       - 'docker-compose*.yml'
   pull_request:
     branches: [main, dev]
@@ -40,6 +41,7 @@ on:
       - 'backend/**'
       - 'nginx/**'
       - '.github/workflows/tests.yml'
+      - '.github/actions/**'
       - 'docker-compose*.yml'
 
 # ---------------------------------------------------------------------------
