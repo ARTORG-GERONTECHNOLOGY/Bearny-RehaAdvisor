@@ -69,6 +69,15 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
 
+      # Old tags (e.g. a rollback) don't contain the fetch-assets action, so load it from this workflow's commit.
+      - name: Checkout CI actions
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-actions
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
       - name: Write env file
         run: echo "${{ secrets.ENV_FILE_DEV }}" > .env
 
@@ -108,22 +117,12 @@ jobs:
           cache: 'npm'
           cache-dependency-path: 'frontend/package-lock.json'
 
-      - name: Set up SSH for asset download
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${{ secrets.PROD_HOST }}" >> ~/.ssh/known_hosts
-
       - name: Fetch proprietary assets from server
-        run: |
-          mkdir -p frontend/public/fonts frontend/src/assets/icons
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/public/fonts/." \
-            frontend/public/fonts/
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/src/assets/icons/." \
-            frontend/src/assets/icons/
+        uses: ./.ci-actions/.github/actions/fetch-assets
+        with:
+          ssh-key: ${{ secrets.PROD_SSH_KEY }}
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
 
       - name: Run frontend tests
         working-directory: frontend
@@ -184,6 +183,15 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
 
+      # Old tags (e.g. a rollback) don't contain the fetch-assets action, so load it from this workflow's commit.
+      - name: Checkout CI actions
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-actions
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
       - name: Write env file
         run: echo "${{ secrets.ENV_FILE_DEV }}" > .env
 
@@ -236,22 +244,12 @@ jobs:
           tail -n 200 /tmp/django-e2e.log || true
           exit 1
 
-      - name: Set up SSH for asset download
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${{ secrets.PROD_HOST }}" >> ~/.ssh/known_hosts
-
       - name: Fetch proprietary assets from server
-        run: |
-          mkdir -p frontend/public/fonts frontend/src/assets/icons
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/public/fonts/." \
-            frontend/public/fonts/
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/src/assets/icons/." \
-            frontend/src/assets/icons/
+        uses: ./.ci-actions/.github/actions/fetch-assets
+        with:
+          ssh-key: ${{ secrets.PROD_SSH_KEY }}
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -361,6 +359,15 @@ jobs:
         with:
           ref: ${{ steps.resolve-tag.outputs.tag }}
 
+      # Old tags (e.g. a rollback) don't contain the fetch-assets action, so load it from this workflow's commit.
+      - name: Checkout CI actions
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-actions
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v2
 
@@ -413,22 +420,12 @@ jobs:
           fi
           echo "Fitbit client ID configured: ${EFFECTIVE}"
 
-      - name: Set up SSH for asset download
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${{ secrets.PROD_HOST }}" >> ~/.ssh/known_hosts
-
       - name: Fetch proprietary assets from server
-        run: |
-          mkdir -p frontend/public/fonts frontend/src/assets/icons
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/public/fonts/." \
-            frontend/public/fonts/
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/src/assets/icons/." \
-            frontend/src/assets/icons/
+        uses: ./.ci-actions/.github/actions/fetch-assets
+        with:
+          ssh-key: ${{ secrets.PROD_SSH_KEY }}
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
 
       - name: Build and push frontend image
         uses: docker/build-push-action@v4

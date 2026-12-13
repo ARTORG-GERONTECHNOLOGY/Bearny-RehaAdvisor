@@ -1,0 +1,75 @@
+name: Fetch proprietary assets
+description: >-
+  Copies the licensed fonts and icons (gitignored) from the prod server into
+  frontend/public/fonts and frontend/src/assets/icons. Retries with backoff,
+  because sshd on the prod host sometimes resets new connections during the
+  handshake (kex_exchange_identification: Connection reset by peer). Needs the
+  PROD_SSH_KEY, PROD_HOST and PROD_USERNAME repository secrets.
+
+inputs:
+  ssh-key:
+    description: Private key for the prod host (secrets.PROD_SSH_KEY)
+    required: true
+  host:
+    description: Prod host (secrets.PROD_HOST)
+    required: true
+  username:
+    description: SSH user on the prod host (secrets.PROD_USERNAME)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Fetch fonts and icons from prod
+      shell: bash
+      env:
+        SSH_KEY: ${{ inputs.ssh-key }}
+        HOST: ${{ inputs.host }}
+        USERNAME: ${{ inputs.username }}
+        ATTEMPTS: "3"
+        REMOTE_ROOT: /home/ubuntu/repos/telerehabapp/frontend
+      run: |
+        set -euo pipefail
+
+        # Dependabot and fork PRs run without secrets; fail fast instead of retrying an empty host.
+        if [ -z "$SSH_KEY" ] || [ -z "$HOST" ] || [ -z "$USERNAME" ]; then
+          echo "::error::PROD_SSH_KEY, PROD_HOST or PROD_USERNAME is not available in this run"
+          exit 1
+        fi
+
+        mkdir -p ~/.ssh
+        key_file=~/.ssh/deploy_key
+        trap 'rm -f "$key_file"' EXIT
+        printf '%s\n' "$SSH_KEY" > "$key_file"
+        chmod 600 "$key_file"
+
+        retry() {
+          local n=1 delay=5 pause
+          until "$@"; do
+            if [ "$n" -ge "$ATTEMPTS" ]; then
+              echo "::error::Failed after $n attempts: $*"
+              return 1
+            fi
+            # Jitter, so parallel jobs that were reset together don't retry at the same moment.
+            pause=$((delay + RANDOM % (delay + 1)))
+            echo "::warning::Attempt $n failed, retrying in ${pause}s"
+            sleep "$pause"
+            n=$((n + 1))
+            delay=$((delay * 3))
+          done
+        }
+
+        # ssh-keyscan exits 0 even when the connection is reset, so check that it returned a key.
+        scan_host() {
+          local keys
+          keys=$(ssh-keyscan -H "$HOST") && [ -n "$keys" ] && printf '%s\n' "$keys" >> ~/.ssh/known_hosts
+        }
+
+        retry scan_host
+
+        # Without timeouts a stalled connection hangs until the job times out and is never retried.
+        ssh_opts=(-o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o BatchMode=yes)
+
+        mkdir -p frontend/public/fonts frontend/src/assets/icons
+        retry scp "${ssh_opts[@]}" -i "$key_file" -r "$USERNAME@$HOST:$REMOTE_ROOT/public/fonts/." frontend/public/fonts/
+        retry scp "${ssh_opts[@]}" -i "$key_file" -r "$USERNAME@$HOST:$REMOTE_ROOT/src/assets/icons/." frontend/src/assets/icons/

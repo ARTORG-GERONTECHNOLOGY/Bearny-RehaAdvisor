@@ -32,6 +32,7 @@ on:
       - 'backend/**'
       - 'nginx/**'
       - '.github/workflows/tests.yml'
+      - '.github/actions/**'
       - 'docker-compose*.yml'
   pull_request:
     branches: [main, dev]
@@ -40,6 +41,7 @@ on:
       - 'backend/**'
       - 'nginx/**'
       - '.github/workflows/tests.yml'
+      - '.github/actions/**'
       - 'docker-compose*.yml'
 
 # ---------------------------------------------------------------------------
@@ -110,23 +112,12 @@ jobs:
         working-directory: frontend
         run: npm run lint || true
 
-      - name: Set up SSH for asset download
-        # PROD_HOST / PROD_USERNAME / PROD_SSH_KEY must be repository-level secrets
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${{ secrets.PROD_HOST }}" >> ~/.ssh/known_hosts
-
       - name: Fetch proprietary assets from server
-        run: |
-          mkdir -p frontend/public/fonts frontend/src/assets/icons
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/public/fonts/." \
-            frontend/public/fonts/
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/src/assets/icons/." \
-            frontend/src/assets/icons/
+        uses: ./.github/actions/fetch-assets
+        with:
+          ssh-key: ${{ secrets.PROD_SSH_KEY }}
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
 
       - name: Run tests
         working-directory: frontend
@@ -352,23 +343,12 @@ jobs:
           tail -n 200 /tmp/django-e2e.log || true
           exit 1
 
-      - name: Set up SSH for asset download
-        # PROD_HOST / PROD_USERNAME / PROD_SSH_KEY must be repository-level secrets
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${{ secrets.PROD_HOST }}" >> ~/.ssh/known_hosts
-
       - name: Fetch proprietary assets from server
-        run: |
-          mkdir -p frontend/public/fonts frontend/src/assets/icons
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/public/fonts/." \
-            frontend/public/fonts/
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/src/assets/icons/." \
-            frontend/src/assets/icons/
+        uses: ./.github/actions/fetch-assets
+        with:
+          ssh-key: ${{ secrets.PROD_SSH_KEY }}
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -476,22 +456,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up SSH for asset download
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${{ secrets.PROD_HOST }}" >> ~/.ssh/known_hosts
-
       - name: Fetch proprietary assets from server
-        run: |
-          mkdir -p frontend/public/fonts frontend/src/assets/icons
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/public/fonts/." \
-            frontend/public/fonts/
-          scp -i ~/.ssh/deploy_key -r \
-            "${{ secrets.PROD_USERNAME }}@${{ secrets.PROD_HOST }}:/home/ubuntu/repos/telerehabapp/frontend/src/assets/icons/." \
-            frontend/src/assets/icons/
+        uses: ./.github/actions/fetch-assets
+        with:
+          ssh-key: ${{ secrets.PROD_SSH_KEY }}
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v2
