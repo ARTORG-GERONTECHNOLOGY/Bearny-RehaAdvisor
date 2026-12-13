@@ -36,7 +36,7 @@ def _run_retry(command, attempts=3):
             "exit $rc",
         ]
     )
-    return subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+    return subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=10)
 
 
 @_skip_fetch_assets
