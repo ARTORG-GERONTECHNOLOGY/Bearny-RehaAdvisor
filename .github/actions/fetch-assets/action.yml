@@ -3,7 +3,8 @@ description: >-
   Copies the licensed fonts and icons (gitignored) from the prod server into
   frontend/public/fonts and frontend/src/assets/icons. Retries with backoff,
   because sshd on the prod host sometimes resets new connections during the
-  handshake (kex_exchange_identification: Connection reset by peer).
+  handshake (kex_exchange_identification: Connection reset by peer). Needs the
+  PROD_SSH_KEY, PROD_HOST and PROD_USERNAME repository secrets.
 
 inputs:
   ssh-key:
