@@ -471,7 +471,7 @@ def _fetch_assets_script():
 
 def _run_retry(command, attempts=3):
     retry_fn = re.search(r"^retry\(\) \{.*?^\}$", _fetch_assets_script(), re.S | re.M).group(0)
-    script = f"sleep() {{ :; }}\nATTEMPTS={attempts}\ncalls=0\n{retry_fn}\n{command}\nretry step\nrc=$?\necho calls=$calls\nexit $rc\n"
+    script = f"sleep() {{ echo slept=$1; }}\nATTEMPTS={attempts}\ncalls=0\n{retry_fn}\n{command}\nretry step\nrc=$?\necho calls=$calls\nexit $rc\n"
     return subprocess.run(["bash", "-c", script], capture_output=True, text=True)
 
 
@@ -482,6 +482,9 @@ def test_fetch_assets_retry_succeeds_after_transient_failures():
     assert result.returncode == 0
     assert "calls=3" in result.stdout
     assert result.stdout.count("::warning::Attempt") == 2
+    first, second = (int(n) for n in re.findall(r"slept=(\d+)", result.stdout))
+    assert 5 <= first <= 10
+    assert 15 <= second <= 30
 
 
 @_skip_fetch_assets
