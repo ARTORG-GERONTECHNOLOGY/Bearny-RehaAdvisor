@@ -16,6 +16,7 @@
 
 import i18next from 'i18next';
 import { RehabTableStore } from '@/stores/rehabTableStore';
+import { translateText } from '@/utils/translate';
 import { filterInterventions } from '@/utils/filterUtils';
 import { extractApiError } from '@/utils/apiErrorMessages';
 import { toLocalYMD } from '@/utils/dateFormat';
@@ -1048,12 +1049,17 @@ describe('dispose', () => {
 // ---------------------------------------------------------------------------
 
 describe('translateVisibleItems', () => {
+  let existsSpy: jest.SpyInstance;
+  let defaultTranslate: ((...args: any[]) => any) | undefined;
+
   beforeEach(() => {
-    jest.spyOn(i18next, 'exists').mockImplementation((key) => key === 'Video');
+    existsSpy = jest.spyOn(i18next, 'exists').mockImplementation((key) => key === 'Video');
+    defaultTranslate = (translateText as jest.Mock).getMockImplementation();
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    existsSpy.mockRestore();
+    (translateText as jest.Mock).mockImplementation(defaultTranslate);
   });
 
   it('clears titleMap/typeMap when there are no recommendations', async () => {

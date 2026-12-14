@@ -104,7 +104,8 @@ const normalizeIntervention = (raw: unknown): UnknownRecord => {
   n.content_type = asString(n.content_type ?? n.contentType ?? n.type, '').toLowerCase();
 
   // language + external id + provider
-  n.language = asString(n.language ?? n.lang, 'en');
+  // Empty, not 'en', when missing: translateText then detects the real language.
+  n.language = asString(n.language ?? n.lang, '');
   n.external_id = asString(n.external_id ?? n.externalId, '');
   n.provider = asString(n.provider ?? n.source, '');
 

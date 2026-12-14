@@ -89,8 +89,7 @@ describe('t() keys used in the app exist in every language file', () => {
   });
 });
 
-// Content types are stored in English and rendered with t(content_type), so a type added to
-// the backend config needs a key here too.
+// Content types are rendered with t(content_type), so each one in the backend config needs a key.
 describe('content types from the backend config have a key in every language file', () => {
   const configPath = path.resolve(__dirname, '../../../../backend/config.json');
   const contentTypes: string[] = JSON.parse(fs.readFileSync(configPath, 'utf-8')).RecomendationInfo

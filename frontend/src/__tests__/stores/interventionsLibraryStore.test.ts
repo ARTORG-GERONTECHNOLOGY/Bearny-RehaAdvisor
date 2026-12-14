@@ -226,8 +226,8 @@ describe('InterventionsLibraryStore', () => {
       expect((await fetchOne({ type: 'Audio' })).content_type).toBe('audio');
     });
 
-    it('defaults language to "en" when missing', async () => {
-      expect((await fetchOne({})).language).toBe('en');
+    it('leaves language empty when missing, so the title is not assumed to be English', async () => {
+      expect((await fetchOne({})).language).toBe('');
     });
 
     it('reads language from the short "lang" field', async () => {

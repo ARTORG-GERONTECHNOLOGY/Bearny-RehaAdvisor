@@ -120,8 +120,7 @@ async function performTranslate(
   }
 }
 
-// Pass sourceLang when it is known: LibreTranslate's detection misreads short titles
-// (e.g. German "Was ist COPD?" as English) and then mistranslates them.
+// Pass sourceLang when known: detection misreads short titles (e.g. "Was ist COPD?" as English).
 export async function translateText(
   text: string,
   sourceLang?: string | null

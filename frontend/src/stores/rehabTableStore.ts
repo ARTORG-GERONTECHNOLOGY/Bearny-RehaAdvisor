@@ -727,8 +727,7 @@ export class RehabTableStore {
       })
     );
 
-    // Content types are stored in English; the panel translates known ones with t(),
-    // LibreTranslate only covers types that have no language-file key.
+    // Known types are translated by the panel's t(); LibreTranslate covers types without a key.
     const newTypes: TypeMap = {};
     await Promise.all(
       items.map(async (rec) => {
