@@ -4,7 +4,7 @@ import apiClient from '@/api/client';
 jest.mock('@/api/client', () => jest.requireActual('@/__mocks__/api/client'));
 jest.mock('@/stores/authStore', () => ({
   __esModule: true,
-  default: { id: 'therapist-1' },
+  default: { id: 'therapist-1', getStoredUserId: () => 'therapist-1' },
 }));
 
 const t = (key: string) => key;
@@ -24,6 +24,7 @@ describe('TherapistPatientsStore', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    sessionStorage.clear();
     store = new TherapistPatientsStore();
   });
 
@@ -327,6 +328,34 @@ describe('TherapistPatientsStore', () => {
       expect(store.hasLoaded).toBe(true);
     });
 
+    it('seeds a new store from the last fetched list, then refetches to pick up changes', async () => {
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: [makePatient()] });
+      await store.fetchPatients(t);
+
+      const revisit = new TherapistPatientsStore();
+      expect(revisit.hasLoaded).toBe(true);
+      expect(revisit.patients.map((p) => p._id)).toEqual(['p1']);
+
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({
+        data: [makePatient(), makePatient({ _id: 'p2' })],
+      });
+      await revisit.fetchPatients(t);
+
+      expect(revisit.loading).toBe(false);
+      expect(revisit.patients).toHaveLength(2);
+      expect(new TherapistPatientsStore().patients).toHaveLength(2);
+    });
+
+    it('does not seed from a list cached for another therapist', () => {
+      sessionStorage.setItem(
+        'therapistPatientsStore',
+        JSON.stringify({ 'therapist-2': [makePatient()] })
+      );
+      const other = new TherapistPatientsStore();
+      expect(other.hasLoaded).toBe(false);
+      expect(other.patients).toEqual([]);
+    });
+
     it('keeps the current rows visible while refreshing an already-loaded list', async () => {
       (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: [makePatient()] });
       await store.fetchPatients(t);
@@ -425,6 +454,22 @@ describe('TherapistPatientsStore', () => {
       expect(store.errorDetails).toBe('upstream 504');
       expect(store.patients).toEqual([]);
       expect(store.loading).toBe(false);
+    });
+
+    it.each([
+      ['a request failure', () => (apiClient.get as jest.Mock).mockRejectedValueOnce({})],
+      [
+        'a success:false envelope',
+        () => (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: { success: false } }),
+      ],
+    ])('drops the cached list after %s', async (_label, failNextFetch) => {
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: [makePatient()] });
+      await store.fetchPatients(t);
+
+      failNextFetch();
+      await store.fetchPatients(t);
+
+      expect(new TherapistPatientsStore().hasLoaded).toBe(false);
     });
 
     it('stringifies non-string details and falls back to field_errors text', async () => {
@@ -728,6 +773,7 @@ describe('TherapistPatientsStore', () => {
       expect(store.patients[0].flagged_at).toBe('2026-01-01T00:00:00Z');
       expect(store.patients[0].flagged_by).toBe('Dr. House');
       expect(store.togglingFlagIds.has('p1')).toBe(false);
+      expect(new TherapistPatientsStore().patients[0].flagged).toBe(true);
     });
 
     it('unflags an already-flagged patient', async () => {

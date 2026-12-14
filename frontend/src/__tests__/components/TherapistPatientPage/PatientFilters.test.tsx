@@ -20,7 +20,12 @@ jest.mock('@/api/client', () => ({
 
 jest.mock('@/stores/authStore', () => ({
   __esModule: true,
-  default: { id: 'therapist-1', userType: 'Therapist', isAuthenticated: true },
+  default: {
+    id: 'therapist-1',
+    userType: 'Therapist',
+    isAuthenticated: true,
+    getStoredUserId: () => 'therapist-1',
+  },
 }));
 
 jest.mock('@/stores/appModeStore', () => ({
