@@ -102,6 +102,10 @@ export class TherapistPatientsStore {
     if (therapistId) patientsCache.set(therapistId, this.patients);
   }
 
+  private clearCache() {
+    patientsCache.remove(authStore.getStoredUserId());
+  }
+
   // -------------------------
   // Actions
   // -------------------------
@@ -449,6 +453,7 @@ export class TherapistPatientsStore {
           this.error = message;
           this.errorDetails = details;
           this.patients = [];
+          this.clearCache();
         });
         return;
       }
@@ -478,6 +483,7 @@ export class TherapistPatientsStore {
         this.error = message;
         this.errorDetails = details;
         this.patients = [];
+        this.clearCache();
       });
     } finally {
       // `finally` runs even on the early returns above, so the newer call keeps ownership.

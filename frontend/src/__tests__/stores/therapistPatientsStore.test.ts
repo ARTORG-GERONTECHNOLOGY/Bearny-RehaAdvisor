@@ -456,6 +456,22 @@ describe('TherapistPatientsStore', () => {
       expect(store.loading).toBe(false);
     });
 
+    it.each([
+      ['a request failure', () => (apiClient.get as jest.Mock).mockRejectedValueOnce({})],
+      [
+        'a success:false envelope',
+        () => (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: { success: false } }),
+      ],
+    ])('drops the cached list after %s', async (_label, failNextFetch) => {
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: [makePatient()] });
+      await store.fetchPatients(t);
+
+      failNextFetch();
+      await store.fetchPatients(t);
+
+      expect(new TherapistPatientsStore().hasLoaded).toBe(false);
+    });
+
     it('stringifies non-string details and falls back to field_errors text', async () => {
       (apiClient.get as jest.Mock).mockRejectedValueOnce({
         response: { data: { error: 'Bad request', details: { code: 42 } } },
