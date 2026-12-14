@@ -1,17 +1,14 @@
 // components/TherapistInterventionPage/ProductPopup.tsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Alert } from '@/components/ui/alert';
 import { useTranslation } from 'react-i18next';
 import Microlink from '@microlink/react';
 import { PlayableMedia } from '@/components/common/PlayableMedia';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 
-import { FaPlus, FaEdit, FaTrash, FaSearch, FaLock } from 'react-icons/fa';
+import { FaLock } from 'react-icons/fa';
 import apiClient from '@/api/client';
-import interventionsConfig from '@/config/interventions.json';
-import authStore from '@/stores/authStore';
 import {
   getTagColor,
   toLangOpts,
@@ -20,15 +17,11 @@ import {
   getPlayableUrl,
   type InterventionMedia,
 } from '@/utils/interventions';
-import ErrorAlert from '@/components/common/ErrorAlert';
-import TemplateAssignModal from '@/components/TherapistInterventionPage/TemplateAssignModal';
 import { RatingSummary } from '@/components/common/InterventionMeta';
 import { translateText } from '@/utils/translate';
 import { isHttpUrl } from '@/utils/urlUtils';
-import { getApiErrorMessage } from '@/utils/apiErrorMessages';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Button } from '@/components/ui/button';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { isRecord, isString, asString, type UnknownRecord } from '@/utils/typeGuards';
 
 const norm = (v: unknown) => asString(v).trim();
@@ -75,9 +68,6 @@ type InterventionLike = UnknownRecord & {
   privatePatientId?: string;
 };
 
-const getId = (x: unknown): string | null =>
-  isRecord(x) && isString(x._id) && x._id.trim() ? x._id.trim() : null;
-
 const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) => {
   const { t, i18n } = useTranslation();
 
@@ -85,15 +75,6 @@ const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) =
   const [translatedTitle, setTranslatedTitle] = useState('');
   const [detectedLang, setDetectedLang] = useState('');
   const [titleLang, setTitleLang] = useState('');
-
-  const [assignOpen, setAssignOpen] = useState(false);
-  const [assignMode, setAssignMode] = useState<'create' | 'modify'>('create');
-  const [selectedDiagnosis, setSelectedDiagnosis] = useState<string>('');
-
-  const [assignedDiagSet, setAssignedDiagSet] = useState<Set<string>>(new Set());
-  const [loadingAssignments, setLoadingAssignments] = useState(false);
-
-  const [error, setError] = useState('');
 
   // language variants inside modal only
   const [langOptions, setLangOptions] = useState<LangOpt[]>([]);
@@ -125,57 +106,22 @@ const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) =
     };
   }, [show]);
 
-  // diagnoses list: kept as you had it (config fallback)
-  const diagnosesFromSpec = useMemo(() => {
-    const tax = isRecord(interventionsConfig) ? (interventionsConfig as UnknownRecord) : {};
-    const itx = isRecord(tax.interventionsTaxonomy)
-      ? (tax.interventionsTaxonomy as UnknownRecord)
-      : {};
-    const arr = itx.primary_diagnoses;
-    return Array.isArray(arr) ? arr.map((x) => norm(x)).filter(Boolean) : [];
-  }, []);
-
-  const allDiagnoses = useMemo(() => {
-    return Array.from(new Set(diagnosesFromSpec.map((d) => norm(d)).filter(Boolean)));
-  }, [diagnosesFromSpec]);
-
-  const [diagSearch, setDiagSearch] = useState('');
-  const filteredDiagnoses = useMemo(() => {
-    const q = diagSearch.trim().toLowerCase();
-    return q ? allDiagnoses.filter((d) => d.toLowerCase().includes(q)) : allDiagnoses;
-  }, [allDiagnoses, diagSearch]);
-
-  const hasUnsavedChanges = useMemo(
-    () => diagSearch.trim().length > 0 || error.trim().length > 0,
-    [diagSearch, error]
-  );
-
-  const confirmClose = useCallback(() => {
-    if (assignOpen) {
-      setAssignOpen(false);
-      return;
-    }
-    if (hasUnsavedChanges) {
-      const ok = window.confirm(t('Close this window?'));
-      if (!ok) return;
-    }
-    setError('');
-    setDiagSearch('');
+  const closePopup = useCallback(() => {
     setLangOptions([]);
     handleClose();
-  }, [assignOpen, handleClose, hasUnsavedChanges, t]);
+  }, [handleClose]);
 
   useEffect(() => {
     if (!show) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        confirmClose();
+        closePopup();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [show, confirmClose]);
+  }, [show, closePopup]);
 
   // preferred app language → pick variant ordering hint (UI only)
   const preferredLang = useMemo(() => {
@@ -335,75 +281,6 @@ const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) =
     };
   }, [effectiveItem, show, langManuallySelected]);
 
-  const refreshAssignments = useCallback(async () => {
-    const interventionId = getId(effectiveItem);
-    if (!show || !interventionId) return;
-
-    try {
-      setLoadingAssignments(true);
-      const qs = new URLSearchParams({ horizon: '365' }).toString();
-      const res = await apiClient.get(`therapists/${authStore.id}/template-plan?${qs}`);
-
-      const data = res.data;
-      const itemsRaw = isRecord(data) && Array.isArray(data.items) ? (data.items as unknown[]) : [];
-
-      const set = new Set<string>();
-      for (const it of itemsRaw) {
-        if (!isRecord(it)) continue;
-        const intervention = it.intervention;
-        const diag = it.diagnosis;
-
-        const itInterventionId =
-          isRecord(intervention) && isString(intervention._id) ? intervention._id : null;
-
-        if (itInterventionId === interventionId && isString(diag) && diag.trim()) {
-          set.add(diag);
-        }
-      }
-
-      setAssignedDiagSet(set);
-    } catch {
-      setAssignedDiagSet(new Set());
-    } finally {
-      setLoadingAssignments(false);
-    }
-  }, [effectiveItem, show]);
-
-  useEffect(() => {
-    void refreshAssignments();
-  }, [refreshAssignments]);
-
-  const openAssign = useCallback(
-    (diag: string) => {
-      setSelectedDiagnosis(diag);
-      setAssignMode(assignedDiagSet.has(diag) ? 'modify' : 'create');
-      setAssignOpen(true);
-    },
-    [assignedDiagSet]
-  );
-
-  const removeFromTemplate = useCallback(
-    async (diag: string) => {
-      const interventionId = getId(effectiveItem);
-      if (!interventionId) return;
-
-      try {
-        await apiClient.post(
-          `therapists/${authStore.id}/interventions/remove-from-patient-types/`,
-          {
-            diagnosis: diag,
-            intervention_id: interventionId,
-            therapist: authStore.id,
-          }
-        );
-        await refreshAssignments();
-      } catch (e: unknown) {
-        setError(getApiErrorMessage(e, t('Failed to delete from template.')));
-      }
-    },
-    [effectiveItem, refreshAssignments, t]
-  );
-
   const effectiveMediaList: InterventionMedia[] = useMemo(() => {
     return effectiveItem ? getAllMedia(effectiveItem) : [];
   }, [effectiveItem]);
@@ -531,13 +408,13 @@ const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) =
 
   return (
     <TooltipProvider>
-      <Dialog open={show} onOpenChange={(open) => !open && confirmClose()}>
+      <Dialog open={show} onOpenChange={(open) => !open && closePopup()}>
         <DialogContent
           className="max-w-3xl"
           onPointerDownOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => {
             e.preventDefault();
-            confirmClose();
+            closePopup();
           }}
         >
           <DialogHeader>
@@ -574,8 +451,6 @@ const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) =
               }
             />
           </DialogHeader>
-
-          {error && <ErrorAlert message={error} onClose={() => setError('')} />}
 
           <div>
             {/* Language buttons INSIDE modal */}
@@ -724,147 +599,9 @@ const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) =
                 </div>
               )}
             </div>
-
-            {!effectiveIsPrivate ? (
-              <>
-                <div className="mb-2 flex items-center justify-between">
-                  <h5 className="text-base font-semibold mb-0">
-                    {t('Add/modify in template by diagnosis')}
-                  </h5>
-                  <small className="text-sm text-muted-foreground">
-                    {loadingAssignments ? t('Loading assignments…') : null}
-                  </small>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-                  <div>
-                    <InputGroup>
-                      <InputGroupInput
-                        placeholder={t('Search diagnoses')}
-                        value={diagSearch}
-                        onChange={(e) => setDiagSearch(e.target.value)}
-                      />
-                      <InputGroupAddon align="inline-start">
-                        <FaSearch />
-                      </InputGroupAddon>
-                    </InputGroup>
-                  </div>
-                </div>
-
-                <div className="diag-scroll" role="region" aria-label={t('Diagnoses')}>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {filteredDiagnoses.map((d) => {
-                      const isAssigned = assignedDiagSet.has(d);
-                      return (
-                        <div key={d}>
-                          <div className="flex items-center justify-between border rounded px-2 py-2">
-                            <div className="me-2">
-                              <div className="font-semibold">
-                                {t(d)}{' '}
-                                {isAssigned && (
-                                  <Badge variant="dashboard-success" className="ms-1">
-                                    {t('Assigned')}
-                                  </Badge>
-                                )}
-                              </div>
-                            </div>
-                            <div>
-                              <ButtonGroup>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      size="dashboard"
-                                      variant="secondary"
-                                      onClick={() => openAssign(d)}
-                                      className="px-3"
-                                    >
-                                      {isAssigned ? <FaEdit /> : <FaPlus className="text-ok" />}
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    {isAssigned ? t('Modify from day…') : t('Add (Day S → N)')}
-                                  </TooltipContent>
-                                </Tooltip>
-
-                                {isAssigned && (
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        size="dashboard"
-                                        variant="secondary"
-                                        onClick={() => void removeFromTemplate(d)}
-                                        className="px-3"
-                                      >
-                                        <FaTrash className="text-nok" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>{t('Delete from template')}</TooltipContent>
-                                  </Tooltip>
-                                )}
-                              </ButtonGroup>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {filteredDiagnoses.length === 0 && (
-                      <div className="md:col-span-2">
-                        <div className="text-muted-foreground">
-                          {t('No diagnoses match your search.')}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-3">
-                  <small className="text-sm text-muted-foreground">
-                    {t(
-                      'This assigns a relative schedule (Day S → N) to the diagnosis template. Actual calendar dates are chosen when applying the template to a patient.'
-                    )}
-                  </small>
-                </div>
-              </>
-            ) : (
-              <div className="mt-2">
-                <Alert className="mb-0">
-                  {t(
-                    'This is a private intervention. Template assignment by diagnosis is disabled.'
-                  )}
-                </Alert>
-              </div>
-            )}
           </div>
         </DialogContent>
       </Dialog>
-
-      {assignOpen && !effectiveIsPrivate && (
-        <TemplateAssignModal
-          show
-          onHide={() => setAssignOpen(false)}
-          interventionId={getId(effectiveItem)}
-          interventionTitle={translatedTitle || effectiveItem?.title}
-          diagnoses={allDiagnoses}
-          defaultDiagnosis={selectedDiagnosis}
-          mode={assignMode}
-          onSuccess={refreshAssignments}
-        />
-      )}
-
-      <style>{`
-        .diag-scroll {
-          max-height: 360px;
-          overflow-y: auto;
-          border: 1px solid #e9ecef;
-          border-radius: 8px;
-          padding: 8px;
-          background: #fff;
-        }
-        @media (min-height: 900px) {
-          .diag-scroll { max-height: 480px; }
-        }
-      `}</style>
     </TooltipProvider>
   );
 };

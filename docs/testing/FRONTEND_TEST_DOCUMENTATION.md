@@ -226,11 +226,15 @@ Component tests verify that React components render correctly and respond to use
     - Validation per patient type
 
 - **[ProductPopup.test.tsx](../../../frontend/src/__tests__/components/TherapistIntervention/ProductPopup.test.tsx)**
-  - Purpose: Test product selection popup
+  - Purpose: Test the intervention detail popup in the therapist library
   - Tested Features:
-    - Product search functionality
-    - Product selection and addition
-    - Product removal from selection
+    - Rating summary
+    - Language variant switching, including stale responses
+    - Translation and its fallback
+    - Media rendering per media type
+    - Private intervention badges
+    - No template assignment (that lives in the Templates tab)
+    - Closing on Escape
 
 #### Therapist Patient Components (3 tests)
 
