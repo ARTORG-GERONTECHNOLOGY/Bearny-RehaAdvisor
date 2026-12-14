@@ -47,6 +47,7 @@ from core.permissions import (
     is_self_or_admin,
     is_therapist_or_admin,
 )
+from core.views.intervention_import import VALID_LANGS
 from utils.config import config
 from utils.interventions import (
     _MEDIA_TYPES,
@@ -443,7 +444,7 @@ def add_new_intervention(request):
         content_type = normalize_content_type(request.POST.get("contentType") or "")
         duration = request.POST.get("duration")
 
-        language = (request.POST.get("language") or "en").strip().lower()
+        language = (request.POST.get("language") or "").strip().lower()
 
         external_id = (request.POST.get("external_id") or "").strip() or None
         if external_id:
@@ -575,6 +576,13 @@ def add_new_intervention(request):
         dur_int = _parse_int(duration, 0) or 0
         if dur_int <= 0:
             field_errors.setdefault("duration", []).append("Duration must be greater than 0.")
+
+        if not language:
+            field_errors.setdefault("language", []).append("Language is required.")
+        elif language not in VALID_LANGS:
+            field_errors.setdefault("language", []).append(
+                f"Invalid language. Use one of: {', '.join(sorted(VALID_LANGS))}."
+            )
 
         if not content_type:
             field_errors.setdefault("contentType", []).append("Content type is required.")

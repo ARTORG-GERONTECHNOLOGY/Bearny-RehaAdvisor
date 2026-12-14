@@ -157,6 +157,9 @@ const selectViaCombobox = async (
 const selectContentType = (user: ReturnType<typeof userEvent.setup>, value: string) =>
   selectViaCombobox(user, 'Content type', value);
 
+const selectLanguage = (user: ReturnType<typeof userEvent.setup>, label = 'EN — English') =>
+  selectViaCombobox(user, 'Language', label);
+
 /**
  * The per-media-row "Kind" and "Media type" selects have no associated
  * <label htmlFor>, so they can't be targeted by accessible name. Instead,
@@ -220,10 +223,27 @@ describe('AddRecomendationPopUp', () => {
       expect(screen.getByRole('option', { name: 'NL — Nederlands' })).toBeInTheDocument();
     });
 
-    it('defaults to English', () => {
+    it('starts with no language selected', () => {
       renderPopup();
       const trigger = screen.getByRole('combobox', { name: 'Language' });
-      expect(trigger).toHaveTextContent('EN — English');
+      expect(trigger).toHaveTextContent('Select');
+      expect(trigger).not.toHaveTextContent('EN — English');
+    });
+
+    it('requires a language before submitting', async () => {
+      const user = userEvent.setup();
+      renderPopup();
+      fireEvent.change(document.getElementById('title')!, { target: { value: 'Atemübungen' } });
+      fireEvent.change(document.getElementById('description')!, { target: { value: 'Atmung' } });
+      fireEvent.change(document.getElementById('duration')!, { target: { value: '10' } });
+      await selectContentType(user, 'video');
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /submit/i }));
+      });
+
+      expect(await screen.findByText('Language is required')).toBeInTheDocument();
+      expect(mockApiClient.post).not.toHaveBeenCalled();
     });
   });
 
@@ -336,6 +356,7 @@ describe('AddRecomendationPopUp', () => {
       });
 
       await selectContentType(user, contentTypeValue);
+      await selectLanguage(user);
 
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: /submit/i }));
@@ -741,6 +762,7 @@ describe('AddRecomendationPopUp', () => {
       });
       fireEvent.change(document.getElementById('duration')!, { target: { value: '15' } });
       await selectContentType(user, 'video');
+      await selectLanguage(user);
     };
 
     it('submits a well-formed FormData payload and shows the success alert', async () => {
@@ -842,6 +864,7 @@ describe('AddRecomendationPopUp', () => {
       fireEvent.change(document.getElementById('description')!, { target: { value: 'Y' } });
       fireEvent.change(document.getElementById('duration')!, { target: { value: '10' } });
       await selectContentType(user, 'video');
+      await selectLanguage(user);
     };
 
     it('maps field_errors onto the form and shows a details toggle', async () => {
@@ -968,6 +991,7 @@ describe('AddRecomendationPopUp', () => {
       fireEvent.change(document.getElementById('description')!, { target: { value: 'Y' } });
       fireEvent.change(document.getElementById('duration')!, { target: { value: '10' } });
       await selectContentType(user, 'video');
+      await selectLanguage(user);
 
       fireEvent.click(screen.getByRole('button', { name: /submit/i }));
 
