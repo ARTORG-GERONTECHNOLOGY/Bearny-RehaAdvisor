@@ -37,7 +37,7 @@ const FlagActions: React.FC<Props> = observer(({ patient, store }) => {
     : String(t('View comments'));
 
   return (
-    <div className="flex items-center justify-center gap-1">
+    <div className="flex items-center gap-1">
       <Tooltip>
         <TooltipTrigger asChild>
           <button
@@ -71,7 +71,9 @@ const FlagActions: React.FC<Props> = observer(({ patient, store }) => {
             className="relative flex items-center gap-1 p-1 rounded hover:bg-back text-muted-foreground"
           >
             <MessageSquare className="h-4 w-4" />
-            {commentCount > 0 && <span className="text-xs">({commentCount})</span>}
+            <span className="min-w-6 text-left text-xs">
+              {commentCount > 0 ? `(${commentCount})` : ''}
+            </span>
             {hasNewComments && (
               <span
                 data-testid="new-comments-dot"
