@@ -7,25 +7,28 @@ import type { TherapistPatientsStore } from '@/stores/therapistPatientsStore';
 
 jest.mock('react-i18next', () => jest.requireActual('@/__mocks__/react-i18next'));
 
-const comment = (overrides: Partial<PatientComment> = {}): PatientComment => ({
-  text: 'Called patient, left voicemail.',
-  created_at: '2026-01-01T10:00:00Z',
-  commented_by: 'Dr. House',
-  ...overrides,
-});
+let capturedOnChange: ((comments: PatientComment[]) => void) | undefined;
+jest.mock('@/components/TherapistPatientPage/PatientCommentsContent', () => ({
+  __esModule: true,
+  default: ({
+    patientId,
+    onChange,
+  }: {
+    patientId: string;
+    onChange?: (comments: PatientComment[]) => void;
+  }) => {
+    capturedOnChange = onChange;
+    return <div>Comments for {patientId}</div>;
+  },
+}));
 
 const makeStore = (overrides: Record<string, unknown> = {}) =>
   ({
     showFlagCommentsModal: true,
-    closeFlagComments: jest.fn(),
+    flagCommentsPatientId: 'p1',
     flagCommentsPatientName: 'Jane Doe',
-    newCommentText: '',
-    setNewCommentText: jest.fn(),
-    commentSubmitting: false,
-    addComment: jest.fn(),
-    commentsError: '',
-    commentsLoading: false,
-    comments: [] as PatientComment[],
+    closeFlagComments: jest.fn(),
+    updateCommentSummary: jest.fn(),
     ...overrides,
   }) as unknown as TherapistPatientsStore;
 
@@ -35,103 +38,21 @@ describe('FlagCommentsModal', () => {
     expect(screen.queryByText('Comments')).not.toBeInTheDocument();
   });
 
-  it('renders the title and the patient name as the description', () => {
+  it('renders the title, the patient name and that patient’s comments', () => {
     render(<FlagCommentsModal store={makeStore()} />);
     expect(screen.getByText('Comments')).toBeInTheDocument();
     expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+    expect(screen.getByText('Comments for p1')).toBeInTheDocument();
   });
 
-  it('reflects the draft comment text from the store', () => {
-    render(<FlagCommentsModal store={makeStore({ newCommentText: 'draft text' })} />);
-    expect(screen.getByPlaceholderText('e.g. Called patient, left voicemail.')).toHaveValue(
-      'draft text'
-    );
-  });
-
-  it('calls setNewCommentText as the therapist types', () => {
+  it('updates the row summary for the modal patient when the comments change', () => {
     const store = makeStore();
     render(<FlagCommentsModal store={store} />);
-    fireEvent.change(screen.getByPlaceholderText('e.g. Called patient, left voicemail.'), {
-      target: { value: 'Called again.' },
-    });
-    expect(store.setNewCommentText).toHaveBeenCalledWith('Called again.');
-  });
+    const list = [{ text: 'x', created_at: null, commented_by: 'A' }];
 
-  it('disables the Add comment button when the draft is empty', () => {
-    render(<FlagCommentsModal store={makeStore({ newCommentText: '' })} />);
-    expect(screen.getByRole('button', { name: 'Add comment' })).toBeDisabled();
-  });
+    capturedOnChange?.(list);
 
-  it('disables the Add comment button when the draft is whitespace-only', () => {
-    render(<FlagCommentsModal store={makeStore({ newCommentText: '   ' })} />);
-    expect(screen.getByRole('button', { name: 'Add comment' })).toBeDisabled();
-  });
-
-  it('enables the Add comment button once there is real draft text', () => {
-    render(<FlagCommentsModal store={makeStore({ newCommentText: 'hello' })} />);
-    expect(screen.getByRole('button', { name: 'Add comment' })).not.toBeDisabled();
-  });
-
-  it('shows "Adding..." and disables the textarea while submitting', () => {
-    render(
-      <FlagCommentsModal store={makeStore({ newCommentText: 'hello', commentSubmitting: true })} />
-    );
-    expect(screen.getByRole('button', { name: 'Adding...' })).toBeDisabled();
-    expect(screen.getByPlaceholderText('e.g. Called patient, left voicemail.')).toBeDisabled();
-  });
-
-  it('calls addComment when the form is submitted', () => {
-    const store = makeStore({ newCommentText: 'Called patient.' });
-    render(<FlagCommentsModal store={store} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add comment' }));
-    expect(store.addComment).toHaveBeenCalledWith(expect.any(Function));
-  });
-
-  it('shows an error alert when commentsError is set', () => {
-    render(<FlagCommentsModal store={makeStore({ commentsError: 'Failed to add comment.' })} />);
-    expect(screen.getByText('Failed to add comment.')).toBeInTheDocument();
-  });
-
-  it('does not show an error alert when there is no error', () => {
-    render(<FlagCommentsModal store={makeStore({ commentsError: '' })} />);
-    expect(screen.queryByText('Failed to add comment.')).not.toBeInTheDocument();
-  });
-
-  it('shows a loading state instead of the history while comments are loading', () => {
-    render(<FlagCommentsModal store={makeStore({ commentsLoading: true })} />);
-    expect(screen.queryByText('No comments yet.')).not.toBeInTheDocument();
-  });
-
-  it('shows "No comments yet." when there is no history', () => {
-    render(<FlagCommentsModal store={makeStore({ comments: [] })} />);
-    expect(screen.getByText('No comments yet.')).toBeInTheDocument();
-  });
-
-  it('renders each comment with its author, time, and text', () => {
-    render(<FlagCommentsModal store={makeStore({ comments: [comment()] })} />);
-    expect(screen.getByText('Dr. House')).toBeInTheDocument();
-    expect(screen.getByText('Called patient, left voicemail.')).toBeInTheDocument();
-  });
-
-  it('falls back to "Unknown" when a comment has no author', () => {
-    render(<FlagCommentsModal store={makeStore({ comments: [comment({ commented_by: '' })] })} />);
-    expect(screen.getByText('Unknown')).toBeInTheDocument();
-  });
-
-  it('renders multiple history entries', () => {
-    render(
-      <FlagCommentsModal
-        store={makeStore({
-          comments: [
-            comment({ text: 'First call' }),
-            comment({ text: 'Second call', commented_by: 'Nurse Ratched' }),
-          ],
-        })}
-      />
-    );
-    expect(screen.getByText('First call')).toBeInTheDocument();
-    expect(screen.getByText('Second call')).toBeInTheDocument();
-    expect(screen.getByText('Nurse Ratched')).toBeInTheDocument();
+    expect(store.updateCommentSummary).toHaveBeenCalledWith('p1', list);
   });
 
   it('calls closeFlagComments when the dialog is dismissed', () => {
