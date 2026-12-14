@@ -301,7 +301,7 @@ const Therapist: React.FC = observer(() => {
                   </TableHead>
                   <TableHead
                     onClick={() => handleColSort('flag')}
-                    className="cursor-pointer transition-colors hover:bg-muted/50"
+                    className="cursor-pointer transition-colors hover:bg-muted/50 w-px whitespace-nowrap"
                   >
                     <div className="flex gap-1 items-center">
                       {t('Flag')}
