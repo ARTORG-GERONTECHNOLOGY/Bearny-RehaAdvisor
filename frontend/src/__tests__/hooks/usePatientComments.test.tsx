@@ -31,6 +31,23 @@ describe('usePatientComments', () => {
     expect(onChange).toHaveBeenCalledWith([newest, older]);
   });
 
+  it('marks nothing seen when closed before the comments arrive', async () => {
+    let resolveGet!: (value: unknown) => void;
+    (apiClient.get as jest.Mock).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveGet = resolve;
+      })
+    );
+    const onChange = jest.fn();
+    const { unmount } = renderHook(() => usePatientComments('p1', onChange));
+
+    unmount();
+    await act(async () => resolveGet({ data: { comments: [newest] } }));
+
+    expect(commentsSeenStore.markSeen).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('treats an unexpected response shape as no comments', async () => {
     (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: {} });
 

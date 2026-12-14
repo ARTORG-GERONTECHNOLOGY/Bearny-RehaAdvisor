@@ -39,15 +39,25 @@ export const usePatientComments = (
   );
 
   useEffect(() => {
+    // Closing the modal before the response arrives must not mark the comments seen.
+    let cancelled = false;
     setLoading(true);
     setError('');
     apiClient
       .get(`/patients/${patientId}/comments/`)
-      .then((res) => apply(asComments(res.data) ?? []))
-      .catch((err: unknown) =>
-        setError(extractApiErrorWithDetails(err, t('Failed to load comments.')).message)
-      )
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (!cancelled) apply(asComments(res.data) ?? []);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled)
+          setError(extractApiErrorWithDetails(err, t('Failed to load comments.')).message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [patientId, apply, t]);
 
   const addComment = async () => {
