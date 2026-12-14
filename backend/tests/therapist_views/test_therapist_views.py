@@ -51,6 +51,7 @@ from core.models import (
     InterventionAssignment,
     Logs,
     Patient,
+    PatientComment,
     PatientICFRating,
     PatientInterventionLogs,
     PatientThresholds,
@@ -878,6 +879,32 @@ def test_list_therapist_patients_includes_clinic_field(mongo_mock):
     by_id = {row["_id"]: row for row in resp.json()}
     assert by_id[str(p_insel.id)]["clinic"] == "Inselspital"
     assert by_id[str(p_bern.id)]["clinic"] == "Berner Reha Centrum"
+
+
+def test_list_therapist_patients_includes_comment_summary(mongo_mock):
+    """Rows carry the comment count and newest comment time for the overview's comments badge."""
+    therapist = _make_therapist("th_comment_summary", ["Inselspital"])
+    p_with = _make_patient("pat_comment_with", therapist, "Inselspital")
+    p_without = _make_patient("pat_comment_without", therapist, "Inselspital")
+    older = datetime(2026, 1, 1, 9, 0, tzinfo=dt_timezone.utc)
+    newer = datetime(2026, 1, 2, 9, 0, tzinfo=dt_timezone.utc)
+    p_with.comments = [
+        PatientComment(text="newer", created_at=newer, commented_by="A"),
+        PatientComment(text="older", created_at=older, commented_by="B"),
+    ]
+    p_with.save()
+
+    resp = client.get(
+        f"/api/therapists/{therapist.userId.id}/patients/",
+        HTTP_AUTHORIZATION="Bearer test",
+    )
+
+    assert resp.status_code == 200
+    by_id = {row["_id"]: row for row in resp.json()}
+    assert by_id[str(p_with.id)]["comment_count"] == 2
+    assert datetime.fromisoformat(by_id[str(p_with.id)]["last_comment_at"]) == newer
+    assert by_id[str(p_without.id)]["comment_count"] == 0
+    assert by_id[str(p_without.id)]["last_comment_at"] is None
 
 
 def test_patients_from_same_clinic_visible_across_therapists(mongo_mock):

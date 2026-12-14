@@ -17,6 +17,7 @@
 
 import json
 import logging
+from datetime import timezone as dt_timezone
 from typing import Any, Dict
 
 from bson import ObjectId
@@ -94,11 +95,11 @@ def _display_name(request) -> str:
 
 
 def _coerce_aware(dt):
-    """Return dt as a timezone-aware datetime; naive values are treated as local time."""
+    """Return dt as a timezone-aware datetime; naive values are UTC, as Mongo returns them."""
     if dt is None:
         return timezone.now()
     if timezone.is_naive(dt):
-        return timezone.make_aware(dt, timezone.get_current_timezone())
+        return timezone.make_aware(dt, dt_timezone.utc)
     return dt
 
 
@@ -112,6 +113,15 @@ def _comment_to_dict(c: PatientComment) -> Dict[str, Any]:
         "text": getattr(c, "text", "") or "",
         "created_at": (_coerce_aware(created_at).isoformat() if created_at else None),
         "commented_by": getattr(c, "commented_by", "") or "",
+    }
+
+
+def comment_summary(patient: Patient) -> Dict[str, Any]:
+    comments = getattr(patient, "comments", None) or []
+    latest = max(comments, key=_comment_sort_key, default=None)
+    return {
+        "comment_count": len(comments),
+        "last_comment_at": _comment_to_dict(latest)["created_at"] if latest else None,
     }
 
 

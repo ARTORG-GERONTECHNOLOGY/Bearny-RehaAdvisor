@@ -219,16 +219,9 @@ const mockStore = {
   showFlagCommentsModal: false,
   flagCommentsPatientId: null as string | null,
   flagCommentsPatientName: '',
-  comments: [] as { text: string; created_at: string | null; commented_by: string }[],
-  commentsLoading: false,
-  commentsError: '',
-  commentSubmitting: false,
-  newCommentText: '',
   openFlagComments: jest.fn(),
   closeFlagComments: jest.fn(),
-  setNewCommentText: jest.fn(),
-  fetchComments: jest.fn().mockResolvedValue(undefined),
-  addComment: jest.fn().mockResolvedValue(undefined),
+  updateCommentSummary: jest.fn(),
 };
 
 jest.mock('@/stores/therapistPatientsStore', () => ({
@@ -267,11 +260,6 @@ beforeEach(() => {
   mockStore.showFlagCommentsModal = false;
   mockStore.flagCommentsPatientId = null;
   mockStore.flagCommentsPatientName = '';
-  mockStore.comments = [];
-  mockStore.commentsLoading = false;
-  mockStore.commentsError = '';
-  mockStore.commentSubmitting = false;
-  mockStore.newCommentText = '';
   appModeStore.loaded = true;
   appModeStore.showManualCreate = true;
   appModeStore.showRedcapImport = false;
@@ -960,7 +948,7 @@ describe('Flag column', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'View comments' }));
 
-    expect(mockStore.openFlagComments).toHaveBeenCalledWith(flagPatient, expect.any(Function));
+    expect(mockStore.openFlagComments).toHaveBeenCalledWith(flagPatient);
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 

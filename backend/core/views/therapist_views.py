@@ -25,6 +25,7 @@ from core.models import (
 )
 from core.permissions import can_access_patient, is_self_or_admin
 from core.views.google_health_sync import SYNC_ERROR_NOT_LINKED
+from core.views.patient_flag_views import comment_summary
 from core.views.wearable_utils import fetch_merged_wearable_records
 from utils.interventions import _get_star_q_ids, _star_rating_value
 from utils.utils import _adherence, resolve_patient
@@ -494,6 +495,7 @@ def list_therapist_patients(request, therapist_id):
                 "flagged",
                 "flagged_at",
                 "flagged_by",
+                "comments",
                 "clinic",
             )
             .no_dereference()
@@ -626,6 +628,7 @@ def list_therapist_patients(request, therapist_id):
                     "flagged": bool(getattr(patient, "flagged", False)),
                     "flagged_at": (patient.flagged_at.isoformat() if getattr(patient, "flagged_at", None) else None),
                     "flagged_by": getattr(patient, "flagged_by", "") or "",
+                    **comment_summary(patient),
                 }
             )
 

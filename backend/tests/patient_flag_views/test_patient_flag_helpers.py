@@ -1,5 +1,6 @@
 import json
 from datetime import datetime
+from datetime import timezone as dt_timezone
 from types import SimpleNamespace
 
 import mongomock
@@ -97,9 +98,8 @@ def test_coerce_aware_none_naive_and_aware():
 
     naive = datetime(2025, 6, 1, 12, 0, 0)
     assert timezone.is_naive(naive)
-    made_aware = _coerce_aware(naive)
-    assert timezone.is_aware(made_aware)
-    assert made_aware.year == 2025 and made_aware.month == 6
+    # Mongo hands back naive UTC; labelling it local time shifted displayed comment times.
+    assert _coerce_aware(naive) == datetime(2025, 6, 1, 12, 0, 0, tzinfo=dt_timezone.utc)
 
     aware = timezone.now()
     assert _coerce_aware(aware) == aware
