@@ -199,7 +199,6 @@ describe('ProductPopup language toggle', () => {
 describe('ProductPopup template assignment', () => {
   it('leaves template assignment to the Templates tab', async () => {
     const apiClient = jest.requireMock('@/api/client').default;
-    apiClient.get.mockResolvedValue({ data: [] });
 
     render(
       <ProductPopup show={true} item={mockItem} handleClose={() => {}} tagColors={tagColors} />
@@ -209,15 +208,12 @@ describe('ProductPopup template assignment', () => {
     );
 
     expect(screen.queryByText('Add/modify in template by diagnosis')).not.toBeInTheDocument();
-    expect(apiClient.get).not.toHaveBeenCalledWith(expect.stringContaining('template-plan'));
+    expect(apiClient.get).not.toHaveBeenCalled();
   });
 });
 
 describe('ProductPopup private intervention', () => {
   it('shows the private-intervention lock icon and patient id badge', async () => {
-    const apiClient = jest.requireMock('@/api/client').default;
-    apiClient.get.mockResolvedValue({ data: { items: [] } });
-
     render(
       <ProductPopup
         show={true}
@@ -234,8 +230,6 @@ describe('ProductPopup private intervention', () => {
 
 describe('ProductPopup Modal escape handling', () => {
   it('closes via the Modal onEscapeKeyDown handler when Escape is dispatched on document', async () => {
-    const apiClient = jest.requireMock('@/api/client').default;
-    apiClient.get.mockResolvedValue({ data: { items: [] } });
     const handleClose = jest.fn();
 
     render(
@@ -254,8 +248,6 @@ describe('ProductPopup translation failure', () => {
   it('falls back to the untranslated description/title when translateText rejects', async () => {
     const { translateText } = jest.requireMock('@/utils/translate');
     (translateText as jest.Mock).mockRejectedValueOnce(new Error('down'));
-    const apiClient = jest.requireMock('@/api/client').default;
-    apiClient.get.mockResolvedValue({ data: { items: [] } });
 
     render(
       <ProductPopup show={true} item={mockItem} handleClose={() => {}} tagColors={tagColors} />
@@ -291,13 +283,7 @@ describe('ProductPopup translation failure', () => {
 });
 
 describe('ProductPopup media rendering', () => {
-  const apiOk = () => {
-    const apiClient = jest.requireMock('@/api/client').default;
-    apiClient.get.mockResolvedValue({ data: { items: [] } });
-  };
-
   it('shows "No media available" when there is no media', async () => {
-    apiOk();
     render(
       <ProductPopup
         show={true}
@@ -310,7 +296,6 @@ describe('ProductPopup media rendering', () => {
   });
 
   it('renders a PlayableMedia player for video/audio/streaming media', async () => {
-    apiOk();
     render(
       <ProductPopup
         show={true}
@@ -326,7 +311,6 @@ describe('ProductPopup media rendering', () => {
   });
 
   it('renders an iframe and "Open PDF" link for pdf media with an http URL', async () => {
-    apiOk();
     render(
       <ProductPopup
         show={true}
@@ -343,7 +327,6 @@ describe('ProductPopup media rendering', () => {
   });
 
   it('renders an image for image media', async () => {
-    apiOk();
     render(
       <ProductPopup
         show={true}
@@ -359,7 +342,6 @@ describe('ProductPopup media rendering', () => {
   });
 
   it('renders a Microlink preview for website/app media with an http URL', async () => {
-    apiOk();
     render(
       <ProductPopup
         show={true}
@@ -375,7 +357,6 @@ describe('ProductPopup media rendering', () => {
   });
 
   it('renders an "Open Resource" link for non-http website/app media', async () => {
-    apiOk();
     render(
       <ProductPopup
         show={true}
@@ -391,7 +372,6 @@ describe('ProductPopup media rendering', () => {
   });
 
   it('shows a "no playable URL" message for media without a resolvable URL', async () => {
-    apiOk();
     render(
       <ProductPopup
         show={true}
