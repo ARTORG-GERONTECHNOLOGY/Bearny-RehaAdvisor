@@ -196,24 +196,6 @@ describe('ProductPopup language toggle', () => {
   });
 });
 
-describe('ProductPopup close behavior', () => {
-  it('closes on Escape', async () => {
-    const apiClient = jest.requireMock('@/api/client').default;
-    apiClient.get.mockResolvedValue({ data: { items: [] } });
-    const handleClose = jest.fn();
-
-    render(
-      <ProductPopup show={true} item={mockItem} handleClose={handleClose} tagColors={tagColors} />
-    );
-    await waitFor(() =>
-      expect(screen.getByText('[translated] Test Intervention')).toBeInTheDocument()
-    );
-
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(handleClose).toHaveBeenCalled();
-  });
-});
-
 describe('ProductPopup template assignment', () => {
   it('leaves template assignment to the Templates tab', async () => {
     const apiClient = jest.requireMock('@/api/client').default;
@@ -264,7 +246,7 @@ describe('ProductPopup Modal escape handling', () => {
     );
 
     fireEvent.keyDown(document, { key: 'Escape', code: 'Escape', keyCode: 27, which: 27 });
-    expect(handleClose).toHaveBeenCalled();
+    expect(handleClose).toHaveBeenCalledTimes(1);
   });
 });
 

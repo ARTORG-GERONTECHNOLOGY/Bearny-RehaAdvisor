@@ -111,18 +111,6 @@ const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) =
     handleClose();
   }, [handleClose]);
 
-  useEffect(() => {
-    if (!show) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closePopup();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [show, closePopup]);
-
   // preferred app language → pick variant ordering hint (UI only)
   const preferredLang = useMemo(() => {
     const l = (i18n?.language || '').slice(0, 2).toLowerCase();

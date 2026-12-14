@@ -233,7 +233,7 @@ Component tests verify that React components render correctly and respond to use
     - Translation and its fallback
     - Media rendering per media type
     - Private intervention badges
-    - No template assignment (that lives in the Templates tab)
+    - Template assignment is left to the Templates tab
     - Closing on Escape
 
 #### Therapist Patient Components (3 tests)
