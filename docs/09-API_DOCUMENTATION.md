@@ -1120,7 +1120,7 @@ JWT required. **`multipart/form-data`** (not JSON) — required when uploading f
 | `description`  | string        | yes      | |
 | `contentType`  | string        | yes      | `"Video"`, `"Audio"`, `"Text"`, `"Image"`, `"PDF"`, `"Website"`, `"App"`, `"Streaming"` |
 | `duration`     | integer       | yes      | Minutes; must be > 0 |
-| `language`     | string        | no       | ISO code, default `"en"` |
+| `language`     | string        | yes      | One of `"de"`, `"en"`, `"fr"`, `"it"`, `"nl"`, `"pt"`; anything else returns 400 |
 | `media`        | JSON string   | no       | Array of `{ contentType, language, url, text }` — preferred over `media_file` |
 | `img_file`     | file          | no       | Preview image (max 1 GB) |
 | `media_file`   | file          | no       | Legacy single-file upload (max 1 GB) |

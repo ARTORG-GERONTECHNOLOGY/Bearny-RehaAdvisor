@@ -130,6 +130,8 @@ test.describe('Recommendation content type — submit mapping', () => {
       await modal.locator('#duration').fill('10');
       await modal.locator('#contentType').click();
       await page.getByRole('option', { name: optionText, exact: true }).click();
+      await modal.locator('#language').click();
+      await page.getByRole('option', { name: 'EN — English' }).click();
 
       // Intercept the multipart POST before submitting
       const postRequest = page.waitForRequest(
