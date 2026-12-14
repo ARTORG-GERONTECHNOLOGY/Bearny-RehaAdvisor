@@ -204,10 +204,12 @@ jest.mock(
       );
     }
 );
+let mockTemplatesLayoutProps: any;
 jest.mock(
   '@/components/TherapistInterventionPage/TemplatesLayout',
   () =>
     function TemplatesLayout(props: any) {
+      mockTemplatesLayoutProps = props;
       const item = props.templateItems?.[0];
       const browseItem = props.browseAllItems?.[0];
       return (
@@ -897,6 +899,38 @@ describe('TherapistInterventions — Templates tab', () => {
 
     await waitFor(() => expect(translateText).toHaveBeenCalledWith('Was ist COPD?', 'de'));
     expect(translateText).toHaveBeenCalledWith('Stretching for 30 minutes', 'en');
+  });
+
+  it('marks only titles that actually changed as translated', async () => {
+    const { translateText } = jest.requireMock('@/utils/translate');
+    const defaultImpl = (translateText as jest.Mock).getMockImplementation();
+    (translateText as jest.Mock).mockImplementation(async (text: string, source?: string) => ({
+      translatedText: text === 'Was ist COPD?' ? 'What is COPD?' : text,
+      detectedSourceLanguage: source || 'en',
+    }));
+    const planItem = {
+      intervention: { _id: 'de-only-id', title: 'Was ist COPD?', language: 'de' },
+      diagnosis: 'heart failure',
+      schedule: { start_day: 1, end_day: 10, interval: 2, unit: 'day', selectedDays: [] },
+      occurrences: [{ day: 1 }],
+    };
+    mockApiGet([makeDoc({ id: 'tpl-4', name: 'Badge Plan' })], [planItem]);
+    await goToTemplatesTab();
+    await selectNamedTemplate('Badge Plan');
+
+    try {
+      await waitFor(() => {
+        const titles = mockTemplatesLayoutProps.translatedTitles;
+        expect(titles['de-only-id']).toEqual({ title: 'What is COPD?', lang: 'de' });
+        // Same language as the UI: shown unchanged, so no "Translated from" badge.
+        expect(titles['675a88cc8ea37a32e90afe68']).toEqual({
+          title: 'Stretching for 30 minutes',
+          lang: null,
+        });
+      });
+    } finally {
+      (translateText as jest.Mock).mockImplementation(defaultImpl);
+    }
   });
 
   it('sets templateItems to an empty array when fetching the template plan fails', async () => {

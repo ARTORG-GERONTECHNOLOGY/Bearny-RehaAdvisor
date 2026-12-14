@@ -1415,6 +1415,27 @@ def test_calendar_with_intervention(mongo_mock):
     assert items[0]["intervention"]["language"] == stored.language
 
 
+def test_calendar_legacy_per_language_title_matches_reported_language(mongo_mock):
+    """
+    A legacy record storing ``title`` per language returns the title in the
+    intervention's own ``language``, so the reported language is correct.
+    """
+    _, therapist = _make_therapist()
+    tmpl = _make_template(therapist, with_intervention=True)
+    inter = tmpl.recommendations[0].recommendation
+    Intervention._get_collection().update_one(
+        {"_id": inter.id},
+        {"$set": {"language": "de", "title": {"en": "Breathing", "de": "Atmung"}}},
+    )
+
+    resp = _get(CALENDAR_URL.format(id=tmpl.id), therapist)
+
+    assert resp.status_code == 200
+    item = resp.json()["items"][0]["intervention"]
+    assert item["language"] == "de"
+    assert item["title"] == "Atmung"
+
+
 def test_calendar_occurrences_within_horizon(mongo_mock):
     """
     Every occurrence returned has a ``day`` value between 1 and

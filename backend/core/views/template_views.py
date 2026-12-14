@@ -1063,7 +1063,10 @@ def template_calendar(request, template_id):
 
                 titles = getattr(inter, "title", {}) or {}
                 title_str = (
-                    titles.get("en") or titles.get("de") or next(iter(titles.values()), "")
+                    titles.get(getattr(inter, "language", None))
+                    or titles.get("en")
+                    or titles.get("de")
+                    or next(iter(titles.values()), "")
                     if isinstance(titles, dict)
                     else str(titles)
                 )

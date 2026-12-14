@@ -332,7 +332,14 @@ const TherapistRecomendations: React.FC = observer(() => {
             );
             return [
               rec._id,
-              { title: translatedText || rec.title, lang: detectedSourceLanguage || null },
+              {
+                title: translatedText || rec.title,
+                // Only a changed title gets the "Translated from" badge.
+                lang:
+                  translatedText && translatedText !== rec.title
+                    ? detectedSourceLanguage || null
+                    : null,
+              },
             ] as const;
           } catch {
             return [rec._id, { title: rec.title, lang: null }] as const;
@@ -371,7 +378,10 @@ const TherapistRecomendations: React.FC = observer(() => {
               id,
               {
                 title: translatedText || it.intervention.title,
-                lang: detectedSourceLanguage || null,
+                lang:
+                  translatedText && translatedText !== it.intervention.title
+                    ? detectedSourceLanguage || null
+                    : null,
               },
             ] as const;
           } catch {

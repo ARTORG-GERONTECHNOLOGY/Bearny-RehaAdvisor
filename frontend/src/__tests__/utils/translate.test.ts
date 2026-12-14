@@ -73,6 +73,18 @@ describe('translateText', () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it('falls back to detection when the stored language is not a supported code', async () => {
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse([{ language: 'de' }]))
+      .mockResolvedValueOnce(makeJsonResponse({ translatedText: 'Breathing exercises' }));
+
+    const result = await translateText('Atemübungen', 'german');
+
+    expect(result).toEqual({ translatedText: 'Breathing exercises', detectedSourceLanguage: 'de' });
+    expect(mockFetch.mock.calls[0][0]).toBe('/translate/detect');
+    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toMatchObject({ source: 'de' });
+  });
+
   it('does not reuse a detected-language result for a call with a known source', async () => {
     mockFetch
       .mockResolvedValueOnce(makeJsonResponse([{ language: 'fr' }]))

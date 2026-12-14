@@ -19,6 +19,9 @@ const MAX_CONCURRENT_REQUESTS = 4;
 // Give up well before nginx's 60s proxy_read_timeout so a stuck request falls back to untranslated text.
 const REQUEST_TIMEOUT_MS = 20_000;
 
+// The app's languages; any other stored value falls back to detection.
+const SUPPORTED_SOURCE_LANGUAGES = new Set(['en', 'de', 'fr', 'it', 'nl', 'pt']);
+
 const resultCache = new Map<string, TranslateResult>();
 const inFlight = new Map<string, Promise<TranslateResult>>();
 
@@ -132,7 +135,8 @@ export async function translateText(
     return { translatedText: text, detectedSourceLanguage: 'unknown' };
   }
 
-  const source = (sourceLang || '').trim().slice(0, 2).toLowerCase() || null;
+  const code = (sourceLang || '').trim().slice(0, 2).toLowerCase();
+  const source = SUPPORTED_SOURCE_LANGUAGES.has(code) ? code : null;
   if (source === target) {
     return { translatedText: text, detectedSourceLanguage: source };
   }
