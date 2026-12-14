@@ -19,6 +19,9 @@ const MAX_CONCURRENT_REQUESTS = 4;
 // Give up well before nginx's 60s proxy_read_timeout so a stuck request falls back to untranslated text.
 const REQUEST_TIMEOUT_MS = 20_000;
 
+// The app's languages; any other stored value falls back to detection.
+const SUPPORTED_SOURCE_LANGUAGES = new Set(['en', 'de', 'fr', 'it', 'nl', 'pt']);
+
 const resultCache = new Map<string, TranslateResult>();
 const inFlight = new Map<string, Promise<TranslateResult>>();
 
@@ -51,23 +54,29 @@ function cacheResult(key: string, result: TranslateResult) {
   }
 }
 
-async function performTranslate(text: string, target: string): Promise<TranslateResult> {
+async function performTranslate(
+  text: string,
+  target: string,
+  source: string | null
+): Promise<TranslateResult> {
   await acquireSlot();
 
   // One budget for the whole call, created after the queue wait so queuing isn't charged to it.
   const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 
   try {
-    // First: detect source language
-    const detectRes = await fetch('/translate/detect', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: text }),
-      signal,
-    });
+    let detectedSourceLanguage = source;
+    if (!detectedSourceLanguage) {
+      const detectRes = await fetch('/translate/detect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: text }),
+        signal,
+      });
 
-    const detected = await detectRes.json();
-    const detectedSourceLanguage = detected?.[0]?.language || 'unknown';
+      const detected = await detectRes.json();
+      detectedSourceLanguage = detected?.[0]?.language || 'unknown';
+    }
 
     // If detected language equals target, return original
     if (detectedSourceLanguage === target) {
@@ -111,7 +120,11 @@ async function performTranslate(text: string, target: string): Promise<Translate
   }
 }
 
-export async function translateText(text: string): Promise<TranslateResult> {
+// Pass sourceLang when known: detection misreads short titles (e.g. "Was ist COPD?" as English).
+export async function translateText(
+  text: string,
+  sourceLang?: string | null
+): Promise<TranslateResult> {
   // LibreTranslate only knows bare language codes (e.g. "en", "de"); the
   // browser/i18next locale can be a full BCP47 tag (e.g. "en-US", "de-CH"),
   // which LibreTranslate rejects with a 400.
@@ -121,7 +134,13 @@ export async function translateText(text: string): Promise<TranslateResult> {
     return { translatedText: text, detectedSourceLanguage: 'unknown' };
   }
 
-  const key = `${target}:${text}`;
+  const code = (sourceLang || '').trim().toLowerCase();
+  const source = SUPPORTED_SOURCE_LANGUAGES.has(code) ? code : null;
+  if (source === target) {
+    return { translatedText: text, detectedSourceLanguage: source };
+  }
+
+  const key = `${source ?? 'auto'}>${target}:${text}`;
 
   const cached = resultCache.get(key);
   if (cached) return cached;
@@ -129,7 +148,7 @@ export async function translateText(text: string): Promise<TranslateResult> {
   const pending = inFlight.get(key);
   if (pending) return pending;
 
-  const promise = performTranslate(text, target);
+  const promise = performTranslate(text, target, source);
   inFlight.set(key, promise);
 
   promise.then((result) => cacheResult(key, result)).finally(() => inFlight.delete(key));

@@ -233,7 +233,8 @@ const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) =
       try {
         if (effectiveItem.description) {
           const { translatedText: tx, detectedSourceLanguage } = await translateText(
-            String(effectiveItem.description)
+            String(effectiveItem.description),
+            effectiveItem.language
           );
           if (!alive) return;
           setTranslatedText(tx);
@@ -245,7 +246,8 @@ const ProductPopup: React.FC<Props> = ({ show, item, handleClose, tagColors }) =
 
         if (effectiveItem.title) {
           const { translatedText: tt, detectedSourceLanguage: tl } = await translateText(
-            String(effectiveItem.title)
+            String(effectiveItem.title),
+            effectiveItem.language
           );
           if (!alive) return;
           setTranslatedTitle(tt);

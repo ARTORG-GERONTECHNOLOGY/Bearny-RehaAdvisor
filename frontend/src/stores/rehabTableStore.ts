@@ -1,4 +1,5 @@
 // src/stores/rehabTableStore.ts
+import i18next from 'i18next';
 import { makeAutoObservable, observable, runInAction } from 'mobx';
 import apiClient from '@/api/client';
 import authStore from '@/stores/authStore';
@@ -712,7 +713,10 @@ export class RehabTableStore {
         const title = rec.title;
 
         try {
-          const { translatedText, detectedSourceLanguage } = await translateText(title);
+          const { translatedText, detectedSourceLanguage } = await translateText(
+            title,
+            rec.language
+          );
           newTitles[id] = {
             title: translatedText || title,
             lang: detectedSourceLanguage || null,
@@ -723,13 +727,18 @@ export class RehabTableStore {
       })
     );
 
+    // Known types are translated by the panel's t(); LibreTranslate covers types without a key.
     const newTypes: TypeMap = {};
     await Promise.all(
       items.map(async (rec) => {
         const id = rec._id;
         const label = capitalize(getContentType(rec));
+        if (!label || i18next.exists(label)) {
+          newTypes[id] = label;
+          return;
+        }
         try {
-          const { translatedText } = await translateText(label);
+          const { translatedText } = await translateText(label, 'en');
           newTypes[id] = translatedText || label;
         } catch {
           newTypes[id] = label;

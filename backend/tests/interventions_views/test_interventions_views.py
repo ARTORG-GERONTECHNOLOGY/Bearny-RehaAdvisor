@@ -1350,6 +1350,7 @@ def test_template_plan_preview_with_recommendation(mongo_mock):
     for key in ("intervention", "diagnosis", "schedule", "occurrences"):
         assert key in item, f"Expected key '{key}' in template preview item"
     assert item["intervention"]["external_id"] == "EXT-PREVIEW"
+    assert item["intervention"]["language"] == intervention.language
 
 
 def test_template_plan_preview_therapist_not_found(mongo_mock):

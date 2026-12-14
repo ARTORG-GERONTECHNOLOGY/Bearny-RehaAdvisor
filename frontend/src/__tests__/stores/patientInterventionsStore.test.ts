@@ -142,7 +142,25 @@ describe('PatientInterventionsStore', () => {
       expect(rec.translated_title).toBe('Breathing');
       expect(rec.translated_description).toBe('Breathe deeply');
       // The description is translated here to warm the cache for PatientInterventionDetail.
-      expect(translateText).toHaveBeenCalledWith('Breathe deeply');
+      expect(translateText).toHaveBeenCalledWith('Breathe deeply', undefined);
+    });
+
+    it("passes the intervention's stored language so translateText skips detection", async () => {
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({
+        data: [
+          {
+            intervention_id: 'int-1',
+            intervention_title: 'Was ist COPD?',
+            description: 'Eine Lungenkrankheit',
+            intervention: { language: 'de' },
+          },
+        ],
+      });
+
+      await store.fetchPlan('patient-1', 'en');
+
+      expect(translateText).toHaveBeenCalledWith('Was ist COPD?', 'de');
+      expect(translateText).toHaveBeenCalledWith('Eine Lungenkrankheit', 'de');
     });
 
     it('falls back to the nested intervention meta for title/description/id/preview/media', async () => {

@@ -326,10 +326,20 @@ const TherapistRecomendations: React.FC = observer(() => {
       const pairs = await Promise.all(
         recommendations.map(async (rec) => {
           try {
-            const { translatedText, detectedSourceLanguage } = await translateText(rec.title);
+            const { translatedText, detectedSourceLanguage } = await translateText(
+              rec.title,
+              rec.language
+            );
             return [
               rec._id,
-              { title: translatedText || rec.title, lang: detectedSourceLanguage || null },
+              {
+                title: translatedText || rec.title,
+                // Only a changed title gets the "Translated from" badge.
+                lang:
+                  translatedText && translatedText !== rec.title
+                    ? detectedSourceLanguage || null
+                    : null,
+              },
             ] as const;
           } catch {
             return [rec._id, { title: rec.title, lang: null }] as const;
@@ -361,13 +371,17 @@ const TherapistRecomendations: React.FC = observer(() => {
           const it = templateItems.find((x) => x.intervention._id === id)!;
           try {
             const { translatedText, detectedSourceLanguage } = await translateText(
-              it.intervention.title
+              it.intervention.title,
+              it.intervention.language
             );
             return [
               id,
               {
                 title: translatedText || it.intervention.title,
-                lang: detectedSourceLanguage || null,
+                lang:
+                  translatedText && translatedText !== it.intervention.title
+                    ? detectedSourceLanguage || null
+                    : null,
               },
             ] as const;
           } catch {
