@@ -37,7 +37,7 @@ const FlagActions: React.FC<Props> = observer(({ patient, store }) => {
     : String(t('View comments'));
 
   return (
-    <div className="flex items-center justify-center gap-1">
+    <div className="flex items-center gap-1">
       <Tooltip>
         <TooltipTrigger asChild>
           <button
