@@ -113,6 +113,7 @@ export interface RehabPlanResponse {
 export interface Intervention {
   _id: string;
   title: string;
+  language?: string;
   description?: string;
   content_type: string;
   patient_types?: {

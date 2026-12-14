@@ -1066,6 +1066,8 @@ describe('translateVisibleItems', () => {
 
     expect(store.titleMap.i1.title).toBe('Breathing');
     expect(store.typeMap.i1).toBe('Video');
+    const { translateText } = require('@/utils/translate');
+    expect(translateText).toHaveBeenCalledWith('Video', 'en');
   });
 
   it('falls back to the original title/type when translation throws', async () => {

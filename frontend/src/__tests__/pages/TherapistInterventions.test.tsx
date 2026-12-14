@@ -282,6 +282,7 @@ const mockInterventions = [
     _id: '675a88cc8ea37a32e90afe68',
     external_id: 'EXT-STRETCH',
     title: 'Stretching for 30 minutes',
+    language: 'en',
     description: 'Do 30 minutes of stretching with the help of this video.',
     content_type: 'Exercise',
     primary_diagnosis: ['heart failure'],
@@ -880,6 +881,22 @@ describe('TherapistInterventions — Templates tab', () => {
 
     await waitFor(() => expect(translateText).toHaveBeenCalled());
     expect(await screen.findByTestId('segment-summary')).toBeInTheDocument();
+  });
+
+  it('translates library and template titles from their stored language', async () => {
+    const { translateText } = jest.requireMock('@/utils/translate');
+    const planItem = {
+      intervention: { _id: 'de-only-id', title: 'Was ist COPD?', language: 'de' },
+      diagnosis: 'heart failure',
+      schedule: { start_day: 1, end_day: 10, interval: 2, unit: 'day', selectedDays: [] },
+      occurrences: [{ day: 1 }],
+    };
+    mockApiGet([makeDoc({ id: 'tpl-3', name: 'COPD Plan' })], [planItem]);
+    await goToTemplatesTab();
+    await selectNamedTemplate('COPD Plan');
+
+    await waitFor(() => expect(translateText).toHaveBeenCalledWith('Was ist COPD?', 'de'));
+    expect(translateText).toHaveBeenCalledWith('Stretching for 30 minutes', 'en');
   });
 
   it('sets templateItems to an empty array when fetching the template plan fails', async () => {

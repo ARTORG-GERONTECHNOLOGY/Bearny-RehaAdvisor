@@ -326,7 +326,10 @@ const TherapistRecomendations: React.FC = observer(() => {
       const pairs = await Promise.all(
         recommendations.map(async (rec) => {
           try {
-            const { translatedText, detectedSourceLanguage } = await translateText(rec.title);
+            const { translatedText, detectedSourceLanguage } = await translateText(
+              rec.title,
+              rec.language
+            );
             return [
               rec._id,
               { title: translatedText || rec.title, lang: detectedSourceLanguage || null },
@@ -361,7 +364,8 @@ const TherapistRecomendations: React.FC = observer(() => {
           const it = templateItems.find((x) => x.intervention._id === id)!;
           try {
             const { translatedText, detectedSourceLanguage } = await translateText(
-              it.intervention.title
+              it.intervention.title,
+              it.intervention.language
             );
             return [
               id,

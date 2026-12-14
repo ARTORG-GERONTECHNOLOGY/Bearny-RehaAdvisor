@@ -44,6 +44,48 @@ describe('translateText', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
+  it('returns the text without any request when the known source language is the target', async () => {
+    const result = await translateText('Was ist COPD?', 'en');
+
+    expect(result).toEqual({ translatedText: 'Was ist COPD?', detectedSourceLanguage: 'en' });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('skips detection and translates from the known source language', async () => {
+    mockFetch.mockResolvedValueOnce(makeJsonResponse({ translatedText: 'Organ transplantation' }));
+
+    const result = await translateText('Organtransplantation', 'de');
+
+    expect(result).toEqual({
+      translatedText: 'Organ transplantation',
+      detectedSourceLanguage: 'de',
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, options] = mockFetch.mock.calls[0];
+    expect(url).toBe('/translate/translate');
+    expect(JSON.parse(options.body)).toMatchObject({ source: 'de', target: 'en' });
+  });
+
+  it('normalizes a regional source tag to its bare language code', async () => {
+    const result = await translateText('Fitbit wear & charge', 'EN-us');
+
+    expect(result.detectedSourceLanguage).toBe('en');
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('does not reuse a detected-language result for a call with a known source', async () => {
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse([{ language: 'fr' }]))
+      .mockResolvedValueOnce(makeJsonResponse({ translatedText: 'Organisation' }))
+      .mockResolvedValueOnce(makeJsonResponse({ translatedText: 'Organ transplantation' }));
+
+    await translateText('Organtransplantation2');
+    const result = await translateText('Organtransplantation2', 'de');
+
+    expect(result.translatedText).toBe('Organ transplantation');
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
   it('falls back to "unknown" when detect response is empty', async () => {
     mockFetch
       .mockResolvedValueOnce(makeJsonResponse([]))

@@ -318,7 +318,10 @@ const PatientInterventionPopUp: React.FC<Props> = ({ show, item, handleClose, pa
       try {
         const desc = effectiveItem?.description || '';
         if (desc) {
-          const { translatedText: tx, detectedSourceLanguage } = await translateText(desc);
+          const { translatedText: tx, detectedSourceLanguage } = await translateText(
+            desc,
+            effectiveItem?.language
+          );
           if (!alive) return;
           setTranslatedText(tx);
           setDetectedLang(tx !== desc ? detectedSourceLanguage : '');
@@ -329,7 +332,10 @@ const PatientInterventionPopUp: React.FC<Props> = ({ show, item, handleClose, pa
 
         const title = effectiveItem?.title || effectiveItem?.intervention_title || '';
         if (title) {
-          const { translatedText: tt, detectedSourceLanguage: tl } = await translateText(title);
+          const { translatedText: tt, detectedSourceLanguage: tl } = await translateText(
+            title,
+            effectiveItem?.language
+          );
           if (!alive) return;
           setTranslatedTitle(tt);
           setTitleLang(tt !== title ? tl : '');

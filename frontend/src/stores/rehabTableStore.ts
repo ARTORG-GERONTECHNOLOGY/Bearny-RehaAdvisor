@@ -712,7 +712,10 @@ export class RehabTableStore {
         const title = rec.title;
 
         try {
-          const { translatedText, detectedSourceLanguage } = await translateText(title);
+          const { translatedText, detectedSourceLanguage } = await translateText(
+            title,
+            rec.language
+          );
           newTitles[id] = {
             title: translatedText || title,
             lang: detectedSourceLanguage || null,
@@ -729,7 +732,7 @@ export class RehabTableStore {
         const id = rec._id;
         const label = capitalize(getContentType(rec));
         try {
-          const { translatedText } = await translateText(label);
+          const { translatedText } = await translateText(label, 'en');
           newTypes[id] = translatedText || label;
         } catch {
           newTypes[id] = label;

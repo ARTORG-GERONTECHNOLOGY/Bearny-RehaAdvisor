@@ -218,8 +218,8 @@ class PatientInterventionsStore {
           rowsToTranslate.map(async (rec) => {
             // Description is unused here: it warms the cache the detail page reads on open.
             const [title, desc] = await Promise.all([
-              translateText(rec.intervention_title),
-              translateText(rec.description || ''),
+              translateText(rec.intervention_title, rec.intervention?.language),
+              translateText(rec.description || '', rec.intervention?.language),
             ]);
 
             // translateText signals failure by returning the text unchanged with 'error'.

@@ -1075,6 +1075,7 @@ def template_calendar(request, template_id):
                             "_id": str(inter.id),
                             "external_id": getattr(inter, "external_id", None),
                             "title": title_str,
+                            "language": getattr(inter, "language", None),
                             "duration": getattr(inter, "duration", 30),
                             "content_type": getattr(inter, "content_type", ""),
                             "tags": getattr(inter, "tags", []),

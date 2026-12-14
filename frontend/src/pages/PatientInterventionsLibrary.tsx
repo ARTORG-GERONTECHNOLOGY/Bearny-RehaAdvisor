@@ -274,7 +274,7 @@ const PatientInterventionsLibrary: React.FC = observer(() => {
   // away and back (or switching tabs) does not re-fire hundreds of HTTP requests.
   const [translatedTitles, setTranslatedTitles] = useState<TitleMap>({});
 
-  const _translationCacheKey = 'intervention_title_translations_v1';
+  const _translationCacheKey = 'intervention_title_translations_v2';
 
   const _readTranslationCache = (): Record<string, { title: string; lang: string | null }> => {
     try {
@@ -337,7 +337,10 @@ const PatientInterventionsLibrary: React.FC = observer(() => {
             };
 
           try {
-            const { translatedText, detectedSourceLanguage } = await translateText(rawTitle);
+            const { translatedText, detectedSourceLanguage } = await translateText(
+              rawTitle,
+              rec.language
+            );
             return {
               id: String(id),
               entry: {
