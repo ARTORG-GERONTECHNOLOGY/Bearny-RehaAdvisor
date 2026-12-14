@@ -16,6 +16,9 @@ Tests in [`test_redcap_router_tasks.py`](test_redcap_router_tasks.py) cover:
   request outlives `--timeout` (naming it in the log), lets other running and queued requests finish first
   (up to 10 s), flushes Sentry before exiting, exits even if logging fails, ignores finished requests, stays
   off with `--timeout 0`; `on_starting` records the master's start time for workers to inherit
+- `.github/actions/fetch-assets` ([`test_fetch_assets_action.py`](test_fetch_assets_action.py)): `retry` retries
+  failures with jittered backoff (5–10 s, then 15–30 s) and gives up after 3 attempts; missing secrets fail
+  immediately without writing a key file. Skipped in the django container, which mounts only `backend/`
 
 ## Running
 ```bash
