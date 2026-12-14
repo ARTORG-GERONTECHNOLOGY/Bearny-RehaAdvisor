@@ -66,11 +66,22 @@ describe('translateText', () => {
     expect(JSON.parse(options.body)).toMatchObject({ source: 'de', target: 'en' });
   });
 
-  it('normalizes a regional source tag to its bare language code', async () => {
-    const result = await translateText('Fitbit wear & charge', 'EN-us');
+  it('accepts a supported code regardless of case', async () => {
+    const result = await translateText('Fitbit wear & charge', ' EN ');
 
     expect(result.detectedSourceLanguage).toBe('en');
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('falls back to detection for a language name that starts like a supported code', async () => {
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse([{ language: 'de' }]))
+      .mockResolvedValueOnce(makeJsonResponse({ translatedText: 'Breathing exercises' }));
+
+    const result = await translateText('Atemübungen 2', 'deutsch');
+
+    expect(result).toEqual({ translatedText: 'Breathing exercises', detectedSourceLanguage: 'de' });
+    expect(mockFetch.mock.calls[0][0]).toBe('/translate/detect');
   });
 
   it('falls back to detection when the stored language is not a supported code', async () => {

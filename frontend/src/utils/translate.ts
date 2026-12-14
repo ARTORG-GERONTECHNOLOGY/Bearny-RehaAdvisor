@@ -134,7 +134,7 @@ export async function translateText(
     return { translatedText: text, detectedSourceLanguage: 'unknown' };
   }
 
-  const code = (sourceLang || '').trim().slice(0, 2).toLowerCase();
+  const code = (sourceLang || '').trim().toLowerCase();
   const source = SUPPORTED_SOURCE_LANGUAGES.has(code) ? code : null;
   if (source === target) {
     return { translatedText: text, detectedSourceLanguage: source };
