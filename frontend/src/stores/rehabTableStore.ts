@@ -1,4 +1,5 @@
 // src/stores/rehabTableStore.ts
+import i18next from 'i18next';
 import { makeAutoObservable, observable, runInAction } from 'mobx';
 import apiClient from '@/api/client';
 import authStore from '@/stores/authStore';
@@ -726,11 +727,17 @@ export class RehabTableStore {
       })
     );
 
+    // Content types are stored in English; the panel translates known ones with t(),
+    // LibreTranslate only covers types that have no language-file key.
     const newTypes: TypeMap = {};
     await Promise.all(
       items.map(async (rec) => {
         const id = rec._id;
         const label = capitalize(getContentType(rec));
+        if (!label || i18next.exists(label)) {
+          newTypes[id] = label;
+          return;
+        }
         try {
           const { translatedText } = await translateText(label, 'en');
           newTypes[id] = translatedText || label;

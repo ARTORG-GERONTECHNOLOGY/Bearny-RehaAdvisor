@@ -14,6 +14,7 @@
  * falls back to it when the primary _id lookup fails.
  */
 
+import i18next from 'i18next';
 import { RehabTableStore } from '@/stores/rehabTableStore';
 import { filterInterventions } from '@/utils/filterUtils';
 import { extractApiError } from '@/utils/apiErrorMessages';
@@ -1047,6 +1048,14 @@ describe('dispose', () => {
 // ---------------------------------------------------------------------------
 
 describe('translateVisibleItems', () => {
+  beforeEach(() => {
+    jest.spyOn(i18next, 'exists').mockImplementation((key) => key === 'Video');
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('clears titleMap/typeMap when there are no recommendations', async () => {
     const store = makeStore();
     (store as any).titleMap = { stale: { title: 'x', lang: null } };
@@ -1066,13 +1075,14 @@ describe('translateVisibleItems', () => {
 
     expect(store.titleMap.i1.title).toBe('Breathing');
     expect(store.typeMap.i1).toBe('Video');
+    // A content type with a language-file key is left to t(), not LibreTranslate.
     const { translateText } = require('@/utils/translate');
-    expect(translateText).toHaveBeenCalledWith('Video', 'en');
+    expect(translateText).toHaveBeenCalledTimes(1);
+    expect(translateText).toHaveBeenCalledWith('Breathing', undefined);
   });
 
   it('falls back to the original title/type when translation throws', async () => {
     const { translateText } = require('@/utils/translate');
-    (translateText as jest.Mock).mockRejectedValueOnce(new Error('translate down'));
     (translateText as jest.Mock).mockRejectedValueOnce(new Error('translate down'));
 
     const store = makeStore();
@@ -1082,6 +1092,37 @@ describe('translateVisibleItems', () => {
 
     expect(store.titleMap.i1).toEqual({ title: 'Breathing', lang: null });
     expect(store.typeMap.i1).toBe('Video');
+  });
+
+  it('translates a content type without a language-file key from English', async () => {
+    const { translateText } = require('@/utils/translate');
+    (translateText as jest.Mock).mockImplementation(async (text: string) => ({
+      translatedText: text === 'Podcast' ? 'Podcast-de' : text,
+      detectedSourceLanguage: 'en',
+    }));
+
+    const store = makeStore();
+    (store as any).recommendations = [{ _id: 'i1', title: 'Breathing', content_type: 'podcast' }];
+
+    await store.translateVisibleItems();
+
+    expect(translateText).toHaveBeenCalledWith('Podcast', 'en');
+    expect(store.typeMap.i1).toBe('Podcast-de');
+  });
+
+  it('keeps the English content type when its backup translation throws', async () => {
+    const { translateText } = require('@/utils/translate');
+    (translateText as jest.Mock).mockImplementation(async (text: string) => {
+      if (text === 'Podcast') throw new Error('translate down');
+      return { translatedText: text, detectedSourceLanguage: 'en' };
+    });
+
+    const store = makeStore();
+    (store as any).recommendations = [{ _id: 'i1', title: 'Breathing', content_type: 'podcast' }];
+
+    await store.translateVisibleItems();
+
+    expect(store.typeMap.i1).toBe('Podcast');
   });
 });
 

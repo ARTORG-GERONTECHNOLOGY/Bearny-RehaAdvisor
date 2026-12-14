@@ -88,3 +88,20 @@ describe('t() keys used in the app exist in every language file', () => {
     expect(missing).toHaveLength(0);
   });
 });
+
+// Content types are stored in English and rendered with t(content_type), so a type added to
+// the backend config needs a key here too.
+describe('content types from the backend config have a key in every language file', () => {
+  const configPath = path.resolve(__dirname, '../../../../backend/config.json');
+  const contentTypes: string[] = JSON.parse(fs.readFileSync(configPath, 'utf-8')).RecomendationInfo
+    .types;
+
+  it('reads the content types from the backend config', () => {
+    expect(contentTypes.length).toBeGreaterThan(0);
+  });
+
+  it.each(langs)('%s has a key for every content type', (lang) => {
+    const missing = contentTypes.filter((type) => !(type in files[lang]));
+    expect(missing).toEqual([]);
+  });
+});
