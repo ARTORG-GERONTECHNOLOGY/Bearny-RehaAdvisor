@@ -269,6 +269,7 @@ def test_add_new_intervention_with_file_upload(mock_save, mongo_mock):
             "title": "Pilates",
             "description": "A pilates class",
             "contentType": "video",
+            "language": "en",
             "duration": "30",
             "media_file": dummy_file,
         },
@@ -358,6 +359,39 @@ def test_add_new_intervention_duplicate_external_id(mongo_mock):
     assert resp.status_code == 400
     # The duplicate-check early-return path returns {"error": "..."} without a success key.
     assert "error" in resp.json()
+
+
+def test_add_new_intervention_missing_language(mongo_mock):
+    """
+    POST without ``language`` returns HTTP 400 with a ``language`` field error
+    instead of saving the intervention as English.
+    """
+    payload = {
+        "title": "Atemübungen",
+        "description": "Übungen für die Atmung",
+        "contentType": "video",
+        "duration": "10",
+        "media": json.dumps([{"kind": "external", "media_type": "website", "url": "https://example.com/a"}]),
+    }
+    resp = client.post("/api/interventions/add/", data=payload, HTTP_AUTHORIZATION="Bearer test")
+    assert resp.status_code == 400
+    assert "language" in resp.json()["field_errors"]
+    assert Intervention.objects(title="Atemübungen").count() == 0
+
+
+def test_add_new_intervention_unsupported_language(mongo_mock):
+    """POST with a language the app doesn't support returns HTTP 400 with a ``language`` field error."""
+    payload = {
+        "title": "Atemübungen",
+        "description": "Übungen für die Atmung",
+        "contentType": "video",
+        "duration": "10",
+        "language": "german",
+        "media": json.dumps([{"kind": "external", "media_type": "website", "url": "https://example.com/a"}]),
+    }
+    resp = client.post("/api/interventions/add/", data=payload, HTTP_AUTHORIZATION="Bearer test")
+    assert resp.status_code == 400
+    assert "language" in resp.json()["field_errors"]
 
 
 def test_add_new_intervention_get_method_not_allowed(mongo_mock):
@@ -530,6 +564,7 @@ def test_add_new_intervention_primary_diagnosis_stored_as_list(mongo_mock):
         "title": "Multi-diagnosis intervention",
         "description": "Applies to several diagnoses",
         "contentType": "video",
+        "language": "en",
         "duration": "30",
         "media": _MEDIA_URL,
         "taxonomy": json.dumps({"primary_diagnosis": ["Stroke", "Arrhythmia"]}),
@@ -551,6 +586,7 @@ def test_add_new_intervention_primary_diagnosis_single_string_still_works(mongo_
         "title": "Single diagnosis",
         "description": "One diagnosis",
         "contentType": "video",
+        "language": "en",
         "duration": "30",
         "media": _MEDIA_URL,
         "taxonomy": json.dumps({"primary_diagnosis": "Stroke"}),
@@ -572,6 +608,7 @@ def test_add_new_intervention_direct_list_fields_are_capped(mongo_mock):
         "title": "Direct fields",
         "description": "Legacy form fields",
         "contentType": "video",
+        "language": "en",
         "duration": "30",
         "media": _MEDIA_URL,
         "topic": "Balance, Strength",
@@ -597,6 +634,7 @@ def test_add_new_intervention_unknown_extension_uses_content_type(mock_save, mon
             "title": "Worksheet",
             "description": "A printable worksheet",
             "contentType": "website",
+            "language": "en",
             "duration": "10",
             "media_file": make_upload(name="notes.docx", content_type="application/msword"),
         },
@@ -620,6 +658,7 @@ def test_add_new_intervention_media_entry_unknown_extension_uses_entry_type(mock
             "title": "Breathing track",
             "description": "Guided breathing",
             "contentType": "text",
+            "language": "en",
             "duration": "10",
             "media": json.dumps([{"kind": "file", "media_type": "audio", "file_field": "upload_0"}]),
             "upload_0": make_upload(name="track.flac", content_type="audio/flac"),
