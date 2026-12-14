@@ -4,6 +4,7 @@ import apiClient from '@/api/client';
 import authStore from '@/stores/authStore';
 import { PatientComment, PatientType } from '@/types';
 import { extractApiErrorWithDetails, toStr } from '@/utils/apiErrorMessages';
+import { SessionCache } from '@/utils/sessionCache';
 
 export type SortKey =
   | 'ampel'
@@ -21,6 +22,8 @@ export type RedcapCandidate = {
   identifier: string;
   dag?: string;
 };
+
+const patientsCache = new SessionCache('therapistPatientsStore');
 
 const redcapKey = (c: RedcapCandidate) => `${c.project}::${(c.identifier || '').trim()}`;
 
@@ -86,6 +89,17 @@ export class TherapistPatientsStore {
       { fetchGeneration: false },
       { autoBind: true }
     );
+    // Skips the skeleton on revisits; fetchPatients still refreshes the list.
+    const cached = patientsCache.get<PatientType[]>(authStore.getStoredUserId());
+    if (Array.isArray(cached)) {
+      this.patients = cached;
+      this.hasLoaded = true;
+    }
+  }
+
+  private saveToCache() {
+    const therapistId = authStore.getStoredUserId();
+    if (therapistId) patientsCache.set(therapistId, this.patients);
   }
 
   // -------------------------
@@ -293,6 +307,7 @@ export class TherapistPatientsStore {
           target.flagged_at = data.flagged_at ?? null;
           target.flagged_by = data.flagged_by ?? '';
         }
+        this.saveToCache();
       });
     } catch (err: unknown) {
       const { message } = extractApiErrorWithDetails(err, t('Failed to update flag.'));
@@ -450,6 +465,7 @@ export class TherapistPatientsStore {
 
       runInAction(() => {
         this.patients = sorted;
+        this.saveToCache();
       });
     } catch (err: unknown) {
       // Without this a stale failure would blank a list a newer fetch already filled.
