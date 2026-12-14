@@ -7,7 +7,13 @@ import FlagActions from '@/components/TherapistPatientPage/FlagActions';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { PatientType } from '@/types';
 import type { TherapistPatientsStore } from '@/stores/therapistPatientsStore';
+import commentsSeenStore from '@/stores/commentsSeenStore';
 import '@testing-library/jest-dom';
+
+jest.mock('@/stores/commentsSeenStore', () => ({
+  __esModule: true,
+  default: { hasUnseen: jest.fn(() => false) },
+}));
 
 const makePatient = (overrides: Record<string, unknown> = {}): PatientType =>
   ({
@@ -133,7 +139,7 @@ describe('FlagActions', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'View comments' }));
 
-    expect(store.openFlagComments).toHaveBeenCalledWith(patient, expect.any(Function));
+    expect(store.openFlagComments).toHaveBeenCalledWith(patient);
   });
 
   it('shows a "View comments" tooltip on hover', async () => {
@@ -143,5 +149,39 @@ describe('FlagActions', () => {
 
     await user.hover(screen.getByRole('button', { name: 'View comments' }));
     expect(await screen.findAllByText('View comments')).toHaveLength(1);
+  });
+
+  it('shows no count when the patient has no comments', () => {
+    renderWithI18n(<FlagActions patient={makePatient()} store={makeStore()} />);
+
+    expect(screen.getByRole('button', { name: 'View comments' })).not.toHaveTextContent(/\(\d+\)/);
+  });
+
+  it('shows the comment count next to the icon', () => {
+    renderWithI18n(<FlagActions patient={makePatient({ comment_count: 2 })} store={makeStore()} />);
+
+    expect(screen.getByRole('button', { name: 'View comments' })).toHaveTextContent('(2)');
+  });
+
+  it('shows a dot and a tooltip hint when there are comments the therapist has not seen', async () => {
+    (commentsSeenStore.hasUnseen as jest.Mock).mockReturnValueOnce(true);
+    const user = userEvent.setup();
+    renderWithI18n(
+      <FlagActions
+        patient={makePatient({ comment_count: 1, last_comment_at: '2026-01-01T10:00:00Z' })}
+        store={makeStore()}
+      />
+    );
+
+    expect(commentsSeenStore.hasUnseen).toHaveBeenCalledWith('patient-1', '2026-01-01T10:00:00Z');
+    expect(screen.getByTestId('new-comments-dot')).toBeInTheDocument();
+    await user.hover(screen.getByRole('button', { name: 'View comments' }));
+    expect(await screen.findByText(/New comments/)).toBeInTheDocument();
+  });
+
+  it('shows no dot once the comments have been seen', () => {
+    renderWithI18n(<FlagActions patient={makePatient({ comment_count: 1 })} store={makeStore()} />);
+
+    expect(screen.queryByTestId('new-comments-dot')).not.toBeInTheDocument();
   });
 });
