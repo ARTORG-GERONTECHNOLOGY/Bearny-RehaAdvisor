@@ -71,7 +71,7 @@ const FlagActions: React.FC<Props> = observer(({ patient, store }) => {
             className="relative flex items-center gap-1 p-1 rounded hover:bg-back text-muted-foreground"
           >
             <MessageSquare className="h-4 w-4" />
-            <span className="min-w-7 text-left text-xs">
+            <span className="min-w-6 text-left text-xs">
               {commentCount > 0 ? `(${commentCount})` : ''}
             </span>
             {hasNewComments && (
