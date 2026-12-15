@@ -54,8 +54,10 @@ jest.mock(
 jest.mock('@/components/common/PlayableMedia', () => ({
   OpenLinkButton: jest.requireActual('@/components/common/PlayableMedia').OpenLinkButton,
   PlayableMedia: function PlayableMedia({ label, m }: any) {
+    // Remembers the type it mounted with, so a reused player shows up in tests.
+    const [mountedAs] = jest.requireActual('react').useState(m.media_type);
     return (
-      <div data-testid="playable-media">
+      <div data-testid="playable-media" data-mounted-as={mountedAs}>
         {label}:{m.media_type}
       </div>
     );
@@ -275,6 +277,36 @@ describe('PatientInterventionDetail', () => {
   });
 
   describe('a single media item', () => {
+    it('starts a fresh player when the page switches to another intervention', async () => {
+      const audioRec = buildRec({
+        intervention: {
+          _id: 'int-1',
+          aim: 'Exercise',
+          media: [{ kind: 'external', media_type: 'audio', url: 'https://example.com/a.mp3' }],
+        },
+      });
+      const videoRec = buildRec({
+        intervention_id: 'int-2',
+        intervention: {
+          _id: 'int-2',
+          aim: 'Exercise',
+          media: [{ kind: 'external', media_type: 'video', url: 'https://youtube.com/watch?v=x' }],
+        },
+      });
+      (patientInterventionsStore as any).items = [audioRec, videoRec];
+
+      const { rerender } = render(<PatientInterventionDetail />);
+      await waitFor(() =>
+        expect(screen.getByTestId('playable-media')).toHaveAttribute('data-mounted-as', 'audio')
+      );
+
+      mockInterventionId = 'int-2';
+      rerender(<PatientInterventionDetail />);
+      await waitFor(() =>
+        expect(screen.getByTestId('playable-media')).toHaveAttribute('data-mounted-as', 'video')
+      );
+    });
+
     const single = (media: object) =>
       ((patientInterventionsStore as any).items = [
         buildRec({ intervention: { _id: 'int-1', aim: 'Exercise', media: [media] } }),

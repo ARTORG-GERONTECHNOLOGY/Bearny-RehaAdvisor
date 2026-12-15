@@ -69,7 +69,13 @@ const MediaContent: React.FC<{ media: InterventionMedia[] }> = ({ media }) => {
             {!linkOnly && <MediaOpenLink m={m} label={label} />}
           </div>
         )}
-        <InterventionMediaItem m={m} label={label} showLink={linkOnly} fullWidthImage />
+        <InterventionMediaItem
+          key={getMediaKey(m, 0)}
+          m={m}
+          label={label}
+          showLink={linkOnly}
+          fullWidthImage
+        />
       </div>
     );
   }
