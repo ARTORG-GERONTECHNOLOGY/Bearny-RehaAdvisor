@@ -70,6 +70,7 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
   const provider = asString(current.provider).trim();
   const externalId = asString(current.external_id).trim();
   const originalLang = asString(current.original_language).trim().toUpperCase();
+  const showLangRow = v.loadingLangs || v.langOptions.length > 0;
   // "for all levels" and "unisex" say nothing about who the intervention suits.
   const facts = [
     { label: 'Cognitive level', value: current.cognitive_level, neutral: 'for all levels' },
@@ -124,35 +125,39 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
           </DialogHeader>
 
           <div className="w-full">
-            {(v.loadingLangs || v.langOptions.length > 0) && (
+            {(showLangRow || originalLang) && (
               <div className="mb-3">
-                <div className="flex items-center justify-between mb-2">
-                  <h5 className="text-base font-semibold mb-0">{t('Languages')}</h5>
-                  {v.loadingLangs && (
-                    <small className="text-sm text-muted-foreground">{t('Loading…')}</small>
-                  )}
-                </div>
-                <ButtonGroup>
-                  {v.langOptions.map(({ language }) => {
-                    const active = language === v.currentLang;
-                    return (
-                      <Button
-                        key={language}
-                        size="dashboard"
-                        variant={active ? undefined : 'secondary'}
-                        onClick={() => void v.switchLang(language)}
-                        aria-pressed={active}
-                      >
-                        {language.toUpperCase()}
-                      </Button>
-                    );
-                  })}
-                </ButtonGroup>
-              </div>
-            )}
-            {originalLang && (
-              <div className="-mt-2 mb-3 text-xs text-muted-foreground">
-                {t('Original language')}: {originalLang}
+                {showLangRow && (
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <h5 className="text-base font-semibold mb-0">{t('Languages')}</h5>
+                      {v.loadingLangs && (
+                        <small className="text-sm text-muted-foreground">{t('Loading…')}</small>
+                      )}
+                    </div>
+                    <ButtonGroup>
+                      {v.langOptions.map(({ language }) => {
+                        const active = language === v.currentLang;
+                        return (
+                          <Button
+                            key={language}
+                            size="dashboard"
+                            variant={active ? undefined : 'secondary'}
+                            onClick={() => void v.switchLang(language)}
+                            aria-pressed={active}
+                          >
+                            {language.toUpperCase()}
+                          </Button>
+                        );
+                      })}
+                    </ButtonGroup>
+                  </div>
+                )}
+                {originalLang && (
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {t('Original language')}: {originalLang}
+                  </div>
+                )}
               </div>
             )}
 

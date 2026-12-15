@@ -181,7 +181,8 @@ describe('InterventionDetailPopup', () => {
     renderPopup({ item: { title: 'Bare', description: 'Only text', original_language: 'de' } });
     await screen.findByText('[t] Bare');
     expect(screen.queryByText('Languages')).not.toBeInTheDocument();
-    expect(screen.getByText('Original language: DE')).toBeInTheDocument();
+    const line = screen.getByText('Original language: DE');
+    expect(line).not.toHaveClass('-mt-2');
   });
 
   it('leaves out a link-only media item without an http(s) link', async () => {

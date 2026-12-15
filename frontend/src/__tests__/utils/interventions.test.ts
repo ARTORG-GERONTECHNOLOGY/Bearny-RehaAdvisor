@@ -295,6 +295,20 @@ describe('getVisibleMedia', () => {
     expect(getVisibleMedia(list)).toEqual([video]);
   });
 
+  it('drops pdfs and images without an http(s) link, but keeps players with a relative path', () => {
+    const relativeVideo: InterventionMedia = {
+      kind: 'file',
+      media_type: 'video',
+      file_path: 'uploads/clip.mp4',
+    };
+    const list: InterventionMedia[] = [
+      { kind: 'file', media_type: 'pdf', file_path: 'uploads/doc.pdf' },
+      { kind: 'file', media_type: 'image', file_path: 'uploads/pic.png' },
+      relativeVideo,
+    ];
+    expect(getVisibleMedia(list)).toEqual([relativeVideo]);
+  });
+
   it('drops a repeat with the same URL and title, but keeps one with another title', () => {
     const renamed = { ...video, title: 'V2' };
     expect(getVisibleMedia([video, { ...video }, renamed])).toEqual([video, renamed]);
