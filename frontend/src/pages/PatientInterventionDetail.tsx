@@ -6,13 +6,12 @@ import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { FaLock } from 'react-icons/fa';
 
 import Layout from '@/components/Layout';
 import Section from '@/components/Section';
 import ErrorAlert from '@/components/common/ErrorAlert';
-import { PlayableMedia } from '@/components/common/PlayableMedia';
+import InterventionMediaItem, { MediaOpenLink } from '@/components/common/InterventionMediaItem';
 import { Skeleton } from '@/components/ui/skeleton';
 import apiClient from '@/api/client';
 import authStore from '@/stores/authStore';
@@ -21,12 +20,13 @@ import { patientQuestionnairesStore } from '@/stores/patientQuestionnairesStore'
 import { patientInterventionsLibraryStore } from '@/stores/interventionsLibraryStore';
 import { getDateFnsLocale } from '@/utils/dateLocale';
 import { useRoleAuthGate } from '@/hooks/useRoleAuthGate';
-import { isHttpUrl } from '@/utils/urlUtils';
 import { asRecord, asArrayOrWrap } from '@/utils/typeGuards';
 import {
   getAllMedia,
   getContentTypeIcon,
+  getMediaHref,
   getPlayableUrl,
+  isLinkOnlyMedia,
   type InterventionMedia,
 } from '@/utils/interventions';
 import { useInterventionTranslation } from '@/hooks/useInterventionVariant';
@@ -37,7 +37,6 @@ import CircleCheckFillIcon from '@/assets/icons/circle-check-fill.svg?react';
 import ClockIcon from '@/assets/icons/interventions/clock.svg?react';
 import ExerciseIcon from '@/assets/icons/interventions/exercise.svg?react';
 import EducationIcon from '@/assets/icons/interventions/education.svg?react';
-import OpenExternalIcon from '@/assets/icons/open-external-fill.svg?react';
 import CalendarIcon from '@/assets/icons/calendar-outline.svg?react';
 import FeedbackPopup from '@/components/PatientPage/FeedbackPopup';
 import RescheduleInterventionSheet from '@/components/PatientPage/RescheduleInterventionSheet';
@@ -47,81 +46,64 @@ const asStr = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : Stri
 const norm = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const lower = (v: unknown) => norm(v).toLowerCase();
 
-const getOpenLinkUrl = (m: InterventionMedia): string => {
-  const candidate = norm(m.url || m.embed_url || m.file_url || m.file_path || '');
-  return isHttpUrl(candidate) ? candidate : '';
-};
-
-const OneMedia: React.FC<{ m: InterventionMedia; idx: number }> = ({ m, idx }) => {
-  const { t } = useTranslation();
-  const label = m.title || `${t('Media')} ${idx + 1}`;
-  const playable = getPlayableUrl(m);
-
-  return (
-    <div>
-      {m.media_type === 'pdf' ? (
-        <div className="flex">
-          {isHttpUrl(playable) && (
-            <iframe
-              src={playable}
-              title={label}
-              className="border-0 aspect-[5/7] w-full max-w-96 mx-auto"
-            >
-              <p>{t('Failed to load media, use the link below to open it in a new tab.')}</p>
-            </iframe>
-          )}
-        </div>
-      ) : m.media_type === 'image' ? (
-        <img src={playable} alt={label} className="w-full object-contain rounded-3xl" />
-      ) : (
-        <PlayableMedia
-          m={{
-            kind: m.kind,
-            media_type: m.media_type,
-            url: m.url,
-            embed_url: m.embed_url,
-            file_path: m.file_path,
-            file_url: m.file_url,
-            title: m.title,
-            provider: m.provider,
-          }}
-          label={label}
-          openText={t('Open link')}
-        />
-      )}
-    </div>
-  );
-};
-
 const MediaContent: React.FC<{ mediaList: InterventionMedia[] }> = ({ mediaList }) => {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState('media-0');
 
-  const renderableMedia = mediaList.filter((m) =>
-    ['video', 'audio', 'streaming', 'pdf', 'image'].includes(m.media_type)
+  const urlOf = (m: InterventionMedia) => getMediaHref(m) || getPlayableUrl(m);
+  const sameItem = (a: InterventionMedia, b: InterventionMedia) =>
+    urlOf(a) === urlOf(b) && (a.title || '') === (b.title || '');
+  const media = mediaList.filter(
+    (m, idx, arr) => urlOf(m) && arr.findIndex((o) => sameItem(o, m)) === idx
   );
+  const labelOf = (m: InterventionMedia, idx: number) => m.title || `${t('Media')} ${idx + 1}`;
 
-  if (!renderableMedia.length) return null;
+  if (!media.length) return null;
 
-  if (renderableMedia.length === 1) {
-    return <OneMedia m={renderableMedia[0]} idx={0} />;
+  if (media.length === 1) {
+    const m = media[0];
+    const label = labelOf(m, 0);
+    const linkOnly = isLinkOnlyMedia(m);
+    return (
+      <div>
+        {(m.title || !linkOnly) && (
+          <div className="mb-3 flex items-center gap-3">
+            {m.title ? (
+              <h3 className="m-0 min-w-0 flex-1 text-xl font-semibold text-zinc-800">{m.title}</h3>
+            ) : (
+              <div className="flex-1" />
+            )}
+            {!linkOnly && <MediaOpenLink m={m} label={label} />}
+          </div>
+        )}
+        <InterventionMediaItem m={m} label={label} showLink={linkOnly} fullWidthImage />
+      </div>
+    );
   }
 
   return (
-    <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v || 'media-0')}>
-      <TabsList className="mb-3 h-auto flex-wrap justify-start">
-        {renderableMedia.map((m, idx) => (
-          <TabsTrigger key={idx} value={`media-${idx}`}>
-            {m.title || `${t('Media')} ${idx + 1}`}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      {renderableMedia.map((m, idx) => (
-        <TabsContent key={idx} value={`media-${idx}`}>
-          <OneMedia m={m} idx={idx} />
-        </TabsContent>
-      ))}
-    </Tabs>
+    <ol className="flex flex-col gap-4 list-none p-0 m-0">
+      {media.map((m, idx) => {
+        const label = labelOf(m, idx);
+        const linkOnly = isLinkOnlyMedia(m);
+        return (
+          <li key={idx}>
+            <Card>
+              <div className="mb-3 flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex size-8 flex-none items-center justify-center rounded-full bg-brand/10 text-base font-semibold text-brand"
+                >
+                  {idx + 1}
+                </span>
+                <h3 className="m-0 min-w-0 flex-1 text-xl font-semibold text-zinc-800">{label}</h3>
+                {!linkOnly && <MediaOpenLink m={m} label={label} />}
+              </div>
+              <InterventionMediaItem m={m} label={label} showLink={linkOnly} fullWidthImage />
+            </Card>
+          </li>
+        );
+      })}
+    </ol>
   );
 };
 
@@ -442,24 +424,6 @@ const PatientInterventionDetail: React.FC = observer(() => {
   const contentType = asStr(effectiveItem?.content_type).trim();
   const ContentTypeIcon = contentType ? getContentTypeIcon(contentType) : null;
 
-  const mediaLinks = useMemo(
-    () =>
-      effectiveMediaList
-        // Exclude media types that are already shown as embedded players in MediaContent
-        // (video, audio, streaming) to prevent showing a redundant "Open link" button
-        // alongside an already-working player.
-        .filter((m) => !['video', 'audio', 'streaming'].includes(m.media_type))
-        .map((m, idx) => {
-          const label = m.title || `${t('Media')} ${idx + 1}`;
-          const href = getOpenLinkUrl(m);
-          const text = m.media_type === 'pdf' ? t('Open PDF') : t('Open link');
-          return { href, label, text };
-        })
-        .filter((x) => Boolean(x.href))
-        .filter((x, idx, arr) => arr.findIndex((y) => y.href === x.href) === idx),
-    [effectiveMediaList, t]
-  );
-
   if (loading) return null;
 
   if (!effectiveItem) {
@@ -588,17 +552,17 @@ const PatientInterventionDetail: React.FC = observer(() => {
                     {effectiveItem.intervention.aim ? t(effectiveItem.intervention.aim) : null}
                   </span>
                 </Badge>
-                {effectiveIsPrivate && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-zinc-800 -mb-4">
-                        <FaLock />
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent>{t('Private intervention')}</TooltipContent>
-                  </Tooltip>
-                )}
-                <div className="font-bold text-2xl leading-7 text-zinc-800">
+                <div className="flex items-center gap-2 font-bold text-2xl leading-7 text-zinc-800">
+                  {effectiveIsPrivate && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="flex-none text-xl" aria-label={t('Private intervention')}>
+                          <FaLock />
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent>{t('Private intervention')}</TooltipContent>
+                    </Tooltip>
+                  )}
                   {titleLang ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -607,7 +571,7 @@ const PatientInterventionDetail: React.FC = observer(() => {
                       <TooltipContent>{titleRaw}</TooltipContent>
                     </Tooltip>
                   ) : (
-                    titleRaw
+                    <span>{titleRaw}</span>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -644,37 +608,8 @@ const PatientInterventionDetail: React.FC = observer(() => {
                   </Badge>
                 </div>
               </Card>
-            </Section>
 
-            <div ref={mediaRef}>
-              <Section>
-                <MediaContent mediaList={effectiveMediaList} />
-
-                {!!mediaLinks.length && (
-                  <div className="py-2 flex flex-col gap-2">
-                    {mediaLinks.map((link, idx) => (
-                      <a
-                        key={`${link.href}-${idx}`}
-                        href={link.href}
-                        className="no-underline"
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`${link.text}: ${link.label}`}
-                      >
-                        <Button className="w-full">
-                          {link.text}
-                          <OpenExternalIcon aria-hidden="true" />
-                        </Button>
-                      </a>
-                    ))}
-                    {effectiveItem?.provider && (
-                      <span className="text-zinc-500 text-center">
-                        {String(effectiveItem.provider)}
-                      </span>
-                    )}
-                  </div>
-                )}
-
+              {effectiveItem?.description && (
                 <Card className="text-lg text-zinc-500">
                   {detectedLang ? (
                     <Tooltip>
@@ -687,14 +622,28 @@ const PatientInterventionDetail: React.FC = observer(() => {
                     effectiveItem?.description || ''
                   )}
                 </Card>
+              )}
 
-                {effectiveItem?.notes && (
-                  <Card className="text-lg text-zinc-500">
-                    {t('Notes')}: {effectiveItem.notes}
-                  </Card>
-                )}
-              </Section>
-            </div>
+              {effectiveItem?.notes && (
+                <Card className="text-lg text-zinc-500">
+                  {t('Notes')}: {effectiveItem.notes}
+                </Card>
+              )}
+            </Section>
+
+            {(effectiveMediaList.length > 0 || effectiveItem?.provider) && (
+              <div ref={mediaRef}>
+                <Section>
+                  <MediaContent mediaList={effectiveMediaList} />
+
+                  {effectiveItem?.provider && (
+                    <div className="py-2 text-zinc-500 text-center">
+                      {String(effectiveItem.provider)}
+                    </div>
+                  )}
+                </Section>
+              </div>
+            )}
           </div>
         </div>
       </TooltipProvider>

@@ -249,6 +249,28 @@ export const getPlayableUrl = (m?: InterventionMedia | null): string => {
   return '';
 };
 
+/** The first http(s) URL of a media item, for opening it in a new tab. */
+export const getMediaHref = (m?: InterventionMedia | null): string => {
+  if (!m) return '';
+  const candidate = norm(m.url || m.embed_url || m.file_url || m.file_path || '');
+  return isHttpUrl(candidate) ? candidate : '';
+};
+
+export const PLAYABLE_MEDIA_TYPES = ['video', 'audio', 'streaming'];
+
+/** True for media shown only as a link (websites, apps, ...), with nothing to preview. */
+export const isLinkOnlyMedia = (m: InterventionMedia): boolean =>
+  !['pdf', 'image', ...PLAYABLE_MEDIA_TYPES].includes(m.media_type);
+
+/** Where a media item's open link points and what it says, or null when it has none. */
+export const getMediaOpenLink = (
+  m: InterventionMedia
+): { href: string; text: 'Open PDF' | 'Open link' } | null => {
+  const href = ['pdf', 'image'].includes(m.media_type) ? getPlayableUrl(m) : getMediaHref(m);
+  if (!isHttpUrl(href)) return null;
+  return { href, text: m.media_type === 'pdf' ? 'Open PDF' : 'Open link' };
+};
+
 /** Translation key per intervention date status, in legend order. */
 export const DATE_STATUS_LABELS = {
   completed: 'Completed',

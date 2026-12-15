@@ -140,6 +140,20 @@ describe('PlayableMedia', () => {
       expect(screen.getByRole('link', { name: /Open link/i })).toBeInTheDocument();
     });
 
+    it('skips ReactPlayer and plays a direct audio URL in the audio player', () => {
+      render(
+        <PlayableMedia
+          m={baseMedia({ media_type: 'audio', url: 'https://example.com/roar.mp3' })}
+          label="Audio"
+        />
+      );
+      expect(screen.queryByTestId('video-player')).not.toBeInTheDocument();
+      expect(screen.getByTestId('audio-player')).toHaveAttribute(
+        'data-src',
+        'https://example.com/roar.mp3'
+      );
+    });
+
     it('falls through to native mode when neither url nor embed_url is usable', async () => {
       render(
         <PlayableMedia

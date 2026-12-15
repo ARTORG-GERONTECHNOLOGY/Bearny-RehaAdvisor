@@ -1,0 +1,89 @@
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { OpenLinkButton, PlayableMedia } from '@/components/common/PlayableMedia';
+import { Button } from '@/components/ui/button';
+import {
+  getMediaOpenLink,
+  getPlayableUrl,
+  PLAYABLE_MEDIA_TYPES,
+  type InterventionMedia,
+} from '@/utils/interventions';
+import { isHttpUrl } from '@/utils/urlUtils';
+import OpenExternalIcon from '@/assets/icons/open-external-fill.svg?react';
+
+/** A compact open link, for a media item's header. */
+export const MediaOpenLink: React.FC<{ m: InterventionMedia; label: string }> = ({ m, label }) => {
+  const { t } = useTranslation();
+  const link = getMediaOpenLink(m);
+  if (!link) return null;
+
+  return (
+    <Button
+      asChild
+      variant="secondary"
+      className="h-11 flex-none bg-white border-brand px-4 has-[svg]:pr-3 text-base text-brand [&_svg]:size-5"
+    >
+      <a href={link.href} target="_blank" rel="noreferrer" aria-label={`${t(link.text)}: ${label}`}>
+        {t(link.text)}
+        <OpenExternalIcon aria-hidden="true" />
+      </a>
+    </Button>
+  );
+};
+
+/** One intervention media item; with showLink, also its own link to open it in a new tab. */
+const InterventionMediaItem: React.FC<{
+  m: InterventionMedia;
+  label: string;
+  showLink?: boolean;
+  fullWidthImage?: boolean;
+}> = ({ m, label, showLink = true, fullWidthImage = false }) => {
+  const { t } = useTranslation();
+  const playable = getPlayableUrl(m);
+  const link = showLink ? getMediaOpenLink(m) : null;
+  const linkButton = link ? <OpenLinkButton href={link.href} text={link.text} /> : null;
+
+  if (m.media_type === 'pdf') {
+    return (
+      <div>
+        {isHttpUrl(playable) && (
+          <iframe
+            src={playable}
+            title={label}
+            className="border-0 aspect-[5/7] w-full max-w-96 mx-auto block"
+          >
+            <p>{t('Failed to load media, use the link below to open it in a new tab.')}</p>
+          </iframe>
+        )}
+        {linkButton}
+      </div>
+    );
+  }
+
+  if (m.media_type === 'image') {
+    return (
+      <div>
+        <img
+          src={playable}
+          alt={label}
+          loading="lazy"
+          className={
+            fullWidthImage
+              ? 'w-full object-contain rounded-3xl'
+              : 'mx-auto max-w-full h-auto max-h-[420px] object-contain rounded-3xl'
+          }
+        />
+        {linkButton}
+      </div>
+    );
+  }
+
+  if (PLAYABLE_MEDIA_TYPES.includes(m.media_type)) {
+    return <PlayableMedia m={m} label={label} openText={t('Open link')} showOpenLink={showLink} />;
+  }
+
+  return linkButton;
+};
+
+export default InterventionMediaItem;

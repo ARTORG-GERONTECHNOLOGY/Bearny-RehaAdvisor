@@ -1,55 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { PlayableMedia } from '@/components/common/PlayableMedia';
+import InterventionMediaItem, { MediaOpenLink } from '@/components/common/InterventionMediaItem';
 import { Button } from '@/components/ui/button';
-import { getPlayableUrl, type InterventionMedia } from '@/utils/interventions';
-import { isHttpUrl } from '@/utils/urlUtils';
+import { isLinkOnlyMedia, type InterventionMedia } from '@/utils/interventions';
 import ArrowLeftIcon from '@/assets/icons/arrow-left-fill.svg?react';
 import ArrowRightIcon from '@/assets/icons/arrow-right-fill.svg?react';
 
 const MAX_DOTS = 7;
-
-const OneMedia: React.FC<{ m: InterventionMedia; label: string }> = ({ m, label }) => {
-  const { t } = useTranslation();
-  const playable = getPlayableUrl(m);
-
-  if (m.media_type === 'pdf') {
-    return (
-      <>
-        <div className="flex">
-          {isHttpUrl(playable) && (
-            <iframe
-              src={playable}
-              title={label}
-              className="border-0 aspect-[5/7] w-full max-w-96 mx-auto"
-            >
-              <p>{t('Failed to load media, use the link below to open it in a new tab.')}</p>
-            </iframe>
-          )}
-        </div>
-        <Button asChild size="dashboard" variant="secondary">
-          <a href={playable} target="_blank" rel="noreferrer">
-            {t('Open PDF')}
-          </a>
-        </Button>
-      </>
-    );
-  }
-
-  if (m.media_type === 'image') {
-    return (
-      <img
-        src={playable}
-        alt={label}
-        loading="lazy"
-        className="max-w-full h-auto rounded max-h-[420px] object-contain"
-      />
-    );
-  }
-
-  return <PlayableMedia m={m} label={label} openText={t('Open link')} />;
-};
 
 /** Shows an intervention's media one item at a time, with prev/next when there are several. */
 const InterventionMediaViewer: React.FC<{ media: InterventionMedia[] }> = ({ media }) => {
@@ -64,10 +22,19 @@ const InterventionMediaViewer: React.FC<{ media: InterventionMedia[] }> = ({ med
   const index = Math.min(active, total - 1);
   const labelOf = (i: number) => media[i].title || `${t('Media')} ${i + 1}`;
 
+  const linkOnly = isLinkOnlyMedia(media[index]);
   const current = (
     <div className="mb-3">
-      <div className="font-semibold mb-1">{labelOf(index)}</div>
-      <OneMedia key={index} m={media[index]} label={labelOf(index)} />
+      <div className="mb-2 flex items-center gap-2">
+        <div className="min-w-0 flex-1 font-semibold">{labelOf(index)}</div>
+        {!linkOnly && <MediaOpenLink m={media[index]} label={labelOf(index)} />}
+      </div>
+      <InterventionMediaItem
+        key={index}
+        m={media[index]}
+        label={labelOf(index)}
+        showLink={linkOnly}
+      />
     </div>
   );
 

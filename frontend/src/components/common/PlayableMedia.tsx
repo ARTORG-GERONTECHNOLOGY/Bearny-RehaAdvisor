@@ -31,7 +31,7 @@ const isDirectAudio = (u: string) =>
   ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'opus', 'flac'].includes(extOf(u));
 const isDirectVideo = (u: string) => ['mp4', 'webm', 'mov', 'm4v', 'mkv'].includes(extOf(u));
 
-const OpenLinkButton: React.FC<{ href: string; text?: string }> = ({
+export const OpenLinkButton: React.FC<{ href: string; text?: string }> = ({
   href,
   text = 'Open link',
 }) => {
@@ -55,9 +55,13 @@ export const PlayableMedia: React.FC<{
   openText?: string;
   showOpenLink?: boolean;
 }> = ({ m, label, openText = 'Open link', showOpenLink = true }) => {
-  const [mode, setMode] = useState<'iframe' | 'reactplayer' | 'native' | 'link'>(() =>
-    m.embed_url ? 'iframe' : 'reactplayer'
-  );
+  // ReactPlayer renders a direct audio file with no visible controls, so those go native.
+  const [mode, setMode] = useState<'iframe' | 'reactplayer' | 'native' | 'link'>(() => {
+    if (m.embed_url) return 'iframe';
+    return isDirectAudio((m.file_url || m.file_path || m.url || '').trim())
+      ? 'native'
+      : 'reactplayer';
+  });
 
   // Pick the best "openable" link for the button
   const linkUrl = useMemo(() => {
@@ -117,13 +121,15 @@ export const PlayableMedia: React.FC<{
 
     return (
       <div>
-        <ReactPlayer
-          url={rpUrl}
-          width="100%"
-          height="auto"
-          controls
-          onError={() => setMode('native')}
-        />
+        <div className="overflow-hidden rounded-3xl">
+          <ReactPlayer
+            url={rpUrl}
+            width="100%"
+            height="auto"
+            controls
+            onError={() => setMode('native')}
+          />
+        </div>
         {openLink}
       </div>
     );
@@ -158,7 +164,7 @@ export const PlayableMedia: React.FC<{
             src={u}
             controls
             preload="metadata"
-            style={{ width: '100%', borderRadius: 12 }}
+            className="w-full rounded-3xl"
             onError={() => setMode('link')}
           />
           {openLink}

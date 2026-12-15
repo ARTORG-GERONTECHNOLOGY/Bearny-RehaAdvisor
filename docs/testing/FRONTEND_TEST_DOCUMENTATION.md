@@ -47,6 +47,7 @@ frontend/src/__tests__/
 │       ├── ErrorAlert.test.tsx
 │       ├── Footer.test.tsx
 │       ├── InterventionDetailPopup.test.tsx
+│       ├── InterventionMediaItem.test.tsx
 │       ├── InterventionMediaViewer.test.tsx
 │       ├── ForgotPasswordLink.test.tsx
 │       ├── Header.test.tsx
@@ -327,6 +328,14 @@ Component tests verify that React components render correctly and respond to use
     - Translation and its fallback
     - Tags, badges, "Recommended for" and the preview image
     - Closing with Escape and the dialog's close button
+
+- **[InterventionMediaItem.test.tsx](../../../frontend/src/__tests__/components/common/InterventionMediaItem.test.tsx)**
+  - Purpose: Test how one intervention media item renders, on the patient detail page and in the therapist popup
+  - Tested Features:
+    - Player, PDF preview or image, each with its own open link
+    - Websites as an open link only
+    - The compact open link for a media item's header
+    - No link for a URL that isn't http(s)
 
 - **[InterventionMediaViewer.test.tsx](../../../frontend/src/__tests__/components/common/InterventionMediaViewer.test.tsx)**
   - Purpose: Test the media area of the intervention detail popup

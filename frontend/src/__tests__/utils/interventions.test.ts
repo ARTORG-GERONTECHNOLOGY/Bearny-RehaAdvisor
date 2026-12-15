@@ -5,6 +5,9 @@ import {
   getAllMedia,
   getPrimaryMedia,
   getPlayableUrl,
+  getMediaHref,
+  getMediaOpenLink,
+  isLinkOnlyMedia,
   toLangOpts,
   getTypeIcon,
   getContentTypeIcon,
@@ -219,6 +222,55 @@ describe('getPrimaryMedia', () => {
     };
     const m = getPrimaryMedia(item);
     expect(m?.media_type).toBe('video');
+  });
+});
+
+// ─── getMediaHref ─────────────────────────────────────────────────────────────
+
+describe('getMediaHref', () => {
+  it('returns empty string for null', () => {
+    expect(getMediaHref(null)).toBe('');
+  });
+
+  it('prefers url, then embed_url, file_url and file_path', () => {
+    expect(
+      getMediaHref({
+        kind: 'external',
+        media_type: 'website',
+        url: 'https://a.example',
+        embed_url: 'https://b.example',
+      })
+    ).toBe('https://a.example');
+    expect(
+      getMediaHref({ kind: 'file', media_type: 'pdf', file_url: 'https://c.example/doc.pdf' })
+    ).toBe('https://c.example/doc.pdf');
+  });
+
+  it('returns empty string when the URL is not http(s)', () => {
+    expect(getMediaHref({ kind: 'file', media_type: 'pdf', file_path: '/doc.pdf' })).toBe('');
+  });
+});
+
+// ─── isLinkOnlyMedia / getMediaOpenLink ──────────────────────────────────────
+
+describe('media open links', () => {
+  it('treats only media without a preview as link-only', () => {
+    expect(isLinkOnlyMedia({ kind: 'external', media_type: 'website' })).toBe(true);
+    expect(isLinkOnlyMedia({ kind: 'external', media_type: 'image' })).toBe(false);
+    expect(isLinkOnlyMedia({ kind: 'external', media_type: 'audio' })).toBe(false);
+  });
+
+  it('labels a pdf link Open PDF and everything else Open link', () => {
+    expect(
+      getMediaOpenLink({ kind: 'file', media_type: 'pdf', file_url: 'https://e.x/d.pdf' })?.text
+    ).toBe('Open PDF');
+    expect(
+      getMediaOpenLink({ kind: 'external', media_type: 'video', url: 'https://e.x/v.mp4' })?.text
+    ).toBe('Open link');
+  });
+
+  it('returns null without an http(s) URL', () => {
+    expect(getMediaOpenLink({ kind: 'file', media_type: 'pdf', file_path: '/doc.pdf' })).toBeNull();
   });
 });
 

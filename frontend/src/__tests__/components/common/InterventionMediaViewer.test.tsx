@@ -47,20 +47,20 @@ describe('InterventionMediaViewer', () => {
       />
     );
     expect(screen.getByTitle('Media 1').tagName).toBe('IFRAME');
-    expect(screen.getByRole('link', { name: 'Open PDF' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open PDF: Media 1' })).toHaveAttribute(
       'href',
       'https://example.com/doc.pdf'
     );
   });
 
-  it('renders no iframe for a pdf without an http URL', () => {
+  it('renders no iframe and no link for a pdf without an http URL', () => {
     render(
       <InterventionMediaViewer
         media={[{ kind: 'file', media_type: 'pdf', file_path: '/doc.pdf' }]}
       />
     );
     expect(document.querySelector('iframe')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open PDF' })).toBeInTheDocument();
+    expect(screen.queryByText('Open PDF')).not.toBeInTheDocument();
   });
 
   it('renders an image for image media', () => {
