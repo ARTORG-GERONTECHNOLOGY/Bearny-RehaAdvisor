@@ -6,6 +6,7 @@ import {
   getPrimaryMedia,
   getPlayableUrl,
   getMediaHref,
+  getMediaKey,
   getMediaOpenLink,
   isLinkOnlyMedia,
   toLangOpts,
@@ -271,6 +272,19 @@ describe('media open links', () => {
 
   it('returns null without an http(s) URL', () => {
     expect(getMediaOpenLink({ kind: 'file', media_type: 'pdf', file_path: '/doc.pdf' })).toBeNull();
+  });
+});
+
+// ─── getMediaKey ──────────────────────────────────────────────────────────────
+
+describe('getMediaKey', () => {
+  it('changes with the URL, not only with the position', () => {
+    const a = getMediaKey({ kind: 'external', media_type: 'video', url: 'https://a.example' }, 0);
+    const b = getMediaKey({ kind: 'external', media_type: 'video', url: 'https://b.example' }, 0);
+    expect(a).not.toBe(b);
+    expect(
+      getMediaKey({ kind: 'external', media_type: 'video', url: 'https://a.example' }, 1)
+    ).not.toBe(a);
   });
 });
 

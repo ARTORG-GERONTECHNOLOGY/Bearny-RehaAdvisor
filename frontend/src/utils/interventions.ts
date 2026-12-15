@@ -271,6 +271,10 @@ export const getMediaOpenLink = (
   return { href, text: m.media_type === 'pdf' ? 'Open PDF' : 'Open link' };
 };
 
+/** A React key that changes with the media's URL, so a player never keeps another item's state. */
+export const getMediaKey = (m: InterventionMedia, index: number): string =>
+  `${getMediaHref(m) || getPlayableUrl(m)}#${index}`;
+
 /** Translation key per intervention date status, in legend order. */
 export const DATE_STATUS_LABELS = {
   completed: 'Completed',
@@ -426,10 +430,7 @@ export const toLangOpts = (raw: unknown, fallbackTitle?: string): LangOpt[] => {
 
 const isBlank = (v: unknown) => v == null || (typeof v === 'string' && !v.trim());
 
-/**
- * One intervention shape for detail views. Plan entries nest the intervention under
- * `intervention` and carry the title as `intervention_title`; top-level values win unless blank.
- */
+/** Flattens a plan entry's nested `intervention` into one shape; top-level values win unless blank. */
 export const toInterventionView = (item: unknown): UnknownRecord | null => {
   if (!isRecord(item)) return null;
   const { intervention, ...top } = item;

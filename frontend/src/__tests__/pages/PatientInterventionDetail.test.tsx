@@ -319,6 +319,31 @@ describe('PatientInterventionDetail', () => {
     });
   });
 
+  it('leaves out a link-only item without an http(s) URL', async () => {
+    (patientInterventionsStore as any).items = [
+      buildRec({
+        intervention: {
+          _id: 'int-1',
+          aim: 'Exercise',
+          media: [
+            {
+              kind: 'external',
+              media_type: 'video',
+              url: 'https://example.com/v.mp4',
+              title: 'Vid',
+            },
+            { kind: 'file', media_type: 'website', file_path: 'uploads/page.html', title: 'Local' },
+          ],
+        },
+      }),
+    ];
+    render(<PatientInterventionDetail />);
+    await screen.findByText('Morning Stretch');
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Vid' })).toBeInTheDocument();
+    expect(screen.queryByText('Local')).not.toBeInTheDocument();
+  });
+
   it('gives each playable item one compact open link in its card header', async () => {
     (patientInterventionsStore as any).items = [
       buildRec({

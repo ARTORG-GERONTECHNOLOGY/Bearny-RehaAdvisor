@@ -108,6 +108,25 @@ describe('InterventionMediaViewer', () => {
     );
   });
 
+  it('starts the player afresh when the media list changes, e.g. after a language switch', () => {
+    const { rerender } = render(
+      <InterventionMediaViewer
+        media={[{ kind: 'external', media_type: 'audio', url: 'https://example.com/a.mp3' }]}
+      />
+    );
+    expect(screen.getByTestId('audio-player')).toBeInTheDocument();
+
+    rerender(
+      <InterventionMediaViewer
+        media={[{ kind: 'external', media_type: 'video', url: 'https://youtube.com/watch?v=x' }]}
+      />
+    );
+    expect(screen.getByTestId('video-player')).toHaveAttribute(
+      'data-url',
+      'https://youtube.com/watch?v=x'
+    );
+  });
+
   describe('carousel', () => {
     it('shows no carousel controls for a single item', () => {
       render(<InterventionMediaViewer media={[video('Only')]} />);

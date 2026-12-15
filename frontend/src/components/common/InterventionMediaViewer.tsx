@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import InterventionMediaItem, { MediaOpenLink } from '@/components/common/InterventionMediaItem';
 import { Button } from '@/components/ui/button';
-import { isLinkOnlyMedia, type InterventionMedia } from '@/utils/interventions';
+import { getMediaKey, isLinkOnlyMedia, type InterventionMedia } from '@/utils/interventions';
 import ArrowLeftIcon from '@/assets/icons/arrow-left-fill.svg?react';
 import ArrowRightIcon from '@/assets/icons/arrow-right-fill.svg?react';
 
@@ -30,7 +30,7 @@ const InterventionMediaViewer: React.FC<{ media: InterventionMedia[] }> = ({ med
         {!linkOnly && <MediaOpenLink m={media[index]} label={labelOf(index)} />}
       </div>
       <InterventionMediaItem
-        key={index}
+        key={getMediaKey(media[index], index)}
         m={media[index]}
         label={labelOf(index)}
         showLink={linkOnly}

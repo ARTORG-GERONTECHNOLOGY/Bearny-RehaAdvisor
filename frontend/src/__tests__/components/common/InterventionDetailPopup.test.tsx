@@ -177,6 +177,13 @@ describe('InterventionDetailPopup', () => {
     expect(await screen.findByText('Original language: IT')).toBeInTheDocument();
   });
 
+  it('shows the original language even without language buttons', async () => {
+    renderPopup({ item: { title: 'Bare', description: 'Only text', original_language: 'de' } });
+    await screen.findByText('[t] Bare');
+    expect(screen.queryByText('Languages')).not.toBeInTheDocument();
+    expect(screen.getByText('Original language: DE')).toBeInTheDocument();
+  });
+
   it('reads the detail fields from a plan entry', async () => {
     renderPopup({
       item: { ...planEntry, intervention: { ...planEntry.intervention, physical_level: 'high' } },

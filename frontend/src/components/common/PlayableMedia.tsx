@@ -55,6 +55,7 @@ export const PlayableMedia: React.FC<{
   openText?: string;
   showOpenLink?: boolean;
 }> = ({ m, label, openText = 'Open link', showOpenLink = true }) => {
+  const { t } = useTranslation();
   // ReactPlayer renders a direct audio file with no visible controls, so those go native.
   const [mode, setMode] = useState<'iframe' | 'reactplayer' | 'native' | 'link'>(() => {
     if (m.embed_url) return 'iframe';
@@ -70,7 +71,11 @@ export const PlayableMedia: React.FC<{
   }, [m]);
 
   if (!linkUrl) {
-    return <div className="text-muted-foreground text-sm">No playable URL available.</div>;
+    return (
+      <div className="text-muted-foreground text-sm">
+        {t('No playable URL provided for this media item.')}
+      </div>
+    );
   }
 
   const openLink = showOpenLink ? <OpenLinkButton href={linkUrl} text={openText} /> : null;

@@ -147,11 +147,11 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
                     );
                   })}
                 </ButtonGroup>
-                {originalLang && (
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {t('Original language')}: {originalLang}
-                  </div>
-                )}
+              </div>
+            )}
+            {originalLang && (
+              <div className="-mt-2 mb-3 text-xs text-muted-foreground">
+                {t('Original language')}: {originalLang}
               </div>
             )}
 

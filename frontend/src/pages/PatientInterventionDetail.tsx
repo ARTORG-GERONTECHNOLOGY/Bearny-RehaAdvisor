@@ -25,6 +25,8 @@ import {
   getAllMedia,
   getContentTypeIcon,
   getMediaHref,
+  getMediaKey,
+  getMediaOpenLink,
   getPlayableUrl,
   isLinkOnlyMedia,
   type InterventionMedia,
@@ -53,7 +55,10 @@ const MediaContent: React.FC<{ mediaList: InterventionMedia[] }> = ({ mediaList 
   const sameItem = (a: InterventionMedia, b: InterventionMedia) =>
     urlOf(a) === urlOf(b) && (a.title || '') === (b.title || '');
   const media = mediaList.filter(
-    (m, idx, arr) => urlOf(m) && arr.findIndex((o) => sameItem(o, m)) === idx
+    (m, idx, arr) =>
+      urlOf(m) &&
+      (!isLinkOnlyMedia(m) || getMediaOpenLink(m)) &&
+      arr.findIndex((o) => sameItem(o, m)) === idx
   );
   const labelOf = (m: InterventionMedia, idx: number) => m.title || `${t('Media')} ${idx + 1}`;
 
@@ -86,7 +91,7 @@ const MediaContent: React.FC<{ mediaList: InterventionMedia[] }> = ({ mediaList 
         const label = labelOf(m, idx);
         const linkOnly = isLinkOnlyMedia(m);
         return (
-          <li key={idx}>
+          <li key={getMediaKey(m, idx)}>
             <Card>
               <div className="mb-3 flex items-center gap-3">
                 <span

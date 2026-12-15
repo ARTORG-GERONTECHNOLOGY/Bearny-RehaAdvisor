@@ -36,12 +36,12 @@ describe('PlayableMedia', () => {
   describe('no playable URL', () => {
     it('shows a fallback message when no usable URL is present', () => {
       render(<PlayableMedia m={baseMedia({ url: '' })} label="Video" />);
-      expect(screen.getByText('No playable URL available.')).toBeInTheDocument();
+      expect(screen.getByText('No playable URL provided for this media item.')).toBeInTheDocument();
     });
 
     it('shows the fallback message for a non-http URL', () => {
       render(<PlayableMedia m={baseMedia({ url: 'ftp://example.com/file' })} label="Video" />);
-      expect(screen.getByText('No playable URL available.')).toBeInTheDocument();
+      expect(screen.getByText('No playable URL provided for this media item.')).toBeInTheDocument();
     });
 
     it('picks up file_path as the link URL when url/embed_url/file_url are absent', () => {

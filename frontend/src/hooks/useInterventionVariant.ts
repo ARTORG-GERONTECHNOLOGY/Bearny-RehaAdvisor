@@ -78,10 +78,7 @@ export const useInterventionTranslation = (
   return state;
 };
 
-/**
- * Detail-view state for one intervention: language variants (switched by external_id),
- * and the translated title and description. A picked variant is shown as stored.
- */
+/** Language variants and translation for a detail view; a picked variant is shown as stored. */
 export const useInterventionVariant = (item: unknown, show: boolean) => {
   const { i18n } = useTranslation();
   const base = useMemo(() => toInterventionView(item), [item]);
