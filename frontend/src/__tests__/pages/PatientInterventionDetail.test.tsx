@@ -1069,13 +1069,21 @@ describe('PatientInterventionDetail', () => {
     expect(screen.queryByText('App')).not.toBeInTheDocument();
   });
 
-  it('shows a dash as the medium when the content type is missing', async () => {
+  it('leaves out the medium badge when the content type is missing', async () => {
     (patientInterventionsStore as any).items = [
-      buildRec({ intervention: { _id: 'int-1', aim: 'Education', media: [] } }),
+      buildRec({
+        intervention: {
+          _id: 'int-1',
+          aim: 'Education',
+          media: [{ kind: 'external', media_type: 'video', url: 'https://example.com/v.mp4' }],
+        },
+      }),
     ];
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    expect(screen.getByText('-')).toBeInTheDocument();
+    expect(screen.getByTestId('playable-media')).toBeInTheDocument();
+    expect(screen.queryByText('-')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /video/i })).not.toBeInTheDocument();
   });
 
   it('resolves the embed_url for a Spotify streaming media item', async () => {

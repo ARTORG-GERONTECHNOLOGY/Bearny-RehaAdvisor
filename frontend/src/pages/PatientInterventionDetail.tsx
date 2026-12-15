@@ -586,31 +586,33 @@ const PatientInterventionDetail: React.FC = observer(() => {
                       <span className="text-xl">{`${effectiveItem.intervention.duration}min`}</span>
                     </Badge>
                   )}
-                  <Badge
-                    variant="card"
-                    role={effectiveMediaList.length > 0 ? 'button' : undefined}
-                    tabIndex={effectiveMediaList.length > 0 ? 0 : undefined}
-                    onClick={
-                      effectiveMediaList.length > 0
-                        ? () => mediaRef.current?.scrollIntoView({ behavior: 'smooth' })
-                        : undefined
-                    }
-                    onKeyDown={
-                      effectiveMediaList.length > 0
-                        ? (e) =>
-                            e.key === 'Enter' &&
-                            mediaRef.current?.scrollIntoView({ behavior: 'smooth' })
-                        : undefined
-                    }
-                    className={
-                      effectiveMediaList.length > 0
-                        ? 'cursor-pointer lg:cursor-default lg:pointer-events-none'
-                        : ''
-                    }
-                  >
-                    {ContentTypeIcon && <ContentTypeIcon className="w-6 h-6" />}
-                    <span className="text-xl">{contentType ? t(contentType) : '-'}</span>
-                  </Badge>
+                  {contentType && (
+                    <Badge
+                      variant="card"
+                      role={effectiveMediaList.length > 0 ? 'button' : undefined}
+                      tabIndex={effectiveMediaList.length > 0 ? 0 : undefined}
+                      onClick={
+                        effectiveMediaList.length > 0
+                          ? () => mediaRef.current?.scrollIntoView({ behavior: 'smooth' })
+                          : undefined
+                      }
+                      onKeyDown={
+                        effectiveMediaList.length > 0
+                          ? (e) =>
+                              e.key === 'Enter' &&
+                              mediaRef.current?.scrollIntoView({ behavior: 'smooth' })
+                          : undefined
+                      }
+                      className={
+                        effectiveMediaList.length > 0
+                          ? 'cursor-pointer lg:cursor-default lg:pointer-events-none'
+                          : ''
+                      }
+                    >
+                      {ContentTypeIcon && <ContentTypeIcon className="w-6 h-6" />}
+                      <span className="text-xl">{t(contentType)}</span>
+                    </Badge>
+                  )}
                 </div>
               </Card>
 
