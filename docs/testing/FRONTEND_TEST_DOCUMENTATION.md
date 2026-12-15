@@ -334,7 +334,8 @@ Component tests verify that React components render correctly and respond to use
   - Tested Features:
     - Player, PDF preview or image, each with its own open link
     - Websites as an open link only
-    - The compact open link for a media item's header
+    - Images and PDFs at full width on the patient page, and smaller in the popup
+    - The compact open link shown with a media item
     - No link for a URL that isn't http(s)
 
 - **[InterventionMediaViewer.test.tsx](../../../frontend/src/__tests__/components/common/InterventionMediaViewer.test.tsx)**

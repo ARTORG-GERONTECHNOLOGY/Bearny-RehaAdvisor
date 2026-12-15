@@ -70,7 +70,7 @@ const MediaContent: React.FC<{ media: InterventionMedia[]; interventionTitle: st
           m={m}
           label={label}
           showLink={linkOnly}
-          fullWidthImage
+          fullWidth
         />
         {!linkOnly && (
           <div className="mt-3">
@@ -98,7 +98,7 @@ const MediaContent: React.FC<{ media: InterventionMedia[]; interventionTitle: st
                 </span>
                 <h3 className="m-0 min-w-0 flex-1 text-xl font-semibold text-zinc-800">{label}</h3>
               </div>
-              <InterventionMediaItem m={m} label={label} showLink={linkOnly} fullWidthImage />
+              <InterventionMediaItem m={m} label={label} showLink={linkOnly} fullWidth />
               {!linkOnly && (
                 <div className="mt-3">
                   <MediaOpenLink m={m} label={label} />

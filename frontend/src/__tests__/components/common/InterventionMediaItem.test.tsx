@@ -42,7 +42,21 @@ describe('InterventionMediaItem', () => {
       />
     );
     expect(screen.getByTitle('Sheet').tagName).toBe('IFRAME');
+    expect(screen.getByTitle('Sheet')).toHaveAttribute(
+      'src',
+      'https://example.com/doc.pdf#navpanes=0'
+    );
     expect(linkHref('Open PDF')).toBe('https://example.com/doc.pdf');
+  });
+
+  it('keeps a PDF address that already has a #fragment as it is', () => {
+    render(
+      <InterventionMediaItem
+        m={{ kind: 'file', media_type: 'pdf', file_url: 'https://example.com/doc.pdf#page=2' }}
+        label="Sheet"
+      />
+    );
+    expect(screen.getByTitle('Sheet')).toHaveAttribute('src', 'https://example.com/doc.pdf#page=2');
   });
 
   it('renders an image with an open link', () => {
@@ -59,7 +73,7 @@ describe('InterventionMediaItem', () => {
     expect(linkHref('Open link')).toBe('https://example.com/a.png');
   });
 
-  it('caps the image height by default and fills the width with fullWidthImage', () => {
+  it('caps the image height by default and fills the width with fullWidth', () => {
     const m = {
       kind: 'external' as const,
       media_type: 'image' as const,
@@ -68,9 +82,23 @@ describe('InterventionMediaItem', () => {
     const { rerender } = render(<InterventionMediaItem m={m} label="Position" />);
     expect(screen.getByRole('img')).toHaveClass('max-h-[420px]');
 
-    rerender(<InterventionMediaItem m={m} label="Position" fullWidthImage />);
+    rerender(<InterventionMediaItem m={m} label="Position" fullWidth />);
     expect(screen.getByRole('img')).toHaveClass('w-full');
     expect(screen.getByRole('img')).not.toHaveClass('max-h-[420px]');
+  });
+
+  it('keeps a PDF narrow and centred by default and fills the width with fullWidth', () => {
+    const m = {
+      kind: 'file' as const,
+      media_type: 'pdf' as const,
+      file_url: 'https://example.com/doc.pdf',
+    };
+    const { rerender } = render(<InterventionMediaItem m={m} label="Sheet" />);
+    expect(screen.getByTitle('Sheet')).toHaveClass('max-w-96', 'mx-auto');
+
+    rerender(<InterventionMediaItem m={m} label="Sheet" fullWidth />);
+    expect(screen.getByTitle('Sheet')).toHaveClass('w-full');
+    expect(screen.getByTitle('Sheet')).not.toHaveClass('max-w-96');
   });
 
   it('renders only an open link for a website', () => {

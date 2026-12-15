@@ -12,7 +12,7 @@ import {
 import { isHttpUrl } from '@/utils/urlUtils';
 import OpenExternalIcon from '@/assets/icons/open-external-fill.svg?react';
 
-/** A compact open link, for a media item's header. */
+/** A compact open link for a media item, shown next to or below it. */
 export const MediaOpenLink: React.FC<{ m: InterventionMedia; label: string }> = ({ m, label }) => {
   const { t } = useTranslation();
   const link = getMediaOpenLink(m);
@@ -32,13 +32,16 @@ export const MediaOpenLink: React.FC<{ m: InterventionMedia; label: string }> = 
   );
 };
 
+// Chrome's viewer opens its thumbnail sidebar in a wide frame; this keeps it closed.
+const pdfPreviewSrc = (url: string) => (url.includes('#') ? url : `${url}#navpanes=0`);
+
 /** One intervention media item; with showLink, also its own link to open it in a new tab. */
 const InterventionMediaItem: React.FC<{
   m: InterventionMedia;
   label: string;
   showLink?: boolean;
-  fullWidthImage?: boolean;
-}> = ({ m, label, showLink = true, fullWidthImage = false }) => {
+  fullWidth?: boolean;
+}> = ({ m, label, showLink = true, fullWidth = false }) => {
   const { t } = useTranslation();
   const playable = getPlayableUrl(m);
   const link = showLink ? getMediaOpenLink(m) : null;
@@ -49,9 +52,9 @@ const InterventionMediaItem: React.FC<{
       <div>
         {isHttpUrl(playable) && (
           <iframe
-            src={playable}
+            src={pdfPreviewSrc(playable)}
             title={label}
-            className="border-0 aspect-[5/7] w-full max-w-96 mx-auto block"
+            className={`border-0 aspect-[5/7] w-full block ${fullWidth ? '' : 'max-w-96 mx-auto'}`}
           />
         )}
         {linkButton}
@@ -67,7 +70,7 @@ const InterventionMediaItem: React.FC<{
           alt={label}
           loading="lazy"
           className={
-            fullWidthImage
+            fullWidth
               ? 'w-full object-contain rounded-3xl'
               : 'mx-auto max-w-full h-auto max-h-[420px] object-contain rounded-3xl'
           }
