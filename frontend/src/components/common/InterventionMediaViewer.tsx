@@ -13,10 +13,12 @@ const MAX_DOTS = 7;
 const InterventionMediaViewer: React.FC<{ media: InterventionMedia[] }> = ({ media }) => {
   const { t } = useTranslation();
   const [active, setActive] = useState(0);
-  const [shownMedia, setShownMedia] = useState(media);
+  // By content, not identity: a refetch that rebuilds the same list keeps the current slide.
+  const signature = media.map((m, i) => `${getMediaKey(m, i)}:${m.title || ''}`).join('|');
+  const [shownSignature, setShownSignature] = useState(signature);
   // Reset during render, so a new list never draws an item at the old position.
-  if (shownMedia !== media) {
-    setShownMedia(media);
+  if (shownSignature !== signature) {
+    setShownSignature(signature);
     setActive(0);
   }
 

@@ -191,6 +191,18 @@ describe('InterventionMediaViewer', () => {
       expect(screen.getByText('D')).toBeInTheDocument();
     });
 
+    it('keeps the current item when the same list is rebuilt, e.g. after a refetch', () => {
+      const { rerender } = render(
+        <InterventionMediaViewer media={[video('A', 0), video('B', 1), video('C', 2)]} />
+      );
+      fireEvent.click(screen.getByTestId('media-dot-2'));
+
+      rerender(<InterventionMediaViewer media={[video('A', 0), video('B', 1), video('C', 2)]} />);
+
+      expect(screen.getByText('3 / 3')).toBeInTheDocument();
+      expect(screen.getByText('C')).toBeInTheDocument();
+    });
+
     it('goes back to the first item when the media list changes', () => {
       const { rerender } = render(
         <InterventionMediaViewer media={[video('A', 0), video('B', 1)]} />

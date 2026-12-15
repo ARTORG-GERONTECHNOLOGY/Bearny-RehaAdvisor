@@ -234,6 +234,17 @@ describe('getMediaHref', () => {
     expect(getMediaHref(null)).toBe('');
   });
 
+  it('skips a filled field without http(s) and takes the next web address', () => {
+    expect(
+      getMediaHref({
+        kind: 'external',
+        media_type: 'video',
+        url: 'www.youtube.com/watch?v=x',
+        embed_url: 'https://www.youtube.com/embed/x',
+      })
+    ).toBe('https://www.youtube.com/embed/x');
+  });
+
   it('prefers url, then embed_url, file_url and file_path', () => {
     expect(
       getMediaHref({

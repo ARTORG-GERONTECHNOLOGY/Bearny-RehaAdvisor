@@ -66,8 +66,10 @@ export const PlayableMedia: React.FC<{
 
   // Pick the best "openable" link for the button
   const linkUrl = useMemo(() => {
-    const u = (m.url || m.embed_url || m.file_url || m.file_path || '').trim();
-    return u && isHttpUrl(u) ? u : '';
+    return (
+      [m.url, m.embed_url, m.file_url, m.file_path].map((u) => (u || '').trim()).find(isHttpUrl) ||
+      ''
+    );
   }, [m]);
 
   if (!linkUrl) {

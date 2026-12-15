@@ -65,6 +65,23 @@ describe('PlayableMedia', () => {
   // iframe mode (embed_url present)
   // ------------------------------------------------------------------
   describe('iframe mode', () => {
+    it('plays the embed_url when the url has no http(s)', () => {
+      render(
+        <PlayableMedia
+          m={baseMedia({
+            url: 'www.youtube.com/watch?v=x',
+            embed_url: 'https://www.youtube.com/embed/x',
+          })}
+          label="My Video"
+        />
+      );
+      expect(screen.queryByText('No playable URL provided for this media item.')).toBeNull();
+      expect(screen.getByTitle('My Video')).toHaveAttribute(
+        'src',
+        'https://www.youtube.com/embed/x'
+      );
+    });
+
     it('renders an iframe for a valid embed_url', () => {
       render(
         <PlayableMedia

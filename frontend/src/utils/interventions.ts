@@ -248,8 +248,7 @@ export const getPlayableUrl = (m?: InterventionMedia | null): string => {
 /** The first http(s) URL of a media item, for opening it in a new tab. */
 export const getMediaHref = (m?: InterventionMedia | null): string => {
   if (!m) return '';
-  const candidate = norm(m.url || m.embed_url || m.file_url || m.file_path || '');
-  return isHttpUrl(candidate) ? candidate : '';
+  return [m.url, m.embed_url, m.file_url, m.file_path].map((u) => norm(u)).find(isHttpUrl) || '';
 };
 
 export const PLAYABLE_MEDIA_TYPES = ['video', 'audio', 'streaming'];
