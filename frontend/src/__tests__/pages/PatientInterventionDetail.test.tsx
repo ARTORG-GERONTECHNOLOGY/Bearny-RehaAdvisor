@@ -312,7 +312,7 @@ describe('PatientInterventionDetail', () => {
         buildRec({ intervention: { _id: 'int-1', aim: 'Exercise', media: [media] } }),
       ]);
 
-    it('shows its title and the compact open link above it, without a card or number', async () => {
+    it('shows its title, then the media, then the compact open link, without a card or number', async () => {
       single({
         kind: 'external',
         media_type: 'video',
@@ -327,6 +327,13 @@ describe('PatientInterventionDetail', () => {
         'href',
         'https://example.com/v.mp4'
       );
+      const order = [
+        screen.getByRole('heading', { level: 3, name: 'Warm-up' }),
+        screen.getByTestId('playable-media'),
+        screen.getByRole('link', { name: 'Open link: Warm-up' }),
+      ];
+      expect(order[0].compareDocumentPosition(order[1])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(order[1].compareDocumentPosition(order[2])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
     });
 
@@ -408,7 +415,7 @@ describe('PatientInterventionDetail', () => {
     expect(screen.getByText('Website').closest('[role="button"]')).toBeNull();
   });
 
-  it('gives each playable item one compact open link in its card header', async () => {
+  it('gives each playable item one compact open link below its media', async () => {
     (patientInterventionsStore as any).items = [
       buildRec({
         intervention: {
@@ -447,6 +454,16 @@ describe('PatientInterventionDetail', () => {
       'Open link: Aud',
       'Open link: Stream',
     ]);
+    // Each card shows its link after its media.
+    const players = screen.getAllByTestId('playable-media');
+    players.forEach((player, i) =>
+      expect(player.compareDocumentPosition(links[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+    players
+      .slice(1)
+      .forEach((player, i) =>
+        expect(links[i].compareDocumentPosition(player)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      );
   });
 
   it('toggles completion and opens intervention feedback when marked done', async () => {

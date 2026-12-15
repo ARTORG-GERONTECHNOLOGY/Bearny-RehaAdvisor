@@ -64,16 +64,7 @@ const MediaContent: React.FC<{ media: InterventionMedia[]; interventionTitle: st
     const heading = lower(m.title) !== lower(interventionTitle) ? norm(m.title) : '';
     return (
       <div>
-        {(heading || !linkOnly) && (
-          <div className="mb-3 flex items-center gap-3">
-            {heading ? (
-              <h3 className="m-0 min-w-0 flex-1 text-xl font-semibold text-zinc-800">{heading}</h3>
-            ) : (
-              <div className="flex-1" />
-            )}
-            {!linkOnly && <MediaOpenLink m={m} label={label} />}
-          </div>
-        )}
+        {heading && <h3 className="mb-3 text-xl font-semibold text-zinc-800">{heading}</h3>}
         <InterventionMediaItem
           key={getMediaKey(m, 0)}
           m={m}
@@ -81,6 +72,11 @@ const MediaContent: React.FC<{ media: InterventionMedia[]; interventionTitle: st
           showLink={linkOnly}
           fullWidthImage
         />
+        {!linkOnly && (
+          <div className="mt-3">
+            <MediaOpenLink m={m} label={label} />
+          </div>
+        )}
       </div>
     );
   }
@@ -101,9 +97,13 @@ const MediaContent: React.FC<{ media: InterventionMedia[]; interventionTitle: st
                   {idx + 1}
                 </span>
                 <h3 className="m-0 min-w-0 flex-1 text-xl font-semibold text-zinc-800">{label}</h3>
-                {!linkOnly && <MediaOpenLink m={m} label={label} />}
               </div>
               <InterventionMediaItem m={m} label={label} showLink={linkOnly} fullWidthImage />
+              {!linkOnly && (
+                <div className="mt-3">
+                  <MediaOpenLink m={m} label={label} />
+                </div>
+              )}
             </Card>
           </li>
         );
