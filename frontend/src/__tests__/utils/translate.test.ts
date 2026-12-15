@@ -44,6 +44,71 @@ describe('translateText', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
+  it('returns the text without any request when the known source language is the target', async () => {
+    const result = await translateText('Was ist COPD?', 'en');
+
+    expect(result).toEqual({ translatedText: 'Was ist COPD?', detectedSourceLanguage: 'en' });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('skips detection and translates from the known source language', async () => {
+    mockFetch.mockResolvedValueOnce(makeJsonResponse({ translatedText: 'Organ transplantation' }));
+
+    const result = await translateText('Organtransplantation', 'de');
+
+    expect(result).toEqual({
+      translatedText: 'Organ transplantation',
+      detectedSourceLanguage: 'de',
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, options] = mockFetch.mock.calls[0];
+    expect(url).toBe('/translate/translate');
+    expect(JSON.parse(options.body)).toMatchObject({ source: 'de', target: 'en' });
+  });
+
+  it('accepts a supported code regardless of case', async () => {
+    const result = await translateText('Fitbit wear & charge', ' EN ');
+
+    expect(result.detectedSourceLanguage).toBe('en');
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('falls back to detection for a language name that starts like a supported code', async () => {
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse([{ language: 'de' }]))
+      .mockResolvedValueOnce(makeJsonResponse({ translatedText: 'Breathing exercises' }));
+
+    const result = await translateText('Atemübungen 2', 'deutsch');
+
+    expect(result).toEqual({ translatedText: 'Breathing exercises', detectedSourceLanguage: 'de' });
+    expect(mockFetch.mock.calls[0][0]).toBe('/translate/detect');
+  });
+
+  it('falls back to detection when the stored language is not a supported code', async () => {
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse([{ language: 'de' }]))
+      .mockResolvedValueOnce(makeJsonResponse({ translatedText: 'Breathing exercises' }));
+
+    const result = await translateText('Atemübungen', 'german');
+
+    expect(result).toEqual({ translatedText: 'Breathing exercises', detectedSourceLanguage: 'de' });
+    expect(mockFetch.mock.calls[0][0]).toBe('/translate/detect');
+    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toMatchObject({ source: 'de' });
+  });
+
+  it('does not reuse a detected-language result for a call with a known source', async () => {
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse([{ language: 'fr' }]))
+      .mockResolvedValueOnce(makeJsonResponse({ translatedText: 'Organisation' }))
+      .mockResolvedValueOnce(makeJsonResponse({ translatedText: 'Organ transplantation' }));
+
+    await translateText('Organtransplantation2');
+    const result = await translateText('Organtransplantation2', 'de');
+
+    expect(result.translatedText).toBe('Organ transplantation');
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
   it('falls back to "unknown" when detect response is empty', async () => {
     mockFetch
       .mockResolvedValueOnce(makeJsonResponse([]))

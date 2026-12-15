@@ -89,8 +89,9 @@ def test_add_new_intervention_invalid_taxonomy_json_and_patient_types_json():
     base = {
         "title": "X",
         "description": "Y",
-        "contentType": "Video",
+        "contentType": "video",
         "duration": "10",
+        "language": "en",
         "media": json.dumps(
             [
                 {
@@ -124,8 +125,9 @@ def test_add_new_intervention_private_requires_valid_patient():
         data={
             "title": "Private one",
             "description": "D",
-            "contentType": "Video",
+            "contentType": "video",
             "duration": "10",
+            "language": "en",
             "isPrivate": "true",
             "media": json.dumps(
                 [
@@ -147,8 +149,9 @@ def test_add_new_intervention_private_requires_valid_patient():
         data={
             "title": "Private two",
             "description": "D",
-            "contentType": "Video",
+            "contentType": "video",
             "duration": "10",
+            "language": "en",
             "isPrivate": "true",
             "patientId": str(ObjectId()),
             "media": json.dumps(
@@ -173,21 +176,24 @@ def test_add_new_intervention_media_validation_branches():
         data={
             "title": "A",
             "description": "B",
-            "contentType": "Video",
+            "contentType": "video",
             "duration": "10",
+            "language": "en",
             "media": json.dumps([{"kind": "bad", "media_type": "video", "url": "https://example.com"}]),
         },
         HTTP_AUTHORIZATION="Bearer test",
     )
     assert resp_bad_kind.status_code == 400
+    assert "media[0].kind" in resp_bad_kind.json()["field_errors"]
 
     resp_bad_type = client.post(
         "/api/interventions/add/",
         data={
             "title": "A2",
             "description": "B2",
-            "contentType": "Video",
+            "contentType": "video",
             "duration": "10",
+            "language": "en",
             "media": json.dumps(
                 [
                     {
@@ -201,19 +207,22 @@ def test_add_new_intervention_media_validation_branches():
         HTTP_AUTHORIZATION="Bearer test",
     )
     assert resp_bad_type.status_code == 400
+    assert "media[0].media_type" in resp_bad_type.json()["field_errors"]
 
     resp_file_without_path = client.post(
         "/api/interventions/add/",
         data={
             "title": "A3",
             "description": "B3",
-            "contentType": "Video",
+            "contentType": "video",
             "duration": "10",
+            "language": "en",
             "media": json.dumps([{"kind": "file", "media_type": "video"}]),
         },
         HTTP_AUTHORIZATION="Bearer test",
     )
     assert resp_file_without_path.status_code == 400
+    assert "media[0].file_path" in resp_file_without_path.json()["field_errors"]
 
 
 def test_list_intervention_diagnoses_all_flag_and_specific_flag():

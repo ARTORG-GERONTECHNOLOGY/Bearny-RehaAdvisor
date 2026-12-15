@@ -4,6 +4,7 @@ import apiClient from '@/api/client';
 import authStore from '@/stores/authStore';
 import { PatientComment, PatientType } from '@/types';
 import { extractApiErrorWithDetails, toStr } from '@/utils/apiErrorMessages';
+import { SessionCache } from '@/utils/sessionCache';
 
 export type SortKey =
   | 'ampel'
@@ -21,6 +22,8 @@ export type RedcapCandidate = {
   identifier: string;
   dag?: string;
 };
+
+const patientsCache = new SessionCache('therapistPatientsStore');
 
 const redcapKey = (c: RedcapCandidate) => `${c.project}::${(c.identifier || '').trim()}`;
 
@@ -59,11 +62,6 @@ export class TherapistPatientsStore {
   showFlagCommentsModal = false;
   flagCommentsPatientId: string | null = null;
   flagCommentsPatientName = '';
-  comments: PatientComment[] = [];
-  commentsLoading = false;
-  commentsError = '';
-  commentSubmitting = false;
-  newCommentText = '';
 
   // filters
   searchTerm = '';
@@ -86,6 +84,21 @@ export class TherapistPatientsStore {
       { fetchGeneration: false },
       { autoBind: true }
     );
+    // Skips the skeleton on revisits; fetchPatients still refreshes the list.
+    const cached = patientsCache.get<PatientType[]>(authStore.getStoredUserId());
+    if (Array.isArray(cached)) {
+      this.patients = cached;
+      this.hasLoaded = true;
+    }
+  }
+
+  private saveToCache() {
+    const therapistId = authStore.getStoredUserId();
+    if (therapistId) patientsCache.set(therapistId, this.patients);
+  }
+
+  private clearCache() {
+    patientsCache.remove(authStore.getStoredUserId());
   }
 
   // -------------------------
@@ -293,6 +306,7 @@ export class TherapistPatientsStore {
           target.flagged_at = data.flagged_at ?? null;
           target.flagged_by = data.flagged_by ?? '';
         }
+        this.saveToCache();
       });
     } catch (err: unknown) {
       const { message } = extractApiErrorWithDetails(err, t('Failed to update flag.'));
@@ -309,89 +323,25 @@ export class TherapistPatientsStore {
   // -------------------------
   // ✅ Flag + comments modal
   // -------------------------
-  openFlagComments(patient: PatientType, t: (key: string) => string) {
+  openFlagComments(patient: PatientType) {
     this.showFlagCommentsModal = true;
     this.flagCommentsPatientId = patient._id;
     this.flagCommentsPatientName = `${patient.first_name || ''} ${patient.name || ''}`.trim();
-    this.comments = [];
-    this.commentsError = '';
-    this.newCommentText = '';
-    void this.fetchComments(t);
   }
 
   closeFlagComments() {
     this.showFlagCommentsModal = false;
     this.flagCommentsPatientId = null;
     this.flagCommentsPatientName = '';
-    this.comments = [];
-    this.commentsError = '';
-    this.newCommentText = '';
   }
 
-  setNewCommentText(v: string) {
-    this.newCommentText = v;
-  }
-
-  async fetchComments(t: (key: string) => string) {
-    const patientId = this.flagCommentsPatientId;
-    if (!patientId) return;
-
-    this.commentsLoading = true;
-    this.commentsError = '';
-
-    try {
-      const res = await apiClient.get(`/patients/${patientId}/comments/`);
-      const data = res.data as { comments?: PatientComment[] };
-
-      runInAction(() => {
-        // A response for a patient the modal moved off must not render under the current one.
-        if (this.flagCommentsPatientId !== patientId) return;
-        this.comments = Array.isArray(data.comments) ? data.comments : [];
-      });
-    } catch (err: unknown) {
-      const { message } = extractApiErrorWithDetails(err, t('Failed to load comments.'));
-      runInAction(() => {
-        if (this.flagCommentsPatientId !== patientId) return;
-        this.commentsError = message;
-      });
-    } finally {
-      // Safe to scope: openFlagComments always refetches, so this can't strand the spinner.
-      runInAction(() => {
-        if (this.flagCommentsPatientId === patientId) this.commentsLoading = false;
-      });
-    }
-  }
-
-  async addComment(t: (key: string) => string) {
-    const patientId = this.flagCommentsPatientId;
-    const text = this.newCommentText.trim();
-    if (!patientId || !text || this.commentSubmitting) return;
-
-    this.commentSubmitting = true;
-    this.commentsError = '';
-
-    try {
-      const res = await apiClient.post(`/patients/${patientId}/comments/`, { text });
-      const data = res.data as { comments?: PatientComment[] };
-
-      runInAction(() => {
-        // The POST response carries the full list, so it leaks across patients the same way a read does.
-        if (this.flagCommentsPatientId !== patientId) return;
-        this.comments = Array.isArray(data.comments) ? data.comments : this.comments;
-        this.newCommentText = '';
-      });
-    } catch (err: unknown) {
-      const { message } = extractApiErrorWithDetails(err, t('Failed to add comment.'));
-      runInAction(() => {
-        if (this.flagCommentsPatientId !== patientId) return;
-        this.commentsError = message;
-      });
-    } finally {
-      // Unscoped on purpose: nothing else clears it, and addComment won't run while it is set.
-      runInAction(() => {
-        this.commentSubmitting = false;
-      });
-    }
+  // Keeps the row's comments badge in step with what the modal just loaded or posted.
+  updateCommentSummary(patientId: string, comments: PatientComment[]) {
+    const target = this.patients.find((p) => p._id === patientId);
+    if (!target) return;
+    target.comment_count = comments.length;
+    target.last_comment_at = comments[0]?.created_at ?? null;
+    this.saveToCache();
   }
 
   // -------------------------
@@ -434,6 +384,7 @@ export class TherapistPatientsStore {
           this.error = message;
           this.errorDetails = details;
           this.patients = [];
+          this.clearCache();
         });
         return;
       }
@@ -450,6 +401,7 @@ export class TherapistPatientsStore {
 
       runInAction(() => {
         this.patients = sorted;
+        this.saveToCache();
       });
     } catch (err: unknown) {
       // Without this a stale failure would blank a list a newer fetch already filled.
@@ -462,6 +414,7 @@ export class TherapistPatientsStore {
         this.error = message;
         this.errorDetails = details;
         this.patients = [];
+        this.clearCache();
       });
     } finally {
       // `finally` runs even on the early returns above, so the newer call keeps ownership.

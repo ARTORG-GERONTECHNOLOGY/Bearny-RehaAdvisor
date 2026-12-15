@@ -1712,13 +1712,14 @@ components:
           $ref: '#/components/schemas/ThresholdValues'
     AddInterventionRequest:
       type: object
-      required: [title, description, contentType, duration]
+      required: [title, description, contentType, duration, language]
       additionalProperties: true
       properties:
         title: { type: string }
         description: { type: string }
         contentType: { type: string }
         duration: { type: integer }
+        language: { type: string, enum: [de, en, fr, it, nl, pt] }
         media:
           oneOf:
             - type: string

@@ -88,3 +88,30 @@ describe('t() keys used in the app exist in every language file', () => {
     expect(missing).toHaveLength(0);
   });
 });
+
+const backendConfigPath = path.resolve(__dirname, '../../../../backend/config.json');
+// The dev frontend container mounts only ./frontend; in CI (full checkout) a missing file must fail.
+const describeBackendConfig =
+  fs.existsSync(backendConfigPath) || process.env.CI ? describe : describe.skip;
+
+// Content types are rendered with t(content_type), so each one in the backend config needs a key.
+describeBackendConfig(
+  'content types from the backend config have a key in every language file',
+  () => {
+    let contentTypes: string[] = [];
+
+    beforeAll(() => {
+      contentTypes = JSON.parse(fs.readFileSync(backendConfigPath, 'utf-8')).RecomendationInfo
+        .types;
+    });
+
+    it('reads the content types from the backend config', () => {
+      expect(contentTypes.length).toBeGreaterThan(0);
+    });
+
+    it.each(langs)('%s has a key for every content type', (lang) => {
+      const missing = contentTypes.filter((type) => !(type in files[lang]));
+      expect(missing).toEqual([]);
+    });
+  }
+);

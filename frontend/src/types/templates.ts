@@ -19,6 +19,7 @@ export type TemplateItem = {
     _id: string;
     external_id?: string | null;
     title: string;
+    language?: string | null;
     duration?: number;
     content_type?: string;
     tags?: string[];

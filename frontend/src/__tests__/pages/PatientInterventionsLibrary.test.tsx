@@ -147,6 +147,7 @@ describe('PatientInterventionsLibrary', () => {
         id: '1',
         title: 'Morning Stretch',
         intervention_title: 'Morning Stretch',
+        language: 'en',
         aims: ['exercise'],
         content_type: 'video',
         duration: 10,
@@ -170,7 +171,7 @@ describe('PatientInterventionsLibrary', () => {
     });
 
     await waitFor(() => {
-      expect(mockTranslateText).toHaveBeenCalledWith('Morning Stretch');
+      expect(mockTranslateText).toHaveBeenCalledWith('Morning Stretch', 'en');
     });
 
     await waitFor(() => {
@@ -384,7 +385,7 @@ describe('PatientInterventionsLibrary', () => {
     render(<PatientInterventionsLibrary />);
 
     await waitFor(() => {
-      expect(mockTranslateText).toHaveBeenCalledWith('Morning Stretch');
+      expect(mockTranslateText).toHaveBeenCalledWith('Morning Stretch', 'en');
     });
 
     await waitFor(() => {
@@ -422,18 +423,18 @@ describe('PatientInterventionsLibrary', () => {
   });
 
   it('reads a corrupted translation cache without crashing, falling back to a live fetch', async () => {
-    sessionStorage.setItem('intervention_title_translations_v1', 'not-json{{');
+    sessionStorage.setItem('intervention_title_translations_v2', 'not-json{{');
 
     render(<PatientInterventionsLibrary />);
 
     await waitFor(() => {
-      expect(mockTranslateText).toHaveBeenCalledWith('Morning Stretch');
+      expect(mockTranslateText).toHaveBeenCalledWith('Morning Stretch', 'en');
     });
   });
 
   it('uses a cached translated title from sessionStorage without re-fetching it', async () => {
     sessionStorage.setItem(
-      'intervention_title_translations_v1',
+      'intervention_title_translations_v2',
       JSON.stringify({ 'en:1': { title: 'Cached Title', lang: null } })
     );
 
@@ -454,7 +455,7 @@ describe('PatientInterventionsLibrary', () => {
 
   it('caches a successful translation but not a failed one', async () => {
     mockStore.visibleItemsForPatient = [
-      { _id: '1', id: '1', title: 'Morning Stretch' },
+      { _id: '1', id: '1', title: 'Morning Stretch', language: 'en' },
       { _id: '2', id: '2', title: 'Evening Walk' },
     ];
     mockTranslateText
@@ -471,7 +472,7 @@ describe('PatientInterventionsLibrary', () => {
     render(<PatientInterventionsLibrary />);
 
     const readCache = () =>
-      JSON.parse(sessionStorage.getItem('intervention_title_translations_v1') ?? '{}');
+      JSON.parse(sessionStorage.getItem('intervention_title_translations_v2') ?? '{}');
 
     await waitFor(() => {
       expect(readCache()['en:1']).toEqual({ title: 'Morgendehnung', lang: 'en' });

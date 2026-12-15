@@ -49,6 +49,8 @@ export interface PatientType {
   flagged?: boolean;
   flagged_at?: string | null;
   flagged_by?: string;
+  comment_count?: number;
+  last_comment_at?: string | null;
 }
 
 export interface PatientComment {
@@ -113,6 +115,7 @@ export interface RehabPlanResponse {
 export interface Intervention {
   _id: string;
   title: string;
+  language?: string;
   description?: string;
   content_type: string;
   patient_types?: {

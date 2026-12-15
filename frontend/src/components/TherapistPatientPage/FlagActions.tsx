@@ -6,6 +6,7 @@ import { observer } from 'mobx-react-lite';
 
 import type { PatientType } from '@/types';
 import type { TherapistPatientsStore } from '@/stores/therapistPatientsStore';
+import commentsSeenStore from '@/stores/commentsSeenStore';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { fmtDateTime, getPatientMongoId } from '@/utils/patientStatus';
 
@@ -29,8 +30,14 @@ const FlagActions: React.FC<Props> = observer(({ patient, store }) => {
         .join('\n')
     : String(t('Flag patient'));
 
+  const commentCount = patient.comment_count ?? 0;
+  const hasNewComments = commentsSeenStore.hasUnseen(mongoId, patient.last_comment_at);
+  const commentsTip = hasNewComments
+    ? `${t('View comments')}\n${t('New comments')}`
+    : String(t('View comments'));
+
   return (
-    <div className="flex items-center justify-center gap-1">
+    <div className="flex items-center gap-1">
       <Tooltip>
         <TooltipTrigger asChild>
           <button
@@ -59,14 +66,23 @@ const FlagActions: React.FC<Props> = observer(({ patient, store }) => {
             aria-label={String(t('View comments'))}
             onClick={(e) => {
               e.stopPropagation();
-              store.openFlagComments(patient, t);
+              store.openFlagComments(patient);
             }}
-            className="p-1 rounded hover:bg-back text-muted-foreground"
+            className="relative flex items-center gap-1 p-1 rounded hover:bg-back text-muted-foreground"
           >
             <MessageSquare className="h-4 w-4" />
+            <span className="min-w-6 text-left text-xs">
+              {commentCount > 0 ? `(${commentCount})` : ''}
+            </span>
+            {hasNewComments && (
+              <span
+                data-testid="new-comments-dot"
+                className="absolute top-0.5 left-4 h-2 w-2 rounded-full bg-yellow"
+              />
+            )}
           </button>
         </TooltipTrigger>
-        <TooltipContent>{String(t('View comments'))}</TooltipContent>
+        <TooltipContent className="whitespace-pre-line">{commentsTip}</TooltipContent>
       </Tooltip>
     </div>
   );

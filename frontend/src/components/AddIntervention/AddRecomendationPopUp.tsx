@@ -75,7 +75,7 @@ const defaultFormData = {
   contentType: '' as string,
 
   // NEW model fields
-  language: 'en',
+  language: '',
   externalId: '',
   provider: '',
 
@@ -470,7 +470,7 @@ const AddInterventionPopup: React.FC<AddInterventionPopupProps> = observer(
         payload.append('duration', String(cleaned.duration || 0));
         payload.append('contentType', String(cleaned.contentType || ''));
 
-        payload.append('language', String(cleaned.language || 'en'));
+        payload.append('language', String(cleaned.language));
         if (cleaned.externalId) payload.append('external_id', String(cleaned.externalId));
         if (cleaned.provider) payload.append('provider', String(cleaned.provider));
 
@@ -587,7 +587,7 @@ const AddInterventionPopup: React.FC<AddInterventionPopupProps> = observer(
                       }
                     >
                       <SelectTrigger id="language">
-                        <SelectValue />
+                        <SelectValue placeholder={t('Select')} />
                       </SelectTrigger>
                       <SelectContent>
                         {langOptions.map((o) => (

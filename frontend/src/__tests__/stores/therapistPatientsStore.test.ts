@@ -4,7 +4,7 @@ import apiClient from '@/api/client';
 jest.mock('@/api/client', () => jest.requireActual('@/__mocks__/api/client'));
 jest.mock('@/stores/authStore', () => ({
   __esModule: true,
-  default: { id: 'therapist-1' },
+  default: { id: 'therapist-1', getStoredUserId: () => 'therapist-1' },
 }));
 
 const t = (key: string) => key;
@@ -24,6 +24,7 @@ describe('TherapistPatientsStore', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    sessionStorage.clear();
     store = new TherapistPatientsStore();
   });
 
@@ -327,6 +328,34 @@ describe('TherapistPatientsStore', () => {
       expect(store.hasLoaded).toBe(true);
     });
 
+    it('seeds a new store from the last fetched list, then refetches to pick up changes', async () => {
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: [makePatient()] });
+      await store.fetchPatients(t);
+
+      const revisit = new TherapistPatientsStore();
+      expect(revisit.hasLoaded).toBe(true);
+      expect(revisit.patients.map((p) => p._id)).toEqual(['p1']);
+
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({
+        data: [makePatient(), makePatient({ _id: 'p2' })],
+      });
+      await revisit.fetchPatients(t);
+
+      expect(revisit.loading).toBe(false);
+      expect(revisit.patients).toHaveLength(2);
+      expect(new TherapistPatientsStore().patients).toHaveLength(2);
+    });
+
+    it('does not seed from a list cached for another therapist', () => {
+      sessionStorage.setItem(
+        'therapistPatientsStore',
+        JSON.stringify({ 'therapist-2': [makePatient()] })
+      );
+      const other = new TherapistPatientsStore();
+      expect(other.hasLoaded).toBe(false);
+      expect(other.patients).toEqual([]);
+    });
+
     it('keeps the current rows visible while refreshing an already-loaded list', async () => {
       (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: [makePatient()] });
       await store.fetchPatients(t);
@@ -425,6 +454,22 @@ describe('TherapistPatientsStore', () => {
       expect(store.errorDetails).toBe('upstream 504');
       expect(store.patients).toEqual([]);
       expect(store.loading).toBe(false);
+    });
+
+    it.each([
+      ['a request failure', () => (apiClient.get as jest.Mock).mockRejectedValueOnce({})],
+      [
+        'a success:false envelope',
+        () => (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: { success: false } }),
+      ],
+    ])('drops the cached list after %s', async (_label, failNextFetch) => {
+      (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: [makePatient()] });
+      await store.fetchPatients(t);
+
+      failNextFetch();
+      await store.fetchPatients(t);
+
+      expect(new TherapistPatientsStore().hasLoaded).toBe(false);
     });
 
     it('stringifies non-string details and falls back to field_errors text', async () => {
@@ -728,6 +773,7 @@ describe('TherapistPatientsStore', () => {
       expect(store.patients[0].flagged_at).toBe('2026-01-01T00:00:00Z');
       expect(store.patients[0].flagged_by).toBe('Dr. House');
       expect(store.togglingFlagIds.has('p1')).toBe(false);
+      expect(new TherapistPatientsStore().patients[0].flagged).toBe(true);
     });
 
     it('unflags an already-flagged patient', async () => {
@@ -769,271 +815,46 @@ describe('TherapistPatientsStore', () => {
   // ------------------------------------------------------------------
   // Flag + comments modal controls
   // ------------------------------------------------------------------
-  describe('openFlagComments / closeFlagComments / setNewCommentText', () => {
-    it('opens the modal for the given patient and triggers a comments fetch', () => {
-      (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: { comments: [] } });
-      const patient = makePatient({ _id: 'p1', first_name: 'Jane', name: 'Doe' });
-
-      store.openFlagComments(patient as any, t);
+  describe('openFlagComments / closeFlagComments', () => {
+    it('opens the modal for the given patient', () => {
+      store.openFlagComments(makePatient() as any);
 
       expect(store.showFlagCommentsModal).toBe(true);
       expect(store.flagCommentsPatientId).toBe('p1');
       expect(store.flagCommentsPatientName).toBe('Jane Doe');
-      expect(apiClient.get).toHaveBeenCalledWith('/patients/p1/comments/');
     });
 
-    it('closeFlagComments resets all modal state back to defaults', () => {
-      store.showFlagCommentsModal = true;
-      store.flagCommentsPatientId = 'p1';
-      store.flagCommentsPatientName = 'Jane Doe';
-      store.comments = [{ text: 'hi', created_at: null, commented_by: 'A' }];
-      store.commentsError = 'oops';
-      store.newCommentText = 'draft';
+    it('closeFlagComments resets the modal state', () => {
+      store.openFlagComments(makePatient() as any);
 
       store.closeFlagComments();
 
       expect(store.showFlagCommentsModal).toBe(false);
       expect(store.flagCommentsPatientId).toBeNull();
       expect(store.flagCommentsPatientName).toBe('');
-      expect(store.comments).toEqual([]);
-      expect(store.commentsError).toBe('');
-      expect(store.newCommentText).toBe('');
-    });
-
-    it('setNewCommentText updates the draft text', () => {
-      store.setNewCommentText('Called patient.');
-      expect(store.newCommentText).toBe('Called patient.');
     });
   });
 
-  // ------------------------------------------------------------------
-  // fetchComments
-  // ------------------------------------------------------------------
-  describe('fetchComments', () => {
-    it('is a no-op without a target patient', async () => {
-      await store.fetchComments(t);
-      expect(apiClient.get).not.toHaveBeenCalled();
+  describe('updateCommentSummary', () => {
+    it("sets the row's count and newest comment time and caches the list", () => {
+      store.patients = [makePatient() as any];
+
+      store.updateCommentSummary('p1', [
+        { text: 'new', created_at: '2026-01-02T00:00:00Z', commented_by: 'A' },
+        { text: 'old', created_at: '2026-01-01T00:00:00Z', commented_by: 'B' },
+      ]);
+
+      expect(store.patients[0].comment_count).toBe(2);
+      expect(store.patients[0].last_comment_at).toBe('2026-01-02T00:00:00Z');
+      expect(new TherapistPatientsStore().patients[0].comment_count).toBe(2);
     });
 
-    it('loads comments for the current modal patient', async () => {
-      store.flagCommentsPatientId = 'p1';
-      (apiClient.get as jest.Mock).mockResolvedValueOnce({
-        data: { comments: [{ text: 'hi', created_at: '2026-01-01T00:00:00Z', commented_by: 'A' }] },
-      });
+    it('ignores a patient that is not in the list', () => {
+      store.patients = [makePatient() as any];
 
-      await store.fetchComments(t);
+      store.updateCommentSummary('other', [{ text: 'x', created_at: null, commented_by: 'A' }]);
 
-      expect(apiClient.get).toHaveBeenCalledWith('/patients/p1/comments/');
-      expect(store.comments).toHaveLength(1);
-      expect(store.commentsLoading).toBe(false);
-    });
-
-    it('defaults to an empty list for an unexpected response shape', async () => {
-      store.flagCommentsPatientId = 'p1';
-      (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: {} });
-
-      await store.fetchComments(t);
-
-      expect(store.comments).toEqual([]);
-    });
-
-    it("does not render one patient's comments under the patient the modal moved on to", async () => {
-      store.flagCommentsPatientId = 'p1';
-
-      let resolveGet: (value: unknown) => void;
-      (apiClient.get as jest.Mock).mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            resolveGet = resolve;
-          })
-      );
-      const stalePromise = store.fetchComments(t);
-
-      // Therapist closes p1 and opens p2 before p1's request comes back.
-      store.closeFlagComments();
-      store.flagCommentsPatientId = 'p2';
-
-      resolveGet!({ data: { comments: [{ text: "p1's clinical note" }] } });
-      await stalePromise;
-
-      expect(store.comments).toEqual([]);
-    });
-
-    it('does not raise a failed load as an error on the patient the modal moved on to', async () => {
-      store.flagCommentsPatientId = 'p1';
-      let rejectGet: (reason: unknown) => void;
-      (apiClient.get as jest.Mock).mockImplementationOnce(
-        () =>
-          new Promise((_resolve, reject) => {
-            rejectGet = reject;
-          })
-      );
-      const stale = store.fetchComments(t);
-
-      store.closeFlagComments();
-      store.flagCommentsPatientId = 'p2';
-
-      rejectGet!({ response: { data: { message: "p1's failure" } } });
-      await stale;
-
-      expect(store.commentsError).toBe('');
-    });
-
-    it("does not clear the new patient's spinner when a stale read settles", async () => {
-      store.flagCommentsPatientId = 'p1';
-      let resolveStale: (value: unknown) => void;
-      (apiClient.get as jest.Mock).mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            resolveStale = resolve;
-          })
-      );
-      const stale = store.fetchComments(t);
-
-      store.flagCommentsPatientId = 'p2';
-      (apiClient.get as jest.Mock).mockImplementationOnce(() => new Promise(() => {}));
-      void store.fetchComments(t);
-      expect(store.commentsLoading).toBe(true);
-
-      resolveStale!({ data: { comments: [] } });
-      await stale;
-
-      expect(store.commentsLoading).toBe(true);
-    });
-
-    it('sets commentsError on failure', async () => {
-      store.flagCommentsPatientId = 'p1';
-      (apiClient.get as jest.Mock).mockRejectedValueOnce({
-        response: { data: { message: 'Server error' } },
-      });
-
-      await store.fetchComments(t);
-
-      expect(store.commentsError).toBe('Server error');
-      expect(store.commentsLoading).toBe(false);
-    });
-  });
-
-  // ------------------------------------------------------------------
-  // addComment
-  // ------------------------------------------------------------------
-  describe('addComment', () => {
-    it('is a no-op without a target patient', async () => {
-      store.newCommentText = 'hello';
-      await store.addComment(t);
-      expect(apiClient.post).not.toHaveBeenCalled();
-    });
-
-    it('is a no-op when the draft text is empty or whitespace', async () => {
-      store.flagCommentsPatientId = 'p1';
-      store.newCommentText = '   ';
-      await store.addComment(t);
-      expect(apiClient.post).not.toHaveBeenCalled();
-    });
-
-    it('is a no-op while a submission is already in flight', async () => {
-      store.flagCommentsPatientId = 'p1';
-      store.newCommentText = 'hello';
-      store.commentSubmitting = true;
-      await store.addComment(t);
-      expect(apiClient.post).not.toHaveBeenCalled();
-    });
-
-    it('posts the trimmed text, updates comments from the response, and clears the draft', async () => {
-      store.flagCommentsPatientId = 'p1';
-      store.newCommentText = '  Called patient.  ';
-      (apiClient.post as jest.Mock).mockResolvedValueOnce({
-        data: {
-          comments: [
-            { text: 'Called patient.', created_at: '2026-01-01T00:00:00Z', commented_by: 'A' },
-          ],
-        },
-      });
-
-      await store.addComment(t);
-
-      expect(apiClient.post).toHaveBeenCalledWith('/patients/p1/comments/', {
-        text: 'Called patient.',
-      });
-      expect(store.comments).toHaveLength(1);
-      expect(store.newCommentText).toBe('');
-      expect(store.commentSubmitting).toBe(false);
-    });
-
-    it('keeps the existing comments list when the response shape is unexpected', async () => {
-      store.flagCommentsPatientId = 'p1';
-      store.newCommentText = 'hello';
-      store.comments = [{ text: 'old', created_at: null, commented_by: 'A' }];
-      (apiClient.post as jest.Mock).mockResolvedValueOnce({ data: {} });
-
-      await store.addComment(t);
-
-      expect(store.comments).toEqual([{ text: 'old', created_at: null, commented_by: 'A' }]);
-    });
-
-    it("does not render one patient's comment list under the patient the modal moved on to", async () => {
-      store.flagCommentsPatientId = 'p1';
-      store.newCommentText = 'called patient';
-
-      let resolvePost: (value: unknown) => void;
-      (apiClient.post as jest.Mock).mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            resolvePost = resolve;
-          })
-      );
-      const stalePromise = store.addComment(t);
-
-      // The POST response carries p1's full comment list, so it leaks the same way a read does.
-      store.closeFlagComments();
-      store.flagCommentsPatientId = 'p2';
-
-      resolvePost!({ data: { comments: [{ text: "p1's clinical note" }] } });
-      await stalePromise;
-
-      expect(store.comments).toEqual([]);
-      expect(store.commentSubmitting).toBe(false);
-    });
-
-    it('always releases commentSubmitting, even for a superseded submit', async () => {
-      store.flagCommentsPatientId = 'p1';
-      store.setNewCommentText('called patient');
-      let resolvePost: (value: unknown) => void;
-      (apiClient.post as jest.Mock).mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            resolvePost = resolve;
-          })
-      );
-      const stale = store.addComment(t);
-
-      store.closeFlagComments();
-      store.flagCommentsPatientId = 'p2';
-
-      resolvePost!({ data: { comments: [{ text: "p1's note" }] } });
-      await stale;
-
-      // Scoping this would strand the lock, since addComment won't run while it is set.
-      expect(store.commentSubmitting).toBe(false);
-      store.setNewCommentText('note for p2');
-      (apiClient.post as jest.Mock).mockResolvedValueOnce({
-        data: { comments: [{ text: 'note for p2' }] },
-      });
-      await store.addComment(t);
-      expect(store.comments.map((c) => c.text)).toEqual(['note for p2']);
-    });
-
-    it('sets commentsError on failure and resets commentSubmitting', async () => {
-      store.flagCommentsPatientId = 'p1';
-      store.newCommentText = 'hello';
-      (apiClient.post as jest.Mock).mockRejectedValueOnce({
-        response: { data: { message: 'Text too long' } },
-      });
-
-      await store.addComment(t);
-
-      expect(store.commentsError).toBe('Text too long');
-      expect(store.commentSubmitting).toBe(false);
+      expect(store.patients[0].comment_count).toBeUndefined();
     });
   });
 });

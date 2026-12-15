@@ -49,6 +49,13 @@ jest.mock('@/components/TherapistPatientPage/PatientInfoContent', () => ({
   ),
 }));
 
+jest.mock('@/components/TherapistPatientPage/PatientCommentsContent', () => ({
+  __esModule: true,
+  default: ({ patientId }: { patientId: string }) => (
+    <div data-testid="comments-content">Comments content for {patientId}</div>
+  ),
+}));
+
 jest.mock('@/stores/authStore', () => ({
   __esModule: true,
   default: {
@@ -171,6 +178,13 @@ describe('TherapistPatientDetail Page', () => {
     expect(screen.getByText('Rehabilitation Plan')).toBeInTheDocument();
     expect(screen.getByText('Questionnaires')).toBeInTheDocument();
     expect(screen.getByText('Information')).toBeInTheDocument();
+    expect(screen.getByText('Comments')).toBeInTheDocument();
+  });
+
+  it('opens the comments tab from ?tab=comments with the route patientId', () => {
+    renderPage(['/?tab=comments']);
+
+    expect(screen.getByText('Comments content for patient-123')).toBeInTheDocument();
   });
 
   it('defaults to the outcomes tab content', () => {

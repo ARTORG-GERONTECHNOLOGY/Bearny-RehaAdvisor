@@ -5,7 +5,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { ChartColumn, Calendar, BookUser, FileQuestion, LucideIcon } from 'lucide-react';
+import {
+  ChartColumn,
+  Calendar,
+  BookUser,
+  FileQuestion,
+  MessageSquare,
+  LucideIcon,
+} from 'lucide-react';
 import ArrowLeftIcon from '@/assets/icons/arrow-left-fill.svg?react';
 import { useTherapistPatientDetail } from '@/hooks/useTherapistPatientDetail';
 import { TherapistPatientDetailLoadingContent } from '@/components/skeletons/TherapistPatientDetailSkeleton';
@@ -14,6 +21,7 @@ import HealthPageContent from '@/components/Health/HealthPageContent';
 import RehabilitationPlanContent from '@/components/RehaTablePage/RehabilitationPlanContent';
 import QuestionnairesContent from '@/components/RehaTablePage/QuestionnairesContent';
 import PatientInfoContent from '@/components/TherapistPatientPage/PatientInfoContent';
+import PatientCommentsContent from '@/components/TherapistPatientPage/PatientCommentsContent';
 import { Alert } from '@/components/ui/alert';
 
 const TABS: {
@@ -45,6 +53,12 @@ const TABS: {
     icon: BookUser,
     label: 'Information',
     Component: PatientInfoContent,
+  },
+  {
+    value: 'comments',
+    icon: MessageSquare,
+    label: 'Comments',
+    Component: PatientCommentsContent,
   },
 ];
 
