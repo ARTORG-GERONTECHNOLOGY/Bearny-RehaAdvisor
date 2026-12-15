@@ -74,6 +74,7 @@ telerehabapp/
 ### Test Structure (pytest)
 
 #### File Naming Convention
+
 - **Pattern**: `test_*.py` or `*_tests.py`
 - **Location**: `/backend/tests/` directory
 - **Example**: `test_login_view.py`, `test_models.py`
@@ -121,21 +122,21 @@ backend/tests/
 def test_login_with_valid_credentials():
     """
     Tests the login endpoint with valid username and password.
-    
-    Expected: 
+
+    Expected:
     - HTTP 200 response
     - JWT access token returned
     - User information included in response
     """
     # Arrange
     user = create_test_user(username="patient1", password="TestPass123!")
-    
+
     # Act
     response = client.post('/api/auth/login/', {
         'username': 'patient1',
         'password': 'TestPass123!'
     })
-    
+
     # Assert
     assert response.status_code == 200
     assert 'access_token' in response.data
@@ -145,7 +146,7 @@ def test_login_with_valid_credentials():
 def test_login_with_invalid_credentials():
     """
     Tests the login endpoint with incorrect password.
-    
+
     Expected:
     - HTTP 401 Unauthorized response
     - Clear error message
@@ -161,7 +162,7 @@ def test_login_with_invalid_credentials():
 def test_get_patient_interventions():
     """
     Tests retrieval of patient's assigned interventions.
-    
+
     Expected:
     - HTTP 200 response
     - List of interventions assigned to patient
@@ -175,7 +176,7 @@ def test_get_patient_interventions():
 def test_submit_intervention_feedback():
     """
     Tests patient submitting feedback after completing an intervention.
-    
+
     Expected:
     - HTTP 201 Created response
     - Feedback saved to database
@@ -192,7 +193,7 @@ def test_submit_intervention_feedback():
 def test_create_patient_with_medical_info():
     """
     Tests creating a patient record with diagnosis and medical history.
-    
+
     Expected:
     - Patient created successfully
     - Medical information stored correctly
@@ -204,7 +205,7 @@ def test_create_patient_with_medical_info():
 def test_missing_required_patient_fields():
     """
     Tests that patient creation fails without required fields.
-    
+
     Expected:
     - ValidationError raised
     - Clear error message indicating missing field
@@ -261,6 +262,7 @@ def test_intervention(db, test_therapist):
 ### Test Structure (Jest)
 
 #### File Naming Convention
+
 - **Pattern**: `*.test.ts(x)` or `*.spec.ts(x)`
 - **Location**: `src/__tests__/` directory (co-located with source)
 - **Example**: `Button.test.tsx`, `authStore.test.ts`
@@ -277,18 +279,17 @@ src/__tests__/
 │   │   └── LoginForm.test.tsx
 │   ├── Common/
 │   │   ├── Button.test.tsx
+│   │   ├── InterventionDetailPopup.test.tsx
 │   │   └── Modal.test.tsx
 │   ├── PatientPage/
 │   │   ├── InterventionList.test.tsx
 │   │   └── FeedbackPopup.test.tsx
 │   ├── RehaTablePage/
 │   │   ├── InterventionFeedbackModal.test.tsx
-│   │   ├── InterventionStatsModal.test.tsx
-│   │   └── PatientInterventionPopUp.test.tsx
+│   │   └── InterventionStatsModal.test.tsx
 │   ├── TherapistIntervention/
 │   │   ├── InterventionList.test.tsx
-│   │   ├── AddInterventionModal.test.tsx
-│   │   └── ProductPopup.test.tsx
+│   │   └── AddInterventionModal.test.tsx
 │   ├── TherapistPatient/
 │   │   └── AddPatientPopup.test.tsx
 │   ├── TherapistPatientPage/
@@ -341,17 +342,17 @@ describe('LoginForm', () => {
    */
   it('submits valid credentials and navigates to dashboard', async () => {
     render(<LoginForm />);
-    
+
     // Arrange
     const emailInput = screen.getByLabelText(/email/i);
     const passwordInput = screen.getByLabelText(/password/i);
     const submitButton = screen.getByRole('button', { name: /login/i });
-    
+
     // Act
     fireEvent.change(emailInput, { target: { value: 'user@test.com' } });
     fireEvent.change(passwordInput, { target: { value: 'ValidPass123!' } });
     fireEvent.click(submitButton);
-    
+
     // Assert
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
@@ -366,11 +367,11 @@ describe('LoginForm', () => {
    */
   it('displays validation error for invalid email format', () => {
     render(<LoginForm />);
-    
+
     const emailInput = screen.getByLabelText(/email/i);
     fireEvent.change(emailInput, { target: { value: 'invalid-email' } });
     fireEvent.blur(emailInput);
-    
+
     expect(screen.getByText(/invalid email format/i)).toBeInTheDocument();
   });
 });
@@ -380,29 +381,29 @@ describe('LoginForm', () => {
 
 ```typescript
 // Scenario: Authentication state management
-describe('AuthStore', () => {
+describe("AuthStore", () => {
   /**
    * Scenario: User logs in successfully
-   * Expected: 
+   * Expected:
    * - isAuthenticated = true
    * - user object populated
    * - token stored
    */
-  it('sets authenticated state on successful login', async () => {
+  it("sets authenticated state on successful login", async () => {
     const store = new AuthStore();
-    
+
     // Arrange
     mockLoginAPI.mockResolvedValue({
-      access_token: 'token123',
-      user: { id: '1', username: 'user1' }
+      access_token: "token123",
+      user: { id: "1", username: "user1" },
     });
-    
+
     // Act
-    await store.login('user@test.com', 'password');
-    
+    await store.login("user@test.com", "password");
+
     // Assert
     expect(store.isAuthenticated).toBe(true);
-    expect(store.user.username).toBe('user1');
+    expect(store.user.username).toBe("user1");
   });
 
   /**
@@ -412,10 +413,10 @@ describe('AuthStore', () => {
    * - user cleared
    * - token removed
    */
-  it('clears state on logout', () => {
+  it("clears state on logout", () => {
     const store = new AuthStore();
     store.logout();
-    
+
     expect(store.isAuthenticated).toBe(false);
     expect(store.user).toBeNull();
   });
@@ -426,7 +427,7 @@ describe('AuthStore', () => {
 
 ```typescript
 // Scenario: Custom hook for patient data
-describe('usePatients', () => {
+describe("usePatients", () => {
   /**
    * Scenario: Hook fetches therapist's patient list
    * Expected:
@@ -434,17 +435,17 @@ describe('usePatients', () => {
    * - After fetch completes, patients populated
    * - Data correctly filtered by therapist
    */
-  it('fetches and sets patients on mount', async () => {
+  it("fetches and sets patients on mount", async () => {
     // Arrange
     const mockPatients = [
-      { _id: '1', name: 'Patient 1', therapist_id: 'therapist1' },
-      { _id: '2', name: 'Patient 2', therapist_id: 'therapist1' }
+      { _id: "1", name: "Patient 1", therapist_id: "therapist1" },
+      { _id: "2", name: "Patient 2", therapist_id: "therapist1" },
     ];
     mockPatientAPI.mockResolvedValue(mockPatients);
-    
+
     // Act
-    const { result } = renderHook(() => usePatients('therapist1'));
-    
+    const { result } = renderHook(() => usePatients("therapist1"));
+
     // Assert
     expect(result.current.loading).toBe(true);
     await waitFor(() => {
@@ -462,7 +463,7 @@ The Jest configuration is defined in `frontend/jest.config.ts`:
 ```typescript
 - Test Environment: jsdom (browser-like environment)
 - Transform: TypeScript via ts-jest
-- Module Mapping: 
+- Module Mapping:
   - CSS modules → identity-obj-proxy
   - Images → test stub
 - Coverage Thresholds:
@@ -479,24 +480,26 @@ The Jest configuration is defined in `frontend/jest.config.ts`:
 ### General Principles
 
 1. **Clear Naming**
+
    ```typescript
    // Good ✓
-   it('submits form with valid email and shows success message')
-   
+   it("submits form with valid email and shows success message");
+
    // Bad ✗
-   it('form submission')
+   it("form submission");
    ```
 
 2. **Arrange-Act-Assert Pattern**
+
    ```typescript
    it('validates email format', () => {
      // Arrange: Setup test data
      const form = render(<LoginForm />);
-     
+
      // Act: Perform action
-     fireEvent.change(screen.getByRole('textbox'), 
+     fireEvent.change(screen.getByRole('textbox'),
        { target: { value: 'invalid' } });
-     
+
      // Assert: Verify result
      expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
    });
@@ -507,25 +510,27 @@ The Jest configuration is defined in `frontend/jest.config.ts`:
    - Makes failures clear and easier to debug
 
 4. **Descriptive Scenario Comments**
+
    ```typescript
    /**
     * Scenario: User attempts login with locked account
     * Precondition: Account locked after 5 failed attempts
     * Expected: Error message about account being locked
     */
-   it('shows locked account message', () => {
+   it("shows locked account message", () => {
      // test implementation
    });
    ```
 
 5. **Mock External Dependencies**
+
    ```typescript
    // Before each test, reset mocks
    beforeEach(() => {
      jest.clearAllMocks();
      mockAPI.mockReset();
    });
-   
+
    // Mock API responses
    mockAPI.mockResolvedValue({ success: true });
    ```
@@ -547,10 +552,10 @@ The Jest configuration is defined in `frontend/jest.config.ts`:
    class TestUserLogin:
        def test_successful_login(self):
            pass
-       
+
        def test_invalid_password(self):
            pass
-       
+
        def test_nonexistent_user(self):
            pass
    ```
@@ -558,25 +563,27 @@ The Jest configuration is defined in `frontend/jest.config.ts`:
 ### Frontend Testing Best Practices
 
 1. **Test User Behavior, Not Implementation**
+
    ```typescript
    // Good ✓
-   expect(screen.getByRole('button', { name: /submit/i })).toBeEnabled();
-   
+   expect(screen.getByRole("button", { name: /submit/i })).toBeEnabled();
+
    // Bad ✗
    expect(component.state.submitButtonDisabled).toBe(false);
    ```
 
 2. **Use Testing Library Queries in Order of Priority**
+
    ```typescript
    // 1. Best: User-facing
-   screen.getByRole('button', { name: /login/i })
-   screen.getByLabelText(/email/i)
-   
+   screen.getByRole("button", { name: /login/i });
+   screen.getByLabelText(/email/i);
+
    // 2. Good: By text content
-   screen.getByText(/welcome/i)
-   
+   screen.getByText(/welcome/i);
+
    // 3. Last resort: Test ID (when above not possible)
-   screen.getByTestId('custom-element')
+   screen.getByTestId("custom-element");
    ```
 
 3. **Wait for Async Operations**
@@ -659,55 +666,55 @@ make test
 
 ### Authentication Flow
 
-| Scenario | Location | Test File | Status |
-|----------|----------|-----------|--------|
-| Login with valid credentials | Backend | `test_login_view.py` | ✓ Complete |
-| Register new user | Backend | `test_register_view.py` | ✓ Complete |
-| Password reset flow | Backend | `test_reset_password_view.py` | ✓ Complete |
-| Email verification | Backend | `test_verify_code_view.py` | ✓ Complete |
-| Logout clears session | Backend | `test_logout_view.py` | ✓ Complete |
-| Login form validation | Frontend | `LoginForm.test.tsx` | ✓ Complete |
-| Error handling on auth failure | Frontend | `LoginForm.test.tsx` | ✓ Complete |
+| Scenario                       | Location | Test File                     | Status     |
+| ------------------------------ | -------- | ----------------------------- | ---------- |
+| Login with valid credentials   | Backend  | `test_login_view.py`          | ✓ Complete |
+| Register new user              | Backend  | `test_register_view.py`       | ✓ Complete |
+| Password reset flow            | Backend  | `test_reset_password_view.py` | ✓ Complete |
+| Email verification             | Backend  | `test_verify_code_view.py`    | ✓ Complete |
+| Logout clears session          | Backend  | `test_logout_view.py`         | ✓ Complete |
+| Login form validation          | Frontend | `LoginForm.test.tsx`          | ✓ Complete |
+| Error handling on auth failure | Frontend | `LoginForm.test.tsx`          | ✓ Complete |
 
 ### Patient Interventions
 
-| Scenario | Location | Test File | Status |
-|----------|----------|-----------|--------|
-| View assigned interventions | Backend | `test_get_endpoints.py` | ✓ Complete |
-| Complete intervention session | Backend | `test_patient_views.py` | ✓ Complete |
-| Submit intervention feedback | Backend | `test_patient_views.py` | ✓ Complete |
-| Display intervention details | Frontend | `InterventionList.test.tsx` | ✓ Complete |
-| Filter interventions by type | Frontend | `InterventionList.test.tsx` | ✓ Complete |
-| Render feedback popup | Frontend | `FeedbackPopup.test.tsx` | ✓ Complete |
+| Scenario                      | Location | Test File                   | Status     |
+| ----------------------------- | -------- | --------------------------- | ---------- |
+| View assigned interventions   | Backend  | `test_get_endpoints.py`     | ✓ Complete |
+| Complete intervention session | Backend  | `test_patient_views.py`     | ✓ Complete |
+| Submit intervention feedback  | Backend  | `test_patient_views.py`     | ✓ Complete |
+| Display intervention details  | Frontend | `InterventionList.test.tsx` | ✓ Complete |
+| Filter interventions by type  | Frontend | `InterventionList.test.tsx` | ✓ Complete |
+| Render feedback popup         | Frontend | `FeedbackPopup.test.tsx`    | ✓ Complete |
 
 ### Therapist Management
 
-| Scenario | Location | Test File | Status |
-|----------|----------|-----------|--------|
-| Assign intervention to patient | Backend | `test_therapist_views.py` | ✓ Complete |
-| Create custom intervention | Backend | `test_interventions_views.py` | ✓ Complete |
-| Monitor patient adherence | Backend | `test_therapist_views.py` | ✓ Complete |
-| View patient list | Frontend | `Therapist.test.tsx` | ✓ Complete |
-| Add patient popup | Frontend | `AddPatientPopup.test.tsx` | ✓ Complete |
+| Scenario                       | Location | Test File                     | Status     |
+| ------------------------------ | -------- | ----------------------------- | ---------- |
+| Assign intervention to patient | Backend  | `test_therapist_views.py`     | ✓ Complete |
+| Create custom intervention     | Backend  | `test_interventions_views.py` | ✓ Complete |
+| Monitor patient adherence      | Backend  | `test_therapist_views.py`     | ✓ Complete |
+| View patient list              | Frontend | `Therapist.test.tsx`          | ✓ Complete |
+| Add patient popup              | Frontend | `AddPatientPopup.test.tsx`    | ✓ Complete |
 
 ### Data Models
 
-| Scenario | Location | Test File | Status |
-|----------|----------|-----------|--------|
-| Create user with validation | Backend | `test_models.py` | ✓ Complete |
-| Create patient with medical info | Backend | `test_models.py` | ✓ Complete |
-| Create intervention | Backend | `test_models.py` | ✓ Complete |
-| Validate required fields | Backend | `test_models.py` | ✓ Complete |
+| Scenario                         | Location | Test File        | Status     |
+| -------------------------------- | -------- | ---------------- | ---------- |
+| Create user with validation      | Backend  | `test_models.py` | ✓ Complete |
+| Create patient with medical info | Backend  | `test_models.py` | ✓ Complete |
+| Create intervention              | Backend  | `test_models.py` | ✓ Complete |
+| Validate required fields         | Backend  | `test_models.py` | ✓ Complete |
 
 ### Utilities
 
-| Scenario | Location | Test File | Status |
-|----------|----------|-----------|--------|
-| Date parsing and formatting | Backend | `test_utils.py` | ✓ Complete |
-| Text sanitization | Backend | `test_utils.py` | ✓ Complete |
-| Timezone handling | Backend | `test_utils.py` | ✓ Complete |
-| Form validation | Frontend | `validation.test.ts` | ✓ Complete |
-| Media type detection | Frontend | `interventions.test.ts` | ✓ Complete |
+| Scenario                    | Location | Test File               | Status     |
+| --------------------------- | -------- | ----------------------- | ---------- |
+| Date parsing and formatting | Backend  | `test_utils.py`         | ✓ Complete |
+| Text sanitization           | Backend  | `test_utils.py`         | ✓ Complete |
+| Timezone handling           | Backend  | `test_utils.py`         | ✓ Complete |
+| Form validation             | Frontend | `validation.test.ts`    | ✓ Complete |
+| Media type detection        | Frontend | `interventions.test.ts` | ✓ Complete |
 
 ---
 
@@ -716,6 +723,7 @@ make test
 ### GitHub Actions Testing Pipeline
 
 Tests run automatically on:
+
 - **Push to main**: Full test suite
 - **Pull requests**: Tests + coverage checks
 - **Schedule**: Daily full test run
@@ -723,11 +731,13 @@ Tests run automatically on:
 ### Test Coverage Thresholds
 
 **Backend:**
+
 - Minimum: 80% overall
 - Core API endpoints: 90%
 - Business logic: 85%
 
 **Frontend:**
+
 - Minimum: 80% overall
 - Components: 85%
 - Utilities: 90%
@@ -736,7 +746,7 @@ Tests run automatically on:
 
 1. **Local**: Check terminal output
 2. **GitHub**: View in PR checks
-3. **Coverage Reports**: 
+3. **Coverage Reports**:
    - Backend: `backend/.coverage/`
    - Frontend: `frontend/coverage/`
 
@@ -747,6 +757,7 @@ Tests run automatically on:
 ### Add New Test File
 
 **Backend:**
+
 ```bash
 # 1. Create test file in appropriate subdirectory
 touch backend/tests/[feature]/test_[feature_name].py
@@ -761,6 +772,7 @@ def test_feature_scenario():
 ```
 
 **Frontend:**
+
 ```bash
 # 1. Create test file alongside source
 touch src/__tests__/components/[Feature]/Component.test.tsx
@@ -806,6 +818,6 @@ docker-compose -f docker-compose.dev.yml exec frontend npm test
 
 ---
 
-*Last Updated: February 17, 2026*
-*Version: 1.0*
-*Completeness: 100%*
+_Last Updated: February 17, 2026_
+_Version: 1.0_
+_Completeness: 100%_

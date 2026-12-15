@@ -796,7 +796,7 @@ describe('PatientInterventionDetail', () => {
     ];
     const { unmount } = render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    expect(screen.getByText('PDF')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open PDF/ })).toBeInTheDocument();
     unmount();
 
     (patientInterventionsStore as any).items = [
@@ -811,7 +811,10 @@ describe('PatientInterventionDetail', () => {
     ];
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    expect(screen.getByText('Image')).toBeInTheDocument();
+    expect(screen.getByAltText('Media 1')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/pic.png'
+    );
   });
 
   it('treats an http(s) legacy media_file as an external media item', async () => {
@@ -843,22 +846,33 @@ describe('PatientInterventionDetail', () => {
     ];
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    expect(screen.getByText('Video')).toBeInTheDocument();
+    expect(screen.getByTestId('playable-media')).toHaveTextContent(':video');
   });
 
-  it('shows an "App" media badge for a single app-type media item', async () => {
+  it("shows the intervention's content type as its medium, not the media's type", async () => {
     (patientInterventionsStore as any).items = [
       buildRec({
         intervention: {
           _id: 'int-1',
           aim: 'Education',
+          content_type: 'Website',
           media: [{ kind: 'external', media_type: 'app', url: 'https://example.com/app' }],
         },
       }),
     ];
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    expect(screen.getByText('App')).toBeInTheDocument();
+    expect(screen.getByText('Website')).toBeInTheDocument();
+    expect(screen.queryByText('App')).not.toBeInTheDocument();
+  });
+
+  it('shows a dash as the medium when the content type is missing', async () => {
+    (patientInterventionsStore as any).items = [
+      buildRec({ intervention: { _id: 'int-1', aim: 'Education', media: [] } }),
+    ];
+    render(<PatientInterventionDetail />);
+    await screen.findByText('Morning Stretch');
+    expect(screen.getByText('-')).toBeInTheDocument();
   });
 
   it('resolves the embed_url for a Spotify streaming media item', async () => {
@@ -913,9 +927,9 @@ describe('PatientInterventionDetail', () => {
 
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    // Guessed as a "pdf" file-kind media item from the extension; since the file
-    // path isn't a full URL, no iframe renders, but the media badge reflects it.
-    expect(screen.getByText('PDF')).toBeInTheDocument();
+    // Guessed as a "pdf" file-kind media item from the extension; the path isn't a full URL, so no iframe renders.
+    expect(document.querySelector('iframe')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('playable-media')).not.toBeInTheDocument();
   });
 
   it('skips description translation when there is no description', async () => {
@@ -980,6 +994,7 @@ describe('PatientInterventionDetail', () => {
         intervention: {
           _id: 'int-1',
           aim: 'Exercise',
+          content_type: 'Video',
           duration: 15,
           media: [
             {

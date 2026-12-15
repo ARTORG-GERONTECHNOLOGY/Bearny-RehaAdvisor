@@ -1,14 +1,10 @@
 import {
-  generateTagColors,
   guessMediaTypeFromFilePath,
   guessMediaTypeFromUrl,
   guessProvider,
   getAllMedia,
   getPrimaryMedia,
   getPlayableUrl,
-  getMediaBadge,
-  getMediaTypeLabelFromIntervention,
-  getBadgeVariantFromIntervention,
   toLangOpts,
   getTypeIcon,
   getContentTypeIcon,
@@ -18,26 +14,12 @@ import {
   findPatientRating,
   getPlannedDateIfOtherDay,
   getMovedFromDate,
+  toInterventionView,
+  getInterventionTags,
+  getInterventionAim,
+  getAimBadgeClass,
 } from '@/utils/interventions';
 import type { InterventionMedia } from '@/utils/interventions';
-
-describe('generateTagColors', () => {
-  it('generates consistent HSL values for tags', () => {
-    const tags = ['balance', 'strength', 'flexibility'];
-    const result = generateTagColors(tags);
-    expect(Object.keys(result)).toEqual(tags);
-    tags.forEach((tag) => {
-      expect(result[tag]).toMatch(/^hsl\(\d+, 68%, 42%\)$/);
-    });
-  });
-
-  it('spreads hues evenly', () => {
-    const tags = ['a', 'b', 'c', 'd'];
-    const result = generateTagColors(tags);
-    const hues = Object.values(result).map((color) => parseInt(color.match(/\d+/)?.[0] ?? '0'));
-    expect(new Set(hues).size).toBe(tags.length); // Unique hues
-  });
-});
 
 // ─── guessMediaTypeFromFilePath ───────────────────────────────────────────────
 
@@ -113,6 +95,13 @@ describe('getAllMedia', () => {
 
   it('returns [] for item with no media or links', () => {
     expect(getAllMedia({})).toEqual([]);
+  });
+
+  it('wraps a single media object into a one-item list', () => {
+    const [m] = getAllMedia({
+      media: { kind: 'external', media_type: 'video', url: 'https://x.test/v.mp4' },
+    });
+    expect(m).toMatchObject({ media_type: 'video', url: 'https://x.test/v.mp4' });
   });
 
   describe('new model (media array)', () => {
@@ -278,88 +267,6 @@ describe('getPlayableUrl', () => {
     };
     expect(getPlayableUrl(m)).toBe('uploads/doc.pdf');
   });
-});
-
-// ─── getMediaBadge ────────────────────────────────────────────────────────────
-
-describe('getMediaBadge', () => {
-  it('returns "No media" for empty array', () => {
-    expect(getMediaBadge([])).toEqual({ label: 'No media', variant: 'dashboard' });
-  });
-
-  it('returns "Mixed" for multiple media types', () => {
-    const media: InterventionMedia[] = [
-      { kind: 'external', media_type: 'video' },
-      { kind: 'external', media_type: 'audio' },
-    ];
-    expect(getMediaBadge(media)).toEqual({ label: 'Mixed', variant: 'dashboard-info' });
-  });
-
-  it.each([
-    ['video', { label: 'Video', variant: 'dashboard-destructive' }],
-    ['audio', { label: 'Audio', variant: 'dashboard-warning' }],
-    ['streaming', { label: 'Audio', variant: 'dashboard-warning' }],
-    ['pdf', { label: 'PDF', variant: 'dashboard-info' }],
-    ['image', { label: 'Image', variant: 'dashboard-success' }],
-    ['app', { label: 'App', variant: 'dashboard' }],
-    ['website', { label: 'Link', variant: 'dashboard' }],
-    ['text', { label: 'Link', variant: 'dashboard' }],
-  ] as [InterventionMedia['media_type'], { label: string; variant: string }][])(
-    'returns correct badge for single %s type',
-    (media_type, expected) => {
-      expect(getMediaBadge([{ kind: 'external', media_type }])).toEqual(expected);
-    }
-  );
-});
-
-// ─── getMediaTypeLabelFromIntervention ────────────────────────────────────────
-
-describe('getMediaTypeLabelFromIntervention', () => {
-  it('returns "None" when no media', () => {
-    expect(getMediaTypeLabelFromIntervention({})).toBe('None');
-  });
-
-  it.each([
-    ['video', 'Video'],
-    ['audio', 'Audio'],
-    ['pdf', 'PDF'],
-    ['image', 'Image'],
-    ['streaming', 'Streaming'],
-    ['app', 'App'],
-    ['website', 'Link'],
-    ['text', 'Text'],
-  ] as [InterventionMedia['media_type'], string][])(
-    'returns "%s" label for %s media type',
-    (media_type, expected) => {
-      const item = { media: [{ kind: 'external', media_type, url: 'https://example.com' }] };
-      expect(getMediaTypeLabelFromIntervention(item)).toBe(expected);
-    }
-  );
-});
-
-// ─── getBadgeVariantFromIntervention ─────────────────────────────────────────
-
-describe('getBadgeVariantFromIntervention', () => {
-  it('returns "dashboard" when no media', () => {
-    expect(getBadgeVariantFromIntervention({})).toBe('dashboard');
-  });
-
-  it.each([
-    ['video', 'dashboard-destructive'],
-    ['audio', 'dashboard-warning'],
-    ['pdf', 'dashboard-info'],
-    ['image', 'dashboard-success'],
-    ['streaming', 'dashboard-info'],
-    ['app', 'dashboard'],
-    ['website', 'dashboard'],
-    ['text', 'dashboard'],
-  ] as [InterventionMedia['media_type'], string][])(
-    'returns "%s" variant for %s media type',
-    (media_type, expected) => {
-      const item = { media: [{ kind: 'external', media_type, url: 'https://example.com' }] };
-      expect(getBadgeVariantFromIntervention(item)).toBe(expected);
-    }
-  );
 });
 
 // ─── toLangOpts ───────────────────────────────────────────────────────────────
@@ -600,5 +507,88 @@ describe('getMovedFromDate', () => {
     expect(getMovedFromDate({})).toBeNull();
     expect(getMovedFromDate({ moved_from: '2026-12-07T10:00:00Z' })).toBeNull();
     expect(getMovedFromDate({ moved_from: '2026-02-30' })).toBeNull();
+  });
+});
+
+describe('toInterventionView', () => {
+  it('returns null for a non-record', () => {
+    expect(toInterventionView(null)).toBeNull();
+    expect(toInterventionView('x')).toBeNull();
+  });
+
+  it('returns a library item unchanged', () => {
+    const item = { _id: '1', title: 'T', language: 'de' };
+    expect(toInterventionView(item)).toEqual(item);
+  });
+
+  it('flattens a plan entry and takes the title from intervention_title', () => {
+    const view = toInterventionView({
+      intervention: {
+        _id: 'i1',
+        title: 'Variant title',
+        language: 'de',
+        external_id: 'e1',
+        media: [{ kind: 'file' }],
+      },
+      intervention_title: 'Plan title',
+      description: 'Top description',
+      content_type: '',
+      notes: 'n',
+    });
+    expect(view).toMatchObject({
+      _id: 'i1',
+      title: 'Plan title',
+      language: 'de',
+      external_id: 'e1',
+      description: 'Top description',
+      notes: 'n',
+    });
+    expect(view).not.toHaveProperty('intervention');
+  });
+
+  it('keeps a nested value when the top-level one is blank', () => {
+    const view = toInterventionView({
+      intervention: { content_type: 'Exercise' },
+      content_type: '',
+    });
+    expect(view?.content_type).toBe('Exercise');
+  });
+});
+
+describe('getInterventionAim', () => {
+  it('reads the first of aims, then aim', () => {
+    expect(getInterventionAim({ aims: ['', 'Exercise'], aim: 'Education' })).toBe('Exercise');
+    expect(getInterventionAim({ aim: 'Education' })).toBe('Education');
+    expect(getInterventionAim({})).toBe('');
+  });
+});
+
+describe('getAimBadgeClass', () => {
+  it('colours exercise pink and everything else yellow', () => {
+    expect(getAimBadgeClass('Exercise')).toContain('text-pink');
+    expect(getAimBadgeClass('Education')).toContain('text-yellow');
+  });
+});
+
+describe('getInterventionTags', () => {
+  it('collects taxonomy fields without duplicates, leaving out aim and content type', () => {
+    expect(
+      getInterventionTags({
+        aims: ['Exercise'],
+        tags: ['Balance', 'Home'],
+        topic: ['balance'],
+        where: ['Home'],
+        keywords: ['walk'],
+        content_type: 'Video',
+      })
+    ).toEqual(['Balance', 'Home', 'walk']);
+  });
+
+  it('skips blanks', () => {
+    expect(getInterventionTags({ topic: ['', ' ', 'sleep'], setting: null })).toEqual(['sleep']);
+  });
+
+  it('returns [] for a non-record', () => {
+    expect(getInterventionTags(undefined)).toEqual([]);
   });
 });

@@ -93,12 +93,12 @@ jest.mock('@/stores/interventionsLibraryStore', () => ({
 // Child component mocks
 jest.mock('@/components/Layout', () => jest.requireActual('@/__mocks__/components/Layout'));
 jest.mock(
-  '@/components/TherapistInterventionPage/ProductPopup',
+  '@/components/common/InterventionDetailPopup',
   () =>
-    function ProductPopup(props: any) {
+    function InterventionDetailPopup(props: any) {
       return (
         <div>
-          Product Popup
+          Detail Popup
           <button aria-label="close" onClick={props.handleClose}>
             Close
           </button>
@@ -356,7 +356,7 @@ describe('TherapistInterventions Page', () => {
     fireEvent.click(item);
 
     // ✅ Assert that the product popup is visible
-    expect(screen.getByText('Product Popup')).toBeInTheDocument();
+    expect(screen.getByText('Detail Popup')).toBeInTheDocument();
   });
 
   test('closes product popup when handleClose is called', async () => {
@@ -370,12 +370,12 @@ describe('TherapistInterventions Page', () => {
     fireEvent.click(item);
 
     // Popup is open now
-    expect(screen.getByText('Product Popup')).toBeInTheDocument();
+    expect(screen.getByText('Detail Popup')).toBeInTheDocument();
 
     // Close the popup (simulate the close)
     fireEvent.click(screen.getByRole('button', { name: /close/i })); // or find your real close button
     await waitFor(() => {
-      expect(screen.queryByText('Product Popup')).not.toBeInTheDocument();
+      expect(screen.queryByText('Detail Popup')).not.toBeInTheDocument();
     });
   });
   test('resets filters and shows all interventions again', async () => {
@@ -971,16 +971,16 @@ describe('TherapistInterventions — Templates tab', () => {
       occurrences: [{ day: 1 }, { day: 3 }],
     };
 
-    it('opens the ProductPopup when the clicked template item exists in the library', async () => {
+    it('opens the detail popup when the clicked template item exists in the library', async () => {
       mockApiGet([makeDoc({ id: 'tpl-2', name: 'HasItems' })], [planItem]);
       await goToTemplatesTab();
       await selectNamedTemplate('HasItems');
 
       fireEvent.click(await screen.findByText('click-item'));
-      expect(screen.getByText('Product Popup')).toBeInTheDocument();
+      expect(screen.getByText('Detail Popup')).toBeInTheDocument();
     });
 
-    it('opens the ProductPopup when the template stores another language version than the library lists', async () => {
+    it('opens the detail popup when the template stores another language version than the library lists', async () => {
       const otherLanguageItem = {
         ...planItem,
         intervention: { _id: 'fr-variant-id', external_id: 'EXT-STRETCH', title: 'Étirements' },
@@ -990,7 +990,7 @@ describe('TherapistInterventions — Templates tab', () => {
       await selectNamedTemplate('HasItems');
 
       fireEvent.click(await screen.findByText('click-item'));
-      expect(screen.getByText('Product Popup')).toBeInTheDocument();
+      expect(screen.getByText('Detail Popup')).toBeInTheDocument();
     });
 
     it('finds the template entry for a browse item when the template stores another language version', async () => {
@@ -1140,13 +1140,13 @@ describe('TherapistInterventions — Templates tab', () => {
       });
     });
 
-    it('opens the ProductPopup for a browse-all item click', async () => {
+    it('opens the detail popup for a browse-all item click', async () => {
       mockApiGet([makeDoc({ id: 'tpl-2', name: 'HasItems' })], [planItem]);
       await goToTemplatesTab();
       await selectNamedTemplate('HasItems');
 
       fireEvent.click(await screen.findByText('browse-click'));
-      expect(screen.getByText('Product Popup')).toBeInTheDocument();
+      expect(screen.getByText('Detail Popup')).toBeInTheDocument();
     });
   });
 

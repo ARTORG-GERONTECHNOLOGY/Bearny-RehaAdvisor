@@ -21,22 +21,20 @@ import { patientQuestionnairesStore } from '@/stores/patientQuestionnairesStore'
 import { patientInterventionsLibraryStore } from '@/stores/interventionsLibraryStore';
 import { getDateFnsLocale } from '@/utils/dateLocale';
 import { useRoleAuthGate } from '@/hooks/useRoleAuthGate';
-import { translateText } from '@/utils/translate';
 import { isHttpUrl } from '@/utils/urlUtils';
 import { asRecord, asArrayOrWrap } from '@/utils/typeGuards';
 import {
-  guessMediaTypeFromFilePath,
-  guessMediaTypeFromUrl,
-  guessProvider,
+  getAllMedia,
+  getContentTypeIcon,
+  getPlayableUrl,
   type InterventionMedia,
 } from '@/utils/interventions';
+import { useInterventionTranslation } from '@/hooks/useInterventionVariant';
 
 import ArrowLeftIcon from '@/assets/icons/arrow-left-fill.svg?react';
 import CircleHalfCheckIcon from '@/assets/icons/circle-half-dotted-check-fill.svg?react';
 import CircleCheckFillIcon from '@/assets/icons/circle-check-fill.svg?react';
 import ClockIcon from '@/assets/icons/interventions/clock.svg?react';
-import MediaIcon from '@/assets/icons/interventions/video.svg?react';
-import ReaderIcon from '@/assets/icons/interventions/website.svg?react';
 import ExerciseIcon from '@/assets/icons/interventions/exercise.svg?react';
 import EducationIcon from '@/assets/icons/interventions/education.svg?react';
 import OpenExternalIcon from '@/assets/icons/open-external-fill.svg?react';
@@ -45,133 +43,13 @@ import FeedbackPopup from '@/components/PatientPage/FeedbackPopup';
 import RescheduleInterventionSheet from '@/components/PatientPage/RescheduleInterventionSheet';
 import Card from '@/components/Card';
 
-type NormalizedMedia = Omit<InterventionMedia, 'kind'> & {
-  kind: string;
-};
-
 const asStr = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v));
 const norm = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const lower = (v: unknown) => norm(v).toLowerCase();
 
-const getAllMedia = (item: any): InterventionMedia[] => {
-  const rawMedia = asArrayOrWrap<Record<string, unknown>>(item?.media);
-
-  if (rawMedia.length) {
-    return rawMedia
-      .map((m): NormalizedMedia => {
-        const rawMediaType = asStr(m.media_type) || asStr(m.mediaType) || 'website';
-
-        const slotRaw = m.media_slot;
-        const mediaSlot = typeof slotRaw === 'number' ? slotRaw : null;
-
-        return {
-          kind: asStr(m.kind),
-          media_type: rawMediaType as InterventionMedia['media_type'],
-          provider: asStr(m.provider) || null,
-          title: asStr(m.title) || null,
-          url: asStr(m.url) || null,
-          embed_url: asStr(m.embed_url) || asStr(m.embedUrl) || null,
-          file_path: asStr(m.file_path) || asStr(m.filePath) || null,
-          file_url: asStr(m.file_url) || asStr(m.fileUrl) || null,
-          mime: asStr(m.mime) || null,
-          thumbnail: asStr(m.thumbnail) || null,
-          media_slot: mediaSlot,
-        };
-      })
-      .filter(
-        (media): media is InterventionMedia => media.kind === 'external' || media.kind === 'file'
-      )
-      .sort((a, b) => (a.media_slot ?? 1) - (b.media_slot ?? 1));
-  }
-
-  // legacy fallback
-  const out: InterventionMedia[] = [];
-  const link = norm(item?.link);
-  const mf = norm(item?.media_file || item?.media_url || item?.media);
-
-  if (link && isHttpUrl(link)) {
-    out.push({
-      kind: 'external',
-      media_type: guessMediaTypeFromUrl(link),
-      provider: guessProvider(link),
-      url: link,
-      title: item?.title ?? null,
-      embed_url: null,
-      file_path: null,
-      file_url: null,
-      mime: null,
-      thumbnail: null,
-    });
-  }
-
-  if (mf) {
-    if (isHttpUrl(mf)) {
-      out.push({
-        kind: 'external',
-        media_type: guessMediaTypeFromUrl(mf),
-        provider: guessProvider(mf),
-        url: mf,
-        title: item?.title ?? null,
-        embed_url: null,
-        file_path: null,
-        file_url: null,
-        mime: null,
-        thumbnail: null,
-      });
-    } else {
-      out.push({
-        kind: 'file',
-        media_type: guessMediaTypeFromFilePath(mf),
-        file_path: mf,
-        title: item?.title ?? null,
-        provider: null,
-        url: null,
-        embed_url: null,
-        file_url: null,
-        mime: null,
-        thumbnail: null,
-      });
-    }
-  }
-
-  return out;
-};
-
-const getPlayableUrl = (m: InterventionMedia): string => {
-  if (m.media_type === 'streaming' && lower(m.provider) === 'spotify' && m.embed_url) {
-    return m.embed_url;
-  }
-  if (m.kind === 'external') return norm(m.url || '');
-  if (m.kind === 'file') return norm(m.file_url || m.file_path || '');
-  return '';
-};
-
 const getOpenLinkUrl = (m: InterventionMedia): string => {
   const candidate = norm(m.url || m.embed_url || m.file_url || m.file_path || '');
   return isHttpUrl(candidate) ? candidate : '';
-};
-
-const getMediaBadge = (media: InterventionMedia[]) => {
-  if (!media.length) return { label: 'No media', icon: '' as const };
-  const types = new Set(media.map((m) => m.media_type));
-  if (types.size > 1) return { label: 'Mixed', icon: '' as const };
-
-  const only = [...types][0];
-  switch (only) {
-    case 'video':
-      return { label: 'Video', icon: 'media' as const };
-    case 'audio':
-    case 'streaming':
-      return { label: 'Audio', icon: 'media' as const };
-    case 'pdf':
-      return { label: 'PDF', icon: 'reader' as const };
-    case 'image':
-      return { label: 'Image', icon: 'media' as const };
-    case 'app':
-      return { label: 'App', icon: 'reader' as const };
-    default:
-      return { label: 'Link', icon: 'reader' as const };
-  }
 };
 
 const OneMedia: React.FC<{ m: InterventionMedia; idx: number }> = ({ m, idx }) => {
@@ -256,10 +134,6 @@ const PatientInterventionDetail: React.FC = observer(() => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [translatedText, setTranslatedText] = useState('');
-  const [translatedTitle, setTranslatedTitle] = useState('');
-  const [detectedLang, setDetectedLang] = useState('');
-  const [titleLang, setTitleLang] = useState('');
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const patientId = authStore.getStoredUserId();
@@ -557,65 +431,16 @@ const PatientInterventionDetail: React.FC = observer(() => {
     };
   }, [patientId, interventionId]);
 
-  // keep translations in sync with effectiveItem
-  useEffect(() => {
-    if (!effectiveItem) return;
-
-    let alive = true;
-
-    const run = async () => {
-      try {
-        const desc = effectiveItem?.description || '';
-        if (desc) {
-          const { translatedText: tx, detectedSourceLanguage } = await translateText(
-            desc,
-            effectiveItem?.language
-          );
-          if (!alive) return;
-          setTranslatedText(tx);
-          setDetectedLang(tx !== desc ? detectedSourceLanguage : '');
-        } else {
-          setTranslatedText('');
-          setDetectedLang('');
-        }
-
-        const title = effectiveItem?.title || effectiveItem?.intervention_title || '';
-        if (title) {
-          const { translatedText: tt, detectedSourceLanguage: tl } = await translateText(
-            title,
-            effectiveItem?.language
-          );
-          if (!alive) return;
-          setTranslatedTitle(tt);
-          setTitleLang(tt !== title ? tl : '');
-        } else {
-          setTranslatedTitle('');
-          setTitleLang('');
-        }
-      } catch {
-        if (!alive) return;
-        setTranslatedText(effectiveItem?.description || '');
-        setTranslatedTitle(effectiveItem?.title || effectiveItem?.intervention_title || '');
-        setDetectedLang('');
-        setTitleLang('');
-      }
-    };
-
-    void run();
-    return () => {
-      alive = false;
-    };
-  }, [effectiveItem]);
+  const { translatedText, translatedTitle, detectedLang, titleLang } =
+    useInterventionTranslation(effectiveItem);
 
   const effectiveMediaList: InterventionMedia[] = useMemo(
     () => getAllMedia(effectiveItem),
     [effectiveItem]
   );
 
-  const effectiveMediaBadge = useMemo(
-    () => getMediaBadge(effectiveMediaList),
-    [effectiveMediaList]
-  );
+  const contentType = asStr(effectiveItem?.content_type).trim();
+  const ContentTypeIcon = contentType ? getContentTypeIcon(contentType) : null;
 
   const mediaLinks = useMemo(
     () =>
@@ -814,9 +639,8 @@ const PatientInterventionDetail: React.FC = observer(() => {
                         : ''
                     }
                   >
-                    {effectiveMediaBadge.icon === 'media' && <MediaIcon className="w-6 h-6" />}
-                    {effectiveMediaBadge.icon === 'reader' && <ReaderIcon className="w-6 h-6" />}
-                    <span className="text-xl">{t(effectiveMediaBadge.label)}</span>
+                    {ContentTypeIcon && <ContentTypeIcon className="w-6 h-6" />}
+                    <span className="text-xl">{contentType ? t(contentType) : '-'}</span>
                   </Badge>
                 </div>
               </Card>

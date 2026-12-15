@@ -8,7 +8,7 @@ import { observer } from 'mobx-react-lite';
 import ErrorAlert from '@/components/common/ErrorAlert';
 import ImportInterventionsModal from '@/components/TherapistInterventionPage/ImportInterventionsModal';
 
-import ProductPopup from '@/components/TherapistInterventionPage/ProductPopup';
+import InterventionDetailPopup from '@/components/common/InterventionDetailPopup';
 import AddInterventionPopup from '@/components/AddIntervention/AddRecomendationPopUp';
 
 import TemplateAssignModal from '@/components/TherapistInterventionPage/TemplateAssignModal';
@@ -27,7 +27,6 @@ import config from '@/config/config.json';
 import apiClient from '@/api/client';
 
 import { filterInterventions } from '@/utils/filterUtils';
-import { generateTagColors, getTaxonomyTags } from '@/utils/interventions';
 import {
   countOccurrencesInRange,
   formatSegmentSummary,
@@ -218,7 +217,6 @@ const TherapistRecomendations: React.FC = observer(() => {
     useState<TemplatesFiltersState>(defaultTemplatesFilters);
 
   // ─────────────────────────── computed data ───────────────────────────
-  const tagColors = useMemo(() => generateTagColors(getTaxonomyTags()), []);
 
   const diagnoses = useMemo(
     () =>
@@ -1232,11 +1230,10 @@ const TherapistRecomendations: React.FC = observer(() => {
       />
 
       {selectedItem && (
-        <ProductPopup
+        <InterventionDetailPopup
           item={selectedItem}
           show={showPopup}
           handleClose={handleClosePopup}
-          tagColors={tagColors}
         />
       )}
 
