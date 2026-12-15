@@ -90,7 +90,7 @@ The same selection logic applies independently to sleep nights.
 | `valid_week_nights` | Count of selected valid weekday sleep nights | integer, max 5 |
 | `valid_weekend_nights` | Count of selected valid weekend sleep nights | integer, max 2 |
 | `fitbit_pa` | Mean `active_minutes` over selected activity days | Active Zone Minutes: moderate × 1 + vigorous × 2 |
-| `fitbit_inactivity` | Mean `inactivity_minutes` over selected activity days that also have a valid sleep night | minutes/day; days without sleep are left out because their night would count as sedentary |
+| `fitbit_inactivity` | Mean `inactivity_minutes` over the earliest 5 weekdays + 2 weekend days that are valid activity days **and** have a valid sleep night | minutes/day; days without sleep are left out because their night would count as sedentary. Selected separately, so these days can differ from those counted in `valid_week_days` / `valid_weekend_days` |
 | `fitbit_steps` | Mean `steps` over selected activity days | steps/day |
 | `sleep_duration` | Mean sleep duration over selected sleep nights | format varies by project (see below) |
 | `sleep_score` | Not yet available | Reserved as `None`; Fitbit and Google Health REST APIs do not expose sleep score for standard OAuth apps |

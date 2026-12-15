@@ -431,6 +431,31 @@ class TestComputeWearablesSummary:
         assert b["fitbit_pa"] == 30
         assert b["valid_week_days"] == 3
 
+    def test_inactivity_uses_later_days_with_sleep(self):
+        user, patient = self._make()
+        self._anchor(user)
+        # Days 8-12 (Mon-Fri) fill the 5 activity weekdays; the first two have no sleep
+        _make_fitbit_day(user, self._in_baseline(0), inactive_min=900, sleep_min=None)
+        _make_fitbit_day(user, self._in_baseline(1), inactive_min=900, sleep_min=None)
+        for i in range(2, 5):
+            _make_fitbit_day(user, self._in_baseline(i), inactive_min=300)
+        # Next Monday and Tuesday: valid wear and sleep
+        _make_fitbit_day(user, self._in_baseline(7), inactive_min=500)
+        _make_fitbit_day(user, self._in_baseline(8), inactive_min=500)
+        b = compute_wearables_summary(patient)["baseline"]
+        assert b["valid_week_days"] == 5
+        assert b["fitbit_inactivity"] == 380  # (3 * 300 + 2 * 500) / 5
+
+    def test_inactivity_omitted_when_no_day_has_sleep(self):
+        user, patient = self._make()
+        self._anchor(user)
+        _make_fitbit_day(user, self._in_baseline(0), steps=4000, sleep_min=None)
+        _make_fitbit_day(user, self._in_baseline(1), steps=6000, sleep_min=None)
+        b = compute_wearables_summary(patient)["baseline"]
+        assert "fitbit_inactivity" not in b
+        assert b["fitbit_steps"] == 5000
+        assert b["valid_week_days"] == 2
+
     def test_backfill_before_enrolment_does_not_shift_anchor(self):
         """30-day backfill-on-connect can pull data before the patient was enrolled.
         The baseline anchor must be capped at createdAt, not the earliest data record."""
