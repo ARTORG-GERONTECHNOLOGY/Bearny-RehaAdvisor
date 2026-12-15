@@ -3,10 +3,12 @@ import InterventionMediaViewer from '@/components/common/InterventionMediaViewer
 import type { InterventionMedia } from '@/utils/interventions';
 
 jest.mock('react-i18next', () => jest.requireActual('@/__mocks__/react-i18next'));
+const mockPlayerUrls: string[] = [];
 jest.mock(
   'react-player',
   () =>
     function ReactPlayer(props: { url: string }) {
+      mockPlayerUrls.push(props.url);
       return <div data-testid="video-player" data-url={props.url} />;
     }
 );
@@ -173,6 +175,20 @@ describe('InterventionMediaViewer', () => {
       render(<InterventionMediaViewer media={media} />);
       expect(screen.queryByTestId('media-dot-0')).not.toBeInTheDocument();
       expect(screen.getByText('1 / 8')).toBeInTheDocument();
+    });
+
+    it('never draws the new list at the old position, not even for one frame', () => {
+      const { rerender } = render(
+        <InterventionMediaViewer media={[video('A', 0), video('B', 1), video('C', 2)]} />
+      );
+      fireEvent.click(screen.getByTestId('media-dot-2'));
+      mockPlayerUrls.length = 0;
+
+      const next = [video('D', 10), video('E', 11), video('F', 12)];
+      rerender(<InterventionMediaViewer media={next} />);
+
+      expect(mockPlayerUrls).not.toContain(next[2].url);
+      expect(screen.getByText('D')).toBeInTheDocument();
     });
 
     it('goes back to the first item when the media list changes', () => {

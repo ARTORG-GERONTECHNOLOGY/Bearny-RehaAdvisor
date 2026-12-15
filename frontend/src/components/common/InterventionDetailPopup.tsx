@@ -179,11 +179,8 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
                       {t(aim)}
                     </Badge>
                   )}
-                  <Badge
-                    variant="dashboard"
-                    className="bg-brand/5 border-brand text-brand"
-                    aria-label={t('Media type')}
-                  >
+                  <Badge variant="dashboard" className="bg-brand/5 border-brand text-brand">
+                    <span className="sr-only">{t('Media type')}: </span>
                     {ContentTypeIcon && <ContentTypeIcon className="size-4" />}
                     {t(contentType)}
                   </Badge>
@@ -196,7 +193,8 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
                       </Badge>
                     )}
                     {duration !== null && (
-                      <Badge variant="dashboard" aria-label={t('Duration')}>
+                      <Badge variant="dashboard">
+                        <span className="sr-only">{t('Duration')}: </span>
                         <Clock className="size-3.5" aria-hidden="true" />
                         {duration} {t('min')}
                       </Badge>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import InterventionMediaItem, { MediaOpenLink } from '@/components/common/InterventionMediaItem';
@@ -13,8 +13,12 @@ const MAX_DOTS = 7;
 const InterventionMediaViewer: React.FC<{ media: InterventionMedia[] }> = ({ media }) => {
   const { t } = useTranslation();
   const [active, setActive] = useState(0);
-
-  useEffect(() => setActive(0), [media]);
+  const [shownMedia, setShownMedia] = useState(media);
+  // Reset during render, so a new list never draws an item at the old position.
+  if (shownMedia !== media) {
+    setShownMedia(media);
+    setActive(0);
+  }
 
   if (!media.length) return <div className="text-muted-foreground">{t('No media available.')}</div>;
 

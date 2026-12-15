@@ -1,8 +1,4 @@
-// src/utils/interventions.ts
-// Media normalization + badge helpers + taxonomy-based tag colors (stable)
-// Includes: aliasing for common typos + normalized lookup helper
-// Includes: helper to generate colors from interventions.json taxonomy
-// Includes: language helpers for available_languages arrays
+// Intervention helpers: media normalization and links, icons and labels, language and plan helpers.
 
 import type React from 'react';
 
@@ -441,7 +437,8 @@ export const toLangOpts = (raw: unknown, fallbackTitle?: string): LangOpt[] => {
 
 /** -------- detail view helpers -------- */
 
-const isBlank = (v: unknown) => v == null || (typeof v === 'string' && !v.trim());
+const isBlank = (v: unknown) =>
+  v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && v.length === 0);
 
 /** Flattens a plan entry's nested `intervention` into one shape; top-level values win unless blank. */
 export const toInterventionView = (item: unknown): UnknownRecord | null => {

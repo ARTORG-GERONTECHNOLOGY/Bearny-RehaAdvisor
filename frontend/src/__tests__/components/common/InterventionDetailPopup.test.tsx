@@ -95,10 +95,12 @@ describe('InterventionDetailPopup', () => {
 
   it('shows the medium as in the list, then provider and duration, but no language badge', async () => {
     renderPopup();
-    expect(await screen.findByLabelText('Media type')).toHaveTextContent('Video');
+    expect((await screen.findByText('Media type:')).parentElement).toHaveTextContent(
+      'Media type: Video'
+    );
     expect(screen.queryByText('DE', { selector: 'div' })).not.toBeInTheDocument();
     expect(screen.getByText('Provider: Pro Senectute')).toBeInTheDocument();
-    expect(screen.getByLabelText('Duration')).toHaveTextContent('15 min');
+    expect(screen.getByText('Duration:').parentElement).toHaveTextContent('Duration: 15 min');
     expect(screen.getByText('ID: ext-1')).toBeInTheDocument();
   });
 
@@ -137,7 +139,7 @@ describe('InterventionDetailPopup', () => {
     expect(screen.queryByLabelText('Tags')).not.toBeInTheDocument();
     expect(screen.queryByText('Recommended for')).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Preview' })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Media type')).toHaveTextContent('Unknown');
+    expect(screen.getByText('Media type:').parentElement).toHaveTextContent('Media type: Unknown');
     expect(screen.queryByText(/^ID:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Original language/)).not.toBeInTheDocument();
   });

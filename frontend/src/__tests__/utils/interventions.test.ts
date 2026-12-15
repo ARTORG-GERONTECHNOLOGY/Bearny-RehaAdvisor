@@ -622,6 +622,14 @@ describe('toInterventionView', () => {
     expect(toInterventionView('x')).toBeNull();
   });
 
+  it('lets an empty top-level list fall back to the nested one', () => {
+    const view = toInterventionView({
+      tags: [],
+      intervention: { title: 'T', tags: ['balance'] },
+    });
+    expect(view?.tags).toEqual(['balance']);
+  });
+
   it('returns a library item unchanged', () => {
     const item = { _id: '1', title: 'T', language: 'de' };
     expect(toInterventionView(item)).toEqual(item);
