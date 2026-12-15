@@ -419,3 +419,46 @@ def test_text_feedback_makes_a_relative_audio_url_absolute():
         "https://cdn.example.org/b.webm",
         "https://media.example.org/media/audio/a.webm",
     ]
+
+
+def test_text_feedback_without_own_date_uses_the_log_day_in_local_time():
+    from core.models import PatientInterventionLogs
+
+    w = _text_feedback_world()
+    # Log dates are naive Zurich time: midnight on 1 July is 22:00 UTC the day before.
+    log = _plan_log(w, w.a, w.en, [_text_entry(w.text_q, "undated", datetime(2026, 7, 1, 9))])
+    log.update(set__date=datetime(2026, 7, 1))
+    PatientInterventionLogs._get_collection().update_one({"_id": log.id}, {"$unset": {"feedback.0.date": ""}})
+
+    assert [f["date"] for f in _text_feedback(str(w.en.id))] == ["2026-06-30T22:00:00+00:00"]
+
+
+def test_text_feedback_limited_to_accessible_patients():
+    from django.test import override_settings
+    from rest_framework.test import APIRequestFactory, force_authenticate
+
+    from core.views.recomendation_views import list_intervention_text_feedback
+
+    w = _text_feedback_world()
+    w.a.update(set__clinic="Inselspital")
+    w.b.update(set__clinic="Bern")
+    _plan_log(w, w.a, w.en, [_text_entry(w.text_q, "from clinic A", datetime(2026, 12, 1))])
+    _plan_log(w, w.b, w.en, [_text_entry(w.text_q, "from clinic B", datetime(2026, 12, 2))])
+    th_user = User(username=f"th-{ObjectId()}", role="Therapist", createdAt=datetime.now(), isActive=True).save()
+    Therapist(userId=th_user, clinics=["Inselspital"], projects=[]).save()
+    admin = User(username=f"ad-{ObjectId()}", role="Admin", createdAt=datetime.now(), isActive=True).save()
+
+    def call(caller, params=None):
+        request = APIRequestFactory().get("/", params or {})
+        force_authenticate(request, user=SimpleNamespace(is_authenticated=True, id=str(caller.id)))
+        with override_settings(TESTING=False):
+            return list_intervention_text_feedback(request, str(w.en.id))
+
+    def texts(caller, params=None):
+        return sorted(f["text"] for f in json.loads(call(caller, params).content)["feedback"])
+
+    assert texts(th_user) == ["from clinic A"]
+    assert texts(admin) == ["from clinic A", "from clinic B"]
+    assert texts(th_user, {"patient_id": str(w.a.id)}) == ["from clinic A"]
+    assert call(th_user, {"patient_id": str(w.b.id)}).status_code == 403
+    assert call(w.a.userId).status_code == 403

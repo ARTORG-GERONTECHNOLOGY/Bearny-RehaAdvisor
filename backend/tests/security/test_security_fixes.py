@@ -1340,35 +1340,6 @@ def test_xhrj_intervention_feedback_limited_to_accessible_patients(xhrj_world):
     assert comments(w.admin) == ["from clinic A", "from clinic B"]
 
 
-def test_xhrj_text_feedback_limited_to_accessible_patients(xhrj_world):
-    from core.models import AnswerOption, FeedbackEntry, FeedbackQuestion, PatientInterventionLogs
-    from core.views.recomendation_views import list_intervention_text_feedback
-
-    w = xhrj_world
-    question = FeedbackQuestion(questionSubject="Intervention", questionKey="open_xhrj", answer_type="text").save()
-    plan_b = RehabilitationPlan.objects(patientId=w.patient_b).first()
-    for patient, plan, text in ((w.patient_a, w.plan, "from clinic A"), (w.patient_b, plan_b, "from clinic B")):
-        PatientInterventionLogs(
-            userId=patient,
-            interventionId=w.intervention,
-            rehabilitationPlanId=plan,
-            date=datetime.now(),
-            feedback=[FeedbackEntry(questionId=question, answerKey=[AnswerOption(key=text)])],
-        ).save()
-
-    def call(caller, query=""):
-        return _call_as(caller, list_intervention_text_feedback, "get", f"/{query}", None, str(w.intervention.id))
-
-    def texts(caller, query=""):
-        return sorted(f["text"] for f in json.loads(call(caller, query).content)["feedback"])
-
-    assert texts(w.th_user_a) == ["from clinic A"]
-    assert texts(w.admin) == ["from clinic A", "from clinic B"]
-    assert texts(w.th_user_a, f"?patient_id={w.patient_a.id}") == ["from clinic A"]
-    assert call(w.th_user_a, f"?patient_id={w.patient_b.id}").status_code == 403
-    assert call(w.patient_a.userId).status_code == 403
-
-
 def test_xhrj_change_password_is_self_only(xhrj_world):
     from core.views.user_views import change_password
 

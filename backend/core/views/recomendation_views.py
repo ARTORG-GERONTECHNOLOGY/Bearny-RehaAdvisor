@@ -1013,7 +1013,10 @@ def list_intervention_text_feedback(request, intervention_id):
                     audio_url = urljoin(settings.MEDIA_HOST, str(audio_url))
                 if not text and not audio_url:
                     continue
-                written = row.get("date") or row.get("logDate")
+                written = row.get("date")
+                if not written and row.get("logDate"):
+                    # Log dates are stored as naive Zurich time, feedback dates as naive UTC.
+                    written = make_aware(row["logDate"], timezone.get_current_timezone())
                 entries.append(
                     {
                         "text": text,
