@@ -36,12 +36,12 @@ describe('PlayableMedia', () => {
   describe('no playable URL', () => {
     it('shows a fallback message when no usable URL is present', () => {
       render(<PlayableMedia m={baseMedia({ url: '' })} label="Video" />);
-      expect(screen.getByText('No playable URL available.')).toBeInTheDocument();
+      expect(screen.getByText('No playable URL provided for this media item.')).toBeInTheDocument();
     });
 
     it('shows the fallback message for a non-http URL', () => {
       render(<PlayableMedia m={baseMedia({ url: 'ftp://example.com/file' })} label="Video" />);
-      expect(screen.getByText('No playable URL available.')).toBeInTheDocument();
+      expect(screen.getByText('No playable URL provided for this media item.')).toBeInTheDocument();
     });
 
     it('picks up file_path as the link URL when url/embed_url/file_url are absent', () => {
@@ -65,6 +65,23 @@ describe('PlayableMedia', () => {
   // iframe mode (embed_url present)
   // ------------------------------------------------------------------
   describe('iframe mode', () => {
+    it('plays the embed_url when the url has no http(s)', () => {
+      render(
+        <PlayableMedia
+          m={baseMedia({
+            url: 'www.youtube.com/watch?v=x',
+            embed_url: 'https://www.youtube.com/embed/x',
+          })}
+          label="My Video"
+        />
+      );
+      expect(screen.queryByText('No playable URL provided for this media item.')).toBeNull();
+      expect(screen.getByTitle('My Video')).toHaveAttribute(
+        'src',
+        'https://www.youtube.com/embed/x'
+      );
+    });
+
     it('renders an iframe for a valid embed_url', () => {
       render(
         <PlayableMedia
@@ -138,6 +155,20 @@ describe('PlayableMedia', () => {
     it('shows the Open link button next to the player', () => {
       render(<PlayableMedia m={baseMedia({ url: 'https://example.com/video' })} label="Video" />);
       expect(screen.getByRole('link', { name: /Open link/i })).toBeInTheDocument();
+    });
+
+    it('skips ReactPlayer and plays a direct audio URL in the audio player', () => {
+      render(
+        <PlayableMedia
+          m={baseMedia({ media_type: 'audio', url: 'https://example.com/roar.mp3' })}
+          label="Audio"
+        />
+      );
+      expect(screen.queryByTestId('video-player')).not.toBeInTheDocument();
+      expect(screen.getByTestId('audio-player')).toHaveAttribute(
+        'data-src',
+        'https://example.com/roar.mp3'
+      );
     });
 
     it('falls through to native mode when neither url nor embed_url is usable', async () => {

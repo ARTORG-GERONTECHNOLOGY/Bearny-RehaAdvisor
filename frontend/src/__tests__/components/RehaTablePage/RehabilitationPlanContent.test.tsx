@@ -22,9 +22,9 @@ jest.mock(
     }
 );
 jest.mock(
-  '@/components/RehaTablePage/PatientInterventionPopUp',
+  '@/components/common/InterventionDetailPopup',
   () =>
-    function PatientInterventionPopUp(props: any) {
+    function InterventionDetailPopup(props: any) {
       return (
         <div data-testid="info-popup">
           <span data-testid="info-patient-rating">

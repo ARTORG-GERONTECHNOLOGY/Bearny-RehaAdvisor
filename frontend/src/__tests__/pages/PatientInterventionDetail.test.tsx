@@ -52,9 +52,12 @@ jest.mock(
 );
 
 jest.mock('@/components/common/PlayableMedia', () => ({
+  OpenLinkButton: jest.requireActual('@/components/common/PlayableMedia').OpenLinkButton,
   PlayableMedia: function PlayableMedia({ label, m }: any) {
+    // Remembers the type it mounted with, so a reused player shows up in tests.
+    const [mountedAs] = jest.requireActual('react').useState(m.media_type);
     return (
-      <div data-testid="playable-media">
+      <div data-testid="playable-media" data-mounted-as={mountedAs}>
         {label}:{m.media_type}
       </div>
     );
@@ -208,24 +211,211 @@ describe('PatientInterventionDetail', () => {
     expect(await screen.findByText('Intervention not found.')).toBeInTheDocument();
   });
 
-  it('renders intervention content and deduplicated open links', async () => {
+  it('stacks every media item under its title', async () => {
     render(<PatientInterventionDetail />);
 
     expect(await screen.findByText('Morning Stretch')).toBeInTheDocument();
     expect(screen.getByText('Daily movement routine')).toBeInTheDocument();
     expect(screen.getByText('Exercise')).toBeInTheDocument();
 
-    // Only renderable media types are shown inline (video, audio, streaming, pdf, image).
-    expect(screen.getAllByTestId('playable-media')).toHaveLength(1);
-
-    // Video is excluded from Open link buttons (already shown by embedded player).
-    // The duplicate website URL is also removed — only one link remains.
-    const openLinks = screen.getAllByRole('link', { name: /Open link:/i });
-    expect(openLinks).toHaveLength(1);
-    expect(openLinks[0]).toHaveAttribute('href', 'https://example.com/page');
+    // Same URL under another title is a separate item.
+    const headings = screen.getAllByRole('heading', { level: 3 });
+    expect(headings.map((h) => h.textContent)).toEqual(['Video A', 'Page A', 'Page A duplicate']);
+    expect(screen.getByTestId('playable-media')).toHaveTextContent('Video A:video');
+    // A website is only a link, so it keeps the full-width button.
+    const pageLinks = screen.getAllByRole('link', { name: 'Open link' });
+    expect(pageLinks.map((l) => l.getAttribute('href'))).toEqual([
+      'https://example.com/page',
+      'https://example.com/page',
+    ]);
   });
 
-  it('video and audio media types do not get Open link buttons', async () => {
+  it('hides a media item with the same URL and title as an earlier one', async () => {
+    const page = {
+      kind: 'external',
+      media_type: 'website',
+      url: 'https://example.com/page',
+      title: 'Page A',
+    };
+    const video = {
+      kind: 'external',
+      media_type: 'video',
+      url: 'https://example.com/video.mp4',
+      title: 'Video A',
+    };
+    (patientInterventionsStore as any).items = [
+      buildRec({ intervention: { _id: 'int-1', aim: 'Exercise', media: [video, page, page] } }),
+    ];
+
+    render(<PatientInterventionDetail />);
+    await screen.findByText('Morning Stretch');
+
+    const headings = screen.getAllByRole('heading', { level: 3 });
+    expect(headings.map((h) => h.textContent)).toEqual(['Video A', 'Page A']);
+  });
+
+  it('shows the description and notes before the media', async () => {
+    (patientInterventionsStore as any).items = [buildRec({ notes: 'Slowly, hold the chair' })];
+    render(<PatientInterventionDetail />);
+    await screen.findByText('Morning Stretch');
+
+    const player = screen.getByTestId('playable-media');
+    for (const text of ['Daily movement routine', 'Notes: Slowly, hold the chair']) {
+      const el = screen.getByText(text);
+      expect(el.compareDocumentPosition(player) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it('shows no empty description card and no media section when there is neither', async () => {
+    (patientInterventionsStore as any).items = [
+      buildRec({ description: '', intervention: { _id: 'int-1', aim: 'Exercise', media: [] } }),
+    ];
+    const { container } = render(<PatientInterventionDetail />);
+    await screen.findByText('Morning Stretch');
+
+    expect(container.querySelectorAll('section')).toHaveLength(1);
+  });
+
+  describe('a single media item', () => {
+    it('starts a fresh player when the page switches to another intervention', async () => {
+      const audioRec = buildRec({
+        intervention: {
+          _id: 'int-1',
+          aim: 'Exercise',
+          media: [{ kind: 'external', media_type: 'audio', url: 'https://example.com/a.mp3' }],
+        },
+      });
+      const videoRec = buildRec({
+        intervention_id: 'int-2',
+        intervention: {
+          _id: 'int-2',
+          aim: 'Exercise',
+          media: [{ kind: 'external', media_type: 'video', url: 'https://youtube.com/watch?v=x' }],
+        },
+      });
+      (patientInterventionsStore as any).items = [audioRec, videoRec];
+
+      const { rerender } = render(<PatientInterventionDetail />);
+      await waitFor(() =>
+        expect(screen.getByTestId('playable-media')).toHaveAttribute('data-mounted-as', 'audio')
+      );
+
+      mockInterventionId = 'int-2';
+      rerender(<PatientInterventionDetail />);
+      await waitFor(() =>
+        expect(screen.getByTestId('playable-media')).toHaveAttribute('data-mounted-as', 'video')
+      );
+    });
+
+    const single = (media: object) =>
+      ((patientInterventionsStore as any).items = [
+        buildRec({ intervention: { _id: 'int-1', aim: 'Exercise', media: [media] } }),
+      ]);
+
+    it('shows its title, then the media, then the compact open link, without a card or number', async () => {
+      single({
+        kind: 'external',
+        media_type: 'video',
+        url: 'https://example.com/v.mp4',
+        title: 'Warm-up',
+      });
+      render(<PatientInterventionDetail />);
+      await screen.findByText('Morning Stretch');
+
+      expect(screen.getByRole('heading', { level: 3, name: 'Warm-up' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Open link: Warm-up' })).toHaveAttribute(
+        'href',
+        'https://example.com/v.mp4'
+      );
+      const order = [
+        screen.getByRole('heading', { level: 3, name: 'Warm-up' }),
+        screen.getByTestId('playable-media'),
+        screen.getByRole('link', { name: 'Open link: Warm-up' }),
+      ];
+      expect(order[0].compareDocumentPosition(order[1])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(order[1].compareDocumentPosition(order[2])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    });
+
+    it('shows no heading when the media title repeats the intervention title', async () => {
+      single({
+        kind: 'external',
+        media_type: 'video',
+        url: 'https://example.com/v.mp4',
+        title: ' morning stretch ',
+      });
+      render(<PatientInterventionDetail />);
+      await screen.findByText('Morning Stretch');
+
+      expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /^Open link:/ })).toBeInTheDocument();
+    });
+
+    it('shows no heading when the item has no title', async () => {
+      single({ kind: 'external', media_type: 'video', url: 'https://example.com/v.mp4' });
+      render(<PatientInterventionDetail />);
+      await screen.findByText('Morning Stretch');
+
+      expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Open link: Media 1' })).toBeInTheDocument();
+    });
+
+    it('keeps the full-width button for a website', async () => {
+      single({ kind: 'external', media_type: 'website', url: 'https://example.com/site' });
+      render(<PatientInterventionDetail />);
+      await screen.findByText('Morning Stretch');
+
+      expect(screen.getByRole('link', { name: 'Open link' })).toHaveAttribute(
+        'href',
+        'https://example.com/site'
+      );
+    });
+  });
+
+  it('leaves out a link-only item without an http(s) URL', async () => {
+    (patientInterventionsStore as any).items = [
+      buildRec({
+        intervention: {
+          _id: 'int-1',
+          aim: 'Exercise',
+          media: [
+            {
+              kind: 'external',
+              media_type: 'video',
+              url: 'https://example.com/v.mp4',
+              title: 'Vid',
+            },
+            { kind: 'file', media_type: 'website', file_path: 'uploads/page.html', title: 'Local' },
+          ],
+        },
+      }),
+    ];
+    render(<PatientInterventionDetail />);
+    await screen.findByText('Morning Stretch');
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Vid' })).toBeInTheDocument();
+    expect(screen.queryByText('Local')).not.toBeInTheDocument();
+  });
+
+  it('shows no media section and no scroll badge when no media item is usable', async () => {
+    (patientInterventionsStore as any).items = [
+      buildRec({
+        intervention: {
+          _id: 'int-1',
+          aim: 'Exercise',
+          content_type: 'Website',
+          media: [{ kind: 'file', media_type: 'website', file_path: 'uploads/p.html' }],
+        },
+      }),
+    ];
+    const { container } = render(<PatientInterventionDetail />);
+    await screen.findByText('Morning Stretch');
+
+    expect(container.querySelectorAll('section')).toHaveLength(1);
+    expect(screen.getByText('Website').closest('[role="button"]')).toBeNull();
+  });
+
+  it('gives each playable item one compact open link below its media', async () => {
     (patientInterventionsStore as any).items = [
       buildRec({
         intervention: {
@@ -258,7 +448,22 @@ describe('PatientInterventionDetail', () => {
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
 
-    expect(screen.queryAllByRole('link', { name: /Open link:/i })).toHaveLength(0);
+    const links = screen.getAllByRole('link', { name: /Open link/i });
+    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
+      'Open link: Vid',
+      'Open link: Aud',
+      'Open link: Stream',
+    ]);
+    // Each card shows its link after its media.
+    const players = screen.getAllByTestId('playable-media');
+    players.forEach((player, i) =>
+      expect(player.compareDocumentPosition(links[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+    players
+      .slice(1)
+      .forEach((player, i) =>
+        expect(links[i].compareDocumentPosition(player)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      );
   });
 
   it('toggles completion and opens intervention feedback when marked done', async () => {
@@ -675,8 +880,7 @@ describe('PatientInterventionDetail', () => {
     await waitFor(() => expect(screen.getByAltText('Pic')).toBeInTheDocument());
   });
 
-  it('renders a tabbed view when there are multiple renderable media items', async () => {
-    const user = userEvent.setup();
+  it('shows all media at once, without tabs, when there are several items', async () => {
     (patientInterventionsStore as any).items = [
       buildRec({
         intervention: {
@@ -703,15 +907,14 @@ describe('PatientInterventionDetail', () => {
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
 
-    // Only the active tab's media is mounted
-    expect(screen.getAllByTestId('playable-media')).toHaveLength(1);
-    expect(screen.getByRole('tab', { name: 'Vid' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Aud' })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: 'Aud' }));
-
-    await waitFor(() => expect(screen.getAllByTestId('playable-media')).toHaveLength(1));
-    expect(screen.getByRole('tab', { name: 'Aud' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('playable-media').map((el) => el.textContent)).toEqual([
+      'Vid:video',
+      'Aud:audio',
+    ]);
+    const cards = screen.getAllByRole('listitem');
+    expect(cards).toHaveLength(2);
+    expect(cards[1]).toHaveTextContent('2Aud');
   });
 
   it('falls back to legacy link/media_file fields when no media array is present', async () => {
@@ -796,7 +999,7 @@ describe('PatientInterventionDetail', () => {
     ];
     const { unmount } = render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    expect(screen.getByText('PDF')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open PDF/ })).toBeInTheDocument();
     unmount();
 
     (patientInterventionsStore as any).items = [
@@ -811,7 +1014,10 @@ describe('PatientInterventionDetail', () => {
     ];
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    expect(screen.getByText('Image')).toBeInTheDocument();
+    expect(screen.getByAltText('Media 1')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/pic.png'
+    );
   });
 
   it('treats an http(s) legacy media_file as an external media item', async () => {
@@ -830,7 +1036,7 @@ describe('PatientInterventionDetail', () => {
     expect(screen.getByTestId('playable-media')).toHaveTextContent(':audio');
   });
 
-  it('guesses a video file-kind media type from a legacy media_file path extension', async () => {
+  it('leaves out a legacy media_file that has no web address', async () => {
     (patientInterventionsStore as any).items = [
       buildRec({
         intervention: {
@@ -843,22 +1049,41 @@ describe('PatientInterventionDetail', () => {
     ];
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    expect(screen.getByText('Video')).toBeInTheDocument();
+    expect(screen.queryByTestId('playable-media')).not.toBeInTheDocument();
   });
 
-  it('shows an "App" media badge for a single app-type media item', async () => {
+  it("shows the intervention's content type as its medium, not the media's type", async () => {
     (patientInterventionsStore as any).items = [
       buildRec({
         intervention: {
           _id: 'int-1',
           aim: 'Education',
+          content_type: 'Website',
           media: [{ kind: 'external', media_type: 'app', url: 'https://example.com/app' }],
         },
       }),
     ];
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    expect(screen.getByText('App')).toBeInTheDocument();
+    expect(screen.getByText('Website')).toBeInTheDocument();
+    expect(screen.queryByText('App')).not.toBeInTheDocument();
+  });
+
+  it('leaves out the medium badge when the content type is missing', async () => {
+    (patientInterventionsStore as any).items = [
+      buildRec({
+        intervention: {
+          _id: 'int-1',
+          aim: 'Education',
+          media: [{ kind: 'external', media_type: 'video', url: 'https://example.com/v.mp4' }],
+        },
+      }),
+    ];
+    render(<PatientInterventionDetail />);
+    await screen.findByText('Morning Stretch');
+    expect(screen.getByTestId('playable-media')).toBeInTheDocument();
+    expect(screen.queryByText('-')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /video/i })).not.toBeInTheDocument();
   });
 
   it('resolves the embed_url for a Spotify streaming media item', async () => {
@@ -913,9 +1138,9 @@ describe('PatientInterventionDetail', () => {
 
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    // Guessed as a "pdf" file-kind media item from the extension; since the file
-    // path isn't a full URL, no iframe renders, but the media badge reflects it.
-    expect(screen.getByText('PDF')).toBeInTheDocument();
+    // Guessed as a "pdf" file-kind media item from the extension; the path isn't a full URL, so no iframe renders.
+    expect(document.querySelector('iframe')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('playable-media')).not.toBeInTheDocument();
   });
 
   it('skips description translation when there is no description', async () => {
@@ -980,6 +1205,7 @@ describe('PatientInterventionDetail', () => {
         intervention: {
           _id: 'int-1',
           aim: 'Exercise',
+          content_type: 'Video',
           duration: 15,
           media: [
             {

@@ -1,7 +1,12 @@
 // components/TherapistInterventionPage/InterventionList.tsx
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getTypeIcon, getContentTypeIcon, InterventionMedia } from '@/utils/interventions';
+import {
+  getAimBadgeClass,
+  getTypeIcon,
+  getContentTypeIcon,
+  InterventionMedia,
+} from '@/utils/interventions';
 import {
   Table,
   TableBody,
@@ -136,14 +141,7 @@ const InterventionList: React.FC<Props> = ({ items, onClick, translatedTitles })
             >
               <TableCell>
                 {!!aims[0] && (
-                  <Badge
-                    variant={'dashboard'}
-                    className={
-                      (aims[0] || '').toLowerCase().includes('exercise')
-                        ? 'bg-pink/5 border-pink text-pink'
-                        : 'bg-yellow/5 border-yellow text-yellow'
-                    }
-                  >
+                  <Badge variant={'dashboard'} className={getAimBadgeClass(aims[0] || '')}>
                     {TypeIcon && <TypeIcon className="w-5 h-5" />}
                     {t(aims[0] || '')}
                   </Badge>

@@ -1,6 +1,6 @@
 """
-list_all_interventions — avg_rating / rating_count tests
-=========================================================
+list_all_interventions — avg_rating / rating_count and detail field tests
+=========================================================================
 
 Endpoints covered
 -----------------
@@ -19,6 +19,11 @@ Star-rating aggregation
   * Private interventions are included in the aggregation lookup.
   * Missing / malformed answer keys do not crash the endpoint.
   * Ratings given from the library (LibraryInterventionLogs) count alongside plan ratings.
+
+Detail fields
+  * ``original_language``, ``cognitive_level``, ``physical_level`` and ``sex_specific``
+    are returned by the list and by the single-variant lookup (``?external_id=&lang=``),
+    and are ``None`` when unset.
 
 Test setup
 ----------
@@ -640,3 +645,37 @@ def test_list_all_interventions_counts_library_ratings_with_plan_ratings(mongo_m
     rated = next(x for x in resp.json() if x["_id"] == str(iv.id))
     assert rated["rating_count"] == 2
     assert rated["avg_rating"] == 3.5
+
+
+def test_list_all_interventions_returns_detail_fields(mongo_mock):
+    """The detail popup shows the original language, levels and sex, from the list and from a language switch."""
+    iv = _make_intervention(external_id="EXT-DETAIL", language="de")
+    iv.original_language = "it"
+    iv.cognitive_level = "easy"
+    iv.physical_level = "medium"
+    iv.sex_specific = "female"
+    iv.save()
+
+    listed = client.get("/api/interventions/all/", HTTP_AUTHORIZATION="Bearer test").json()
+    switched = client.get(
+        "/api/interventions/all/",
+        {"external_id": "EXT-DETAIL", "lang": "de"},
+        HTTP_AUTHORIZATION="Bearer test",
+    ).json()
+
+    for item in (listed[0], switched[0]):
+        assert item["original_language"] == "it"
+        assert item["cognitive_level"] == "easy"
+        assert item["physical_level"] == "medium"
+        assert item["sex_specific"] == "female"
+
+
+def test_list_all_interventions_detail_fields_none_when_unset(mongo_mock):
+    _make_intervention()
+
+    item = client.get("/api/interventions/all/", HTTP_AUTHORIZATION="Bearer test").json()[0]
+
+    assert item["original_language"] is None
+    assert item["cognitive_level"] is None
+    assert item["physical_level"] is None
+    assert item["sex_specific"] is None

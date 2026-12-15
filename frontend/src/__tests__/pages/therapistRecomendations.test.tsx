@@ -37,10 +37,10 @@ jest.mock(
     }
 );
 jest.mock(
-  '@/components/TherapistInterventionPage/ProductPopup',
+  '@/components/common/InterventionDetailPopup',
   () =>
-    function ProductPopup() {
-      return <div>ProductPopup</div>;
+    function InterventionDetailPopup() {
+      return <div>InterventionDetailPopup</div>;
     }
 );
 jest.mock(
@@ -125,11 +125,6 @@ jest.mock('@/utils/filterUtils', () => ({
     }
     return items;
   },
-}));
-
-jest.mock('@/utils/interventions', () => ({
-  generateTagColors: () => ({}),
-  getTaxonomyTags: () => [],
 }));
 
 jest.mock('@/utils/translate', () => ({

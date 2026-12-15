@@ -1003,6 +1003,10 @@ def list_all_interventions(request, patient_id=None):
                     for pt in (getattr(item, "patient_types", None) or [])
                 ],
                 "is_private": bool(getattr(item, "is_private", False)),
+                "original_language": getattr(item, "original_language", None),
+                "cognitive_level": getattr(item, "cognitive_level", None),
+                "physical_level": getattr(item, "physical_level", None),
+                "sex_specific": getattr(item, "sex_specific", None),
                 "avg_rating": None,
                 "rating_count": 0,
             }
@@ -1020,9 +1024,8 @@ def list_all_interventions(request, patient_id=None):
             return JsonResponse([serialize(chosen, langs)], safe=False, status=200)
 
         # Project only the fields used by serialize() to reduce data transferred
-        # from MongoDB. Fields like input_from, primary_diagnosis, cognitive_level,
-        # physical_level, duration_bucket, sex_specific, original_language are
-        # metadata only needed on import/admin views, not the library list.
+        # from MongoDB. Fields like input_from, primary_diagnosis and duration_bucket
+        # are metadata only needed on import/admin views, not the library list.
         _list_fields = (
             "external_id",
             "language",
@@ -1040,6 +1043,10 @@ def list_all_interventions(request, patient_id=None):
             "duration",
             "patient_types",
             "is_private",
+            "original_language",
+            "cognitive_level",
+            "physical_level",
+            "sex_specific",
         )
         public = list(
             Intervention.objects.filter(Q(is_private=False) | Q(is_private__exists=False)).only(*_list_fields)

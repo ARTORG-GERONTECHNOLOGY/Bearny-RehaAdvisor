@@ -1,14 +1,9 @@
-// src/utils/interventions.ts
-// Media normalization + badge helpers + taxonomy-based tag colors (stable)
-// Includes: aliasing for common typos + normalized lookup helper
-// Includes: helper to generate colors from interventions.json taxonomy
-// Includes: language helpers for available_languages arrays
+// Intervention helpers: media normalization and links, icons and labels, language and plan helpers.
 
 import type React from 'react';
 
-import interventionsConfig from '@/config/interventions.json';
 import { isHttpUrl, matchesHost } from '@/utils/urlUtils';
-import { isRecord, asString, asArray } from '@/utils/typeGuards';
+import { isRecord, asString, asArray, asArrayOrWrap, type UnknownRecord } from '@/utils/typeGuards';
 
 import EducationIcon from '@/assets/icons/interventions/education.svg?react';
 import ExerciseIcon from '@/assets/icons/interventions/exercise.svg?react';
@@ -131,7 +126,7 @@ export const guessProvider = (u: string) => {
  */
 export function getAllMedia(item?: unknown): InterventionMedia[] {
   const mediaRaw = get(item, 'media');
-  const list = asArray<unknown>(mediaRaw);
+  const list = asArrayOrWrap<unknown>(mediaRaw);
 
   // New model
   if (list.length) {
@@ -250,31 +245,43 @@ export const getPlayableUrl = (m?: InterventionMedia | null): string => {
   return '';
 };
 
-export const getMediaBadge = (media: InterventionMedia[]) => {
-  if (!media.length) return { label: 'No media', variant: 'dashboard' as const };
-
-  const types = new Set(media.map((m) => m.media_type));
-  if (types.size > 1) return { label: 'Mixed', variant: 'dashboard-info' as const };
-
-  const only = [...types][0];
-  switch (only) {
-    case 'video':
-      return { label: 'Video', variant: 'dashboard-destructive' as const };
-    case 'audio':
-    case 'streaming':
-      return { label: 'Audio', variant: 'dashboard-warning' as const };
-    case 'pdf':
-      return { label: 'PDF', variant: 'dashboard-info' as const };
-    case 'image':
-      return { label: 'Image', variant: 'dashboard-success' as const };
-    case 'app':
-      return { label: 'App', variant: 'dashboard' as const };
-    case 'website':
-    case 'text':
-    default:
-      return { label: 'Link', variant: 'dashboard' as const };
-  }
+/** The first http(s) URL of a media item, for opening it in a new tab. */
+export const getMediaHref = (m?: InterventionMedia | null): string => {
+  if (!m) return '';
+  return [m.url, m.embed_url, m.file_url, m.file_path].map((u) => norm(u)).find(isHttpUrl) || '';
 };
+
+export const PLAYABLE_MEDIA_TYPES = ['video', 'audio', 'streaming'];
+
+/** True for media shown only as a link (websites, apps, ...), with nothing to preview. */
+export const isLinkOnlyMedia = (m: InterventionMedia): boolean =>
+  !['pdf', 'image', ...PLAYABLE_MEDIA_TYPES].includes(m.media_type);
+
+/** Where a media item's open link points and what it says, or null when it has none. */
+export const getMediaOpenLink = (
+  m: InterventionMedia
+): { href: string; text: 'Open PDF' | 'Open link' } | null => {
+  const href = ['pdf', 'image'].includes(m.media_type) ? getPlayableUrl(m) : getMediaHref(m);
+  if (!isHttpUrl(href)) return null;
+  return { href, text: m.media_type === 'pdf' ? 'Open PDF' : 'Open link' };
+};
+
+/** Media worth showing: an http(s) URL, a link for non-players, and each URL + title only once. */
+export const getVisibleMedia = (list: InterventionMedia[]): InterventionMedia[] => {
+  const urlOf = (m: InterventionMedia) => getMediaHref(m) || getPlayableUrl(m);
+  const sameItem = (a: InterventionMedia, b: InterventionMedia) =>
+    urlOf(a) === urlOf(b) && (a.title || '') === (b.title || '');
+  return list.filter(
+    (m, idx) =>
+      isHttpUrl(urlOf(m)) &&
+      (PLAYABLE_MEDIA_TYPES.includes(m.media_type) || getMediaOpenLink(m)) &&
+      list.findIndex((o) => sameItem(o, m)) === idx
+  );
+};
+
+/** A React key that changes with the media's URL, so a player never keeps another item's state. */
+export const getMediaKey = (m: InterventionMedia, index: number): string =>
+  `${getMediaHref(m) || getPlayableUrl(m)}#${index}`;
 
 /** Translation key per intervention date status, in legend order. */
 export const DATE_STATUS_LABELS = {
@@ -397,136 +404,6 @@ export const findPatientRating = (
   item: unknown
 ): PatientRating | null => findByInterventionRef(index, item);
 
-/** Label derived from PRIMARY media item. Used by list rows. */
-export function getMediaTypeLabelFromIntervention(item?: unknown): string {
-  const m = getPrimaryMedia(item);
-  if (!m) return 'None';
-
-  switch (m.media_type) {
-    case 'video':
-      return 'Video';
-    case 'audio':
-      return 'Audio';
-    case 'pdf':
-      return 'PDF';
-    case 'image':
-      return 'Image';
-    case 'streaming':
-      return 'Streaming';
-    case 'app':
-      return 'App';
-    case 'website':
-      return 'Link';
-    case 'text':
-      return 'Text';
-    default:
-      return 'Link';
-  }
-}
-
-/** Badge variant derived from PRIMARY media item. */
-export function getBadgeVariantFromIntervention(item?: unknown): string {
-  const m = getPrimaryMedia(item);
-  if (!m) return 'dashboard';
-
-  switch (m.media_type) {
-    case 'video':
-      return 'dashboard-destructive';
-    case 'audio':
-      return 'dashboard-warning';
-    case 'pdf':
-      return 'dashboard-info';
-    case 'image':
-      return 'dashboard-success';
-    case 'streaming':
-      return 'dashboard-info';
-    case 'app':
-      return 'dashboard';
-    case 'website':
-    case 'text':
-    default:
-      return 'dashboard';
-  }
-}
-
-/** ---------------- Tag colors (taxonomy-driven) ---------------- */
-
-const TAG_ALIASES: Record<string, string> = {
-  'physical aciticity': 'physical activity',
-  'physical acitivity': 'physical activity',
-  'physiscal activity': 'physical activity',
-  dislipidemia: 'dyslipidemia',
-};
-
-const normTagKey = (s: string) => {
-  const k = String(s || '')
-    .trim()
-    .toLowerCase();
-  return TAG_ALIASES[k] || k;
-};
-
-const uniq = (arr: unknown[]) =>
-  Array.from(
-    new Set(
-      (arr || [])
-        .map((x) => String(x))
-        .map((x) => x.trim())
-        .filter(Boolean)
-    )
-  );
-
-export const getTaxonomyTags = (): string[] => {
-  const tx = isRecord(interventionsConfig)
-    ? (get(interventionsConfig, 'interventionsTaxonomy') as unknown)
-    : undefined;
-
-  const txx = isRecord(tx) ? tx : {};
-
-  const buckets: unknown[] = [
-    ...asArray(get(txx, 'topics')),
-    ...asArray(get(txx, 'where')),
-    ...asArray(get(txx, 'setting')),
-    ...asArray(get(txx, 'cognitive_levels')),
-    ...asArray(get(txx, 'physical_levels')),
-    ...asArray(get(txx, 'duration_buckets')),
-    ...asArray(get(txx, 'sex_specific')),
-    ...asArray(get(txx, 'primary_diagnoses')),
-    ...asArray(get(txx, 'input_from')),
-    ...asArray(get(txx, 'original_languages')),
-  ];
-
-  return uniq(buckets).map(normTagKey);
-};
-
-export const generateTagColors = (tags: string[]) => {
-  const tagColors: Record<string, string> = {};
-
-  const uniqTags = Array.from(
-    new Set((tags || []).map((t) => normTagKey(String(t))).filter(Boolean))
-  );
-
-  const hash = (s: string) => {
-    let h = 0;
-    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return h;
-  };
-
-  uniqTags.forEach((tag) => {
-    const h = hash(tag);
-    const hue = h % 360;
-    const sat = 68;
-    const lit = 42;
-    tagColors[tag] = `hsl(${hue}, ${sat}%, ${lit}%)`;
-  });
-
-  return tagColors;
-};
-
-export const getTagColor = (tagColors: Record<string, string>, tag: string) => {
-  const key = normTagKey(tag);
-  return tagColors?.[key];
-};
-
 /** -------- languages helpers -------- */
 
 export const toLangOpts = (raw: unknown, fallbackTitle?: string): LangOpt[] => {
@@ -555,4 +432,51 @@ export const toLangOpts = (raw: unknown, fallbackTitle?: string): LangOpt[] => {
   if (typeof raw === 'string') return [{ language: raw, title: fallbackTitle ?? null }];
 
   return [];
+};
+
+/** -------- detail view helpers -------- */
+
+const isBlank = (v: unknown) =>
+  v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && v.length === 0);
+
+/** Flattens a plan entry's nested `intervention` into one shape; top-level values win unless blank. */
+export const toInterventionView = (item: unknown): UnknownRecord | null => {
+  if (!isRecord(item)) return null;
+  const { intervention, ...top } = item;
+  const out: UnknownRecord = isRecord(intervention) ? { ...intervention } : {};
+  for (const [k, v] of Object.entries(top)) {
+    if (!isBlank(v) || !(k in out)) out[k] = v;
+  }
+  if (isBlank(top.title) && !isBlank(top.intervention_title)) out.title = top.intervention_title;
+  return out;
+};
+
+const strs = (v: unknown) => (Array.isArray(v) ? v : [v]).map((x) => norm(x));
+
+/** The intervention's aim: library items list it as `aims`, plan entries as `aim`. */
+export const getInterventionAim = (item: unknown): string =>
+  [...strs(get(item, 'aims')), ...strs(get(item, 'aim'))].find(Boolean) || '';
+
+/** Badge colours for an aim, as in the intervention list. */
+export const getAimBadgeClass = (aim: string): string =>
+  aim.toLowerCase().includes('exercise')
+    ? 'bg-pink/5 border-pink text-pink'
+    : 'bg-yellow/5 border-yellow text-yellow';
+
+/** Taxonomy tags as one de-duplicated list (first spelling wins). */
+export const getInterventionTags = (item: unknown): string[] => {
+  const all = [
+    ...strs(get(item, 'tags')),
+    ...strs(get(item, 'topic')),
+    ...strs(get(item, 'where')),
+    ...strs(get(item, 'setting')),
+    ...strs(get(item, 'keywords')),
+  ];
+  const seen = new Set<string>();
+  return all.filter((x) => {
+    const k = x.toLowerCase();
+    if (!x || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 };

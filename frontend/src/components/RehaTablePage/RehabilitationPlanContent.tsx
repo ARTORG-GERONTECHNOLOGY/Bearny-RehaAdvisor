@@ -9,7 +9,7 @@ import { RehabTableStore } from '@/stores/rehabTableStore';
 import InterventionLeftPanel from '@/components/RehaTablePage/InterventionLeftPanel';
 import InterventionCalendar from '@/components/RehaTablePage/InterventionCalendar';
 
-import PatientInterventionPopUp from '@/components/RehaTablePage/PatientInterventionPopUp';
+import InterventionDetailPopup from '@/components/common/InterventionDetailPopup';
 import InterventionRepeatModal from '@/components/RehaTablePage/InterventionRepeatModal';
 import InterventionStatsModal from '@/components/RehaTablePage/InterventionStatsModal';
 import InterventionFeedbackModal from '@/components/RehaTablePage/InterventionFeedbackModal';
@@ -203,7 +203,7 @@ const RehabilitationPlanContent: React.FC<RehabilitationPlanContentProps> = obse
 
         {/* INFO POPUP */}
         {store.showInfoInterventionModal && store.selectedExerciseFromPlan && (
-          <PatientInterventionPopUp
+          <InterventionDetailPopup
             show
             item={store.selectedExerciseFromPlan as any}
             handleClose={store.closeInfoModal}

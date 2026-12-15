@@ -24,8 +24,7 @@ frontend/src/__tests__/
 │   │   └── PatientQuestionaire.test.tsx
 │   ├── RehaTablePage/
 │   │   ├── InterventionFeedbackModal.test.tsx
-│   │   ├── InterventionStatsModal.test.tsx
-│   │   └── PatientInterventionPopUp.test.tsx
+│   │   └── InterventionStatsModal.test.tsx
 │   ├── TherapistInterventionPage/
 │   │   ├── ApplyTemplateModal.test.tsx
 │   │   └── TemplateAssignModal.test.tsx
@@ -34,8 +33,7 @@ frontend/src/__tests__/
 │   │   ├── FilterBar.test.tsx
 │   │   ├── InterventionFormFileInputs.test.tsx
 │   │   ├── InterventionList.test.tsx
-│   │   ├── PatientTypeSection.test.tsx
-│   │   └── ProductPopup.test.tsx
+│   │   └── PatientTypeSection.test.tsx
 │   ├── TherapistPatient/
 │   │   ├── AddPatientPopup.test.tsx
 │   │   └── RegisterPatientForm.test.tsx
@@ -48,6 +46,9 @@ frontend/src/__tests__/
 │       ├── Error.test.tsx
 │       ├── ErrorAlert.test.tsx
 │       ├── Footer.test.tsx
+│       ├── InterventionDetailPopup.test.tsx
+│       ├── InterventionMediaItem.test.tsx
+│       ├── InterventionMediaViewer.test.tsx
 │       ├── ForgotPasswordLink.test.tsx
 │       ├── Header.test.tsx
 │       ├── HeaderMobile.test.tsx
@@ -90,13 +91,13 @@ frontend/src/__tests__/
 
 ### Testing Frameworks and Libraries
 
-| Framework | Purpose | Version |
-|-----------|---------|---------|
-| **Jest** | Test runner, assertion library, mocking | ~29.x |
-| **React Testing Library** | Component testing utilities | ~13.x |
-| **@testing-library/jest-dom** | Custom Jest matchers for DOM | ~5.x |
-| **@testing-library/user-event** | User interaction simulation | ~14.x |
-| **TypeScript** | Type checking and compilation | ~5.x |
+| Framework                       | Purpose                                 | Version |
+| ------------------------------- | --------------------------------------- | ------- |
+| **Jest**                        | Test runner, assertion library, mocking | ~29.x   |
+| **React Testing Library**       | Component testing utilities             | ~13.x   |
+| **@testing-library/jest-dom**   | Custom Jest matchers for DOM            | ~5.x    |
+| **@testing-library/user-event** | User interaction simulation             | ~14.x   |
+| **TypeScript**                  | Type checking and compilation           | ~5.x    |
 
 ## Test Categories
 
@@ -105,6 +106,7 @@ frontend/src/__tests__/
 Component tests verify that React components render correctly and respond to user interactions.
 
 #### Home Components (2 tests)
+
 - **[LoginForm.test.tsx](../../../frontend/src/__tests__/components/Home/LoginForm.test.tsx)**
   - Purpose: Test login form rendering and submission
   - Scenarios:
@@ -162,7 +164,7 @@ Component tests verify that React components render correctly and respond to use
     - Form submission
     - Progress tracking
 
-#### Reha Table Page Components (3 tests)
+#### Reha Table Page Components (2 tests)
 
 - **[InterventionFeedbackModal.test.tsx](../../../frontend/src/__tests__/components/RehaTablePage/InterventionFeedbackModal.test.tsx)**
   - Purpose: Test feedback review modal
@@ -178,14 +180,7 @@ Component tests verify that React components render correctly and respond to use
     - Chart rendering
     - Data filtering and aggregation
 
-- **[PatientInterventionPopUp.test.tsx](../../../frontend/src/__tests__/components/RehaTablePage/PatientInterventionPopUp.test.tsx)**
-  - Purpose: Test intervention details popup
-  - Tested Features:
-    - Intervention details display
-    - Modal open/close functionality
-    - Action buttons (start, pause, complete)
-
-#### Therapist Intervention Components (6 tests)
+#### Therapist Intervention Components (5 tests)
 
 - **[AddInterventionModal.test.tsx](../../../frontend/src/__tests__/components/TherapistIntervention/AddInterventionModal.test.tsx)**
   - Purpose: Test intervention creation modal
@@ -224,17 +219,6 @@ Component tests verify that React components render correctly and respond to use
     - Patient type selection
     - Dynamic field visibility based on type
     - Validation per patient type
-
-- **[ProductPopup.test.tsx](../../../frontend/src/__tests__/components/TherapistIntervention/ProductPopup.test.tsx)**
-  - Purpose: Test the intervention detail popup in the therapist library
-  - Tested Features:
-    - Rating summary
-    - Language variant switching, including stale responses
-    - Translation and its fallback
-    - Media rendering per media type
-    - Private intervention badges
-    - Template assignment is left to the Templates tab
-    - Closing on Escape
 
 #### Therapist Patient Components (3 tests)
 
@@ -283,7 +267,7 @@ Component tests verify that React components render correctly and respond to use
     - Access change request submission calls `apiClient.post`
     - Error handling when submission fails
 
-#### Common Components (10 tests)
+#### Common Components (12 tests)
 
 - **[Error.test.tsx](../../../frontend/src/__tests__/components/common/Error.test.tsx)**
   - Purpose: Test error component display
@@ -334,6 +318,31 @@ Component tests verify that React components render correctly and respond to use
     - Tooltip visibility on hover
     - Tooltip content display
     - Positioning and animation
+
+- **[InterventionDetailPopup.test.tsx](../../../frontend/src/__tests__/components/common/InterventionDetailPopup.test.tsx)**
+  - Purpose: Test the intervention detail popup therapists open from the library, the Templates tab and a patient's plan
+  - Tested Features:
+    - Library items and plan entries (nested `intervention`, `intervention_title`)
+    - All-patients rating, and the patient's own rating when given
+    - Language variant switching, including stale responses
+    - Translation and its fallback
+    - Tags, badges, "Recommended for" and the preview image
+    - Closing with Escape and the dialog's close button
+
+- **[InterventionMediaItem.test.tsx](../../../frontend/src/__tests__/components/common/InterventionMediaItem.test.tsx)**
+  - Purpose: Test how one intervention media item renders, on the patient detail page and in the therapist popup
+  - Tested Features:
+    - Player, PDF preview or image, each with its own open link
+    - Websites as an open link only
+    - Images and PDFs at full width on the patient page, and smaller in the popup
+    - The compact open link shown with a media item
+    - No link for a URL that isn't http(s)
+
+- **[InterventionMediaViewer.test.tsx](../../../frontend/src/__tests__/components/common/InterventionMediaViewer.test.tsx)**
+  - Purpose: Test the media area of the intervention detail popup
+  - Tested Features:
+    - Rendering per media type (player, PDF, image, open link)
+    - Carousel with prev/next, dots and counter for several items
 
 - **[WelcomeArea.test.tsx](../../../frontend/src/__tests__/components/common/WelcomeArea.test.tsx)**
   - Purpose: Test welcome section component
@@ -571,10 +580,10 @@ describe('MyComponent', () => {
   it('should render component with expected content', () => {
     // Arrange
     render(<MyComponent />);
-    
+
     // Act
     const element = screen.getByText('Expected Text');
-    
+
     // Assert
     expect(element).toBeInTheDocument();
   });
@@ -583,10 +592,10 @@ describe('MyComponent', () => {
     // Arrange
     const handleClick = jest.fn();
     render(<MyComponent onClick={handleClick} />);
-    
+
     // Act
     await userEvent.click(screen.getByRole('button'));
-    
+
     // Assert
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
@@ -594,11 +603,11 @@ describe('MyComponent', () => {
   it('should display error message on validation failure', async () => {
     // Arrange
     render(<MyComponent />);
-    
+
     // Act
     await userEvent.type(screen.getByPlaceholderText('Email'), 'invalid');
     await userEvent.click(screen.getByRole('button', { name: /submit/i }));
-    
+
     // Assert
     await waitFor(() => {
       expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
@@ -610,32 +619,36 @@ describe('MyComponent', () => {
 ### Store Testing Pattern (MobX)
 
 ```typescript
-import { authStore } from '../../stores/authStore';
+import { authStore } from "../../stores/authStore";
 
-describe('authStore', () => {
+describe("authStore", () => {
   beforeEach(() => {
     authStore.reset();
   });
 
-  it('should set user data on login', () => {
+  it("should set user data on login", () => {
     // Arrange
-    const userData = { id: '1', email: 'test@example.com', role: 'therapist' };
-    
+    const userData = { id: "1", email: "test@example.com", role: "therapist" };
+
     // Act
     authStore.setUser(userData);
-    
+
     // Assert
     expect(authStore.user).toEqual(userData);
     expect(authStore.isAuthenticated).toBe(true);
   });
 
-  it('should clear user data on logout', () => {
+  it("should clear user data on logout", () => {
     // Arrange
-    authStore.setUser({ id: '1', email: 'test@example.com', role: 'therapist' });
-    
+    authStore.setUser({
+      id: "1",
+      email: "test@example.com",
+      role: "therapist",
+    });
+
     // Act
     authStore.logout();
-    
+
     // Assert
     expect(authStore.user).toBeNull();
     expect(authStore.isAuthenticated).toBe(false);
@@ -646,27 +659,27 @@ describe('authStore', () => {
 ### Hook Testing Pattern
 
 ```typescript
-import { renderHook, act } from '@testing-library/react';
-import { useMyHook } from './useMyHook';
+import { renderHook, act } from "@testing-library/react";
+import { useMyHook } from "./useMyHook";
 
-describe('useMyHook', () => {
-  it('should return initial state', () => {
+describe("useMyHook", () => {
+  it("should return initial state", () => {
     // Arrange & Act
     const { result } = renderHook(() => useMyHook());
-    
+
     // Assert
     expect(result.current.value).toBe(initialValue);
   });
 
-  it('should update state when action is called', () => {
+  it("should update state when action is called", () => {
     // Arrange
     const { result } = renderHook(() => useMyHook());
-    
+
     // Act
     act(() => {
       result.current.setValue(newValue);
     });
-    
+
     // Assert
     expect(result.current.value).toBe(newValue);
   });
@@ -676,29 +689,29 @@ describe('useMyHook', () => {
 ### API Mocking Pattern
 
 ```typescript
-import axios from 'axios';
-jest.mock('axios');
+import axios from "axios";
+jest.mock("axios");
 
-describe('API calls', () => {
-  it('should fetch users successfully', async () => {
+describe("API calls", () => {
+  it("should fetch users successfully", async () => {
     // Arrange
-    const mockUsers = [{ id: 1, name: 'John' }];
+    const mockUsers = [{ id: 1, name: "John" }];
     (axios.get as jest.Mock).mockResolvedValue({ data: mockUsers });
-    
+
     // Act
     const result = await fetchUsers();
-    
+
     // Assert
     expect(result).toEqual(mockUsers);
-    expect(axios.get).toHaveBeenCalledWith('/api/users');
+    expect(axios.get).toHaveBeenCalledWith("/api/users");
   });
 
-  it('should handle API errors gracefully', async () => {
+  it("should handle API errors gracefully", async () => {
     // Arrange
-    (axios.get as jest.Mock).mockRejectedValue(new Error('API Error'));
-    
+    (axios.get as jest.Mock).mockRejectedValue(new Error("API Error"));
+
     // Act & Assert
-    await expect(fetchUsers()).rejects.toThrow('API Error');
+    await expect(fetchUsers()).rejects.toThrow("API Error");
   });
 });
 ```
@@ -706,32 +719,38 @@ describe('API calls', () => {
 ## Running Tests
 
 ### All Tests
+
 ```bash
 cd frontend
 npm test
 ```
 
 ### Specific File
+
 ```bash
 npm test -- LoginForm.test.tsx
 ```
 
 ### Specific Test Case
+
 ```bash
 npm test -- --testNamePattern="should render component"
 ```
 
 ### Watch Mode (During Development)
+
 ```bash
 npm test -- --watch
 ```
 
 ### Coverage Report
+
 ```bash
 npm test -- --coverage
 ```
 
 ### Coverage Report (HTML)
+
 ```bash
 npm test -- --coverage
 # Open coverage/lcov-report/index.html in browser
@@ -748,16 +767,19 @@ npm test -- --coverage
 ## Debugging Tests
 
 ### Print Debug Information
+
 ```bash
 npm test -- --verbose
 ```
 
 ### Show Console Output
+
 ```bash
 npm test -- --silent=false
 ```
 
 ### Use `screen.debug()` in Tests
+
 ```typescript
 import { render, screen } from '@testing-library/react';
 
@@ -768,6 +790,7 @@ it('should render', () => {
 ```
 
 ### Browser-Based Debugging
+
 ```typescript
 import { render, screen } from '@testing-library/react';
 
@@ -780,15 +803,19 @@ it('should render', async () => {
 ## Common Issues and Solutions
 
 ### Issue: "Element not found"
+
 **Solution**: Use `waitFor` for async operations:
+
 ```typescript
 await waitFor(() => {
-  expect(screen.getByText('Loaded')).toBeInTheDocument();
+  expect(screen.getByText("Loaded")).toBeInTheDocument();
 });
 ```
 
 ### Issue: "Act warnings"
+
 **Solution**: Wrap state updates in `act`:
+
 ```typescript
 act(() => {
   fireEvent.click(button);
@@ -796,10 +823,12 @@ act(() => {
 ```
 
 ### Issue: "Mock not being called"
+
 **Solution**: Ensure mock is set up before component renders:
+
 ```typescript
-jest.mock('../api');
-import { fetchUsers } from '../api';
+jest.mock("../api");
+import { fetchUsers } from "../api";
 // fetchUsers is already mocked
 ```
 

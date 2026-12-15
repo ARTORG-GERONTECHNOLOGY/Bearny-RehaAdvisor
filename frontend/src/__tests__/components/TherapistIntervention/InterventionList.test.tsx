@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 jest.mock('react-i18next', () => jest.requireActual('@/__mocks__/react-i18next'));
 
 jest.mock('@/utils/interventions', () => ({
+  getAimBadgeClass: jest.requireActual('@/utils/interventions').getAimBadgeClass,
   getTypeIcon: jest.fn(() => null),
   getContentTypeIcon: jest.fn(() => null),
 }));
