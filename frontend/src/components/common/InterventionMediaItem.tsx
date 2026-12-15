@@ -33,9 +33,15 @@ export const MediaOpenLink: React.FC<{ m: InterventionMedia; label: string }> = 
   );
 };
 
-/** True when the item is shown as its open link only, including video or audio no player can play. */
+// False where the browser can't show a PDF in a frame (Chrome on Android shows "content is blocked").
+const canPreviewPdf = () =>
+  typeof navigator === 'undefined' || navigator.pdfViewerEnabled !== false;
+
+/** True when the item is shown as its open link only, including media this browser can't show. */
 export const showsAsLinkOnly = (m: InterventionMedia): boolean =>
-  isLinkOnlyMedia(m) || (PLAYABLE_MEDIA_TYPES.includes(m.media_type) && !canPlayInline(m));
+  isLinkOnlyMedia(m) ||
+  (PLAYABLE_MEDIA_TYPES.includes(m.media_type) && !canPlayInline(m)) ||
+  (m.media_type === 'pdf' && !canPreviewPdf());
 
 // Chrome's viewer opens its thumbnail sidebar in a wide frame; this keeps it closed.
 const pdfPreviewSrc = (url: string) => (url.includes('#') ? url : `${url}#navpanes=0`);
@@ -54,7 +60,7 @@ const InterventionMediaItem: React.FC<{
   if (m.media_type === 'pdf') {
     return (
       <div>
-        {isHttpUrl(playable) && (
+        {isHttpUrl(playable) && canPreviewPdf() && (
           <iframe
             src={pdfPreviewSrc(playable)}
             title={label}
