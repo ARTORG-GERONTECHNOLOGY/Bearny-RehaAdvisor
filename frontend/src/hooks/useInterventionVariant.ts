@@ -26,60 +26,64 @@ const EMPTY: InterventionTranslation = {
   detectedLang: '',
 };
 
+/** Both texts translated; a failure keeps the stored text. */
+const translateBoth = async (
+  title: string,
+  description: string,
+  language: string
+): Promise<InterventionTranslation> => {
+  const result = { ...EMPTY, translatedTitle: title, translatedText: description };
+  try {
+    if (description) {
+      const r = await translateText(description, language || undefined);
+      result.translatedText = r.translatedText;
+      result.detectedLang = r.translatedText !== description ? r.detectedSourceLanguage : '';
+    }
+    if (title) {
+      const r = await translateText(title, language || undefined);
+      result.translatedTitle = r.translatedText;
+      result.titleLang = r.translatedText !== title ? r.detectedSourceLanguage : '';
+    }
+  } catch {
+    // keep the stored text
+  }
+  return result;
+};
+
 /** Translates an intervention's title and description into the app language. */
 export const useInterventionTranslation = (
   item: UnknownRecord | null,
   { enabled = true, verbatim = false }: { enabled?: boolean; verbatim?: boolean } = {}
 ): InterventionTranslation => {
-  const [state, setState] = useState<InterventionTranslation>(EMPTY);
   const hasItem = Boolean(item);
   const title = titleOf(item);
   const description = asString(item?.description);
   const language = asString(item?.language);
+  // By text, not object: a rebuilt item with the same text keeps its translation.
+  const source = JSON.stringify([language, title, description]);
 
-  // Keyed on the text, not the object: a rebuilt item with the same text keeps its translation.
+  // The latest translation and the text it was made from.
+  const [done, setDone] = useState<{ source: string; result: InterventionTranslation } | null>(
+    null
+  );
+
   useEffect(() => {
-    if (!enabled) return;
-    const untranslated = { ...EMPTY, translatedTitle: title, translatedText: description };
-
-    if (!hasItem || verbatim) {
-      setState(hasItem ? untranslated : EMPTY);
-      return;
-    }
-
-    setState(untranslated);
+    if (!enabled || !hasItem || verbatim) return;
     let alive = true;
-    const run = async () => {
-      try {
-        const next = { ...EMPTY };
-        if (description) {
-          const { translatedText, detectedSourceLanguage } = await translateText(
-            description,
-            language || undefined
-          );
-          next.translatedText = translatedText;
-          next.detectedLang = translatedText !== description ? detectedSourceLanguage : '';
-        }
-        if (title) {
-          const { translatedText, detectedSourceLanguage } = await translateText(
-            title,
-            language || undefined
-          );
-          next.translatedTitle = translatedText;
-          next.titleLang = translatedText !== title ? detectedSourceLanguage : '';
-        }
-        if (alive) setState(next);
-      } catch {
-        if (alive) setState(untranslated);
-      }
-    };
-    void run();
+    void translateBoth(title, description, language).then((result) => {
+      if (alive) setDone({ source, result });
+    });
     return () => {
       alive = false;
     };
-  }, [hasItem, title, description, language, enabled, verbatim]);
+  }, [enabled, hasItem, verbatim, source, title, description, language]);
 
-  return state;
+  if (!hasItem) return EMPTY;
+  // Until this exact text is translated, show it as stored.
+  if (verbatim || done?.source !== source) {
+    return { ...EMPTY, translatedTitle: title, translatedText: description };
+  }
+  return done.result;
 };
 
 /** Language variants and translation for a detail view; a picked variant is shown as stored. */

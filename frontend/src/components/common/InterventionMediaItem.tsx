@@ -42,7 +42,6 @@ const InterventionMediaItem: React.FC<{
   showLink?: boolean;
   fullWidth?: boolean;
 }> = ({ m, label, showLink = true, fullWidth = false }) => {
-  const { t } = useTranslation();
   const playable = getPlayableUrl(m);
   const link = showLink ? getMediaOpenLink(m) : null;
   const linkButton = link ? <OpenLinkButton href={link.href} text={link.text} /> : null;
@@ -81,7 +80,7 @@ const InterventionMediaItem: React.FC<{
   }
 
   if (PLAYABLE_MEDIA_TYPES.includes(m.media_type)) {
-    return <PlayableMedia m={m} label={label} openText={t('Open link')} showOpenLink={showLink} />;
+    return <PlayableMedia m={m} label={label} showOpenLink={showLink} />;
   }
 
   return linkButton;

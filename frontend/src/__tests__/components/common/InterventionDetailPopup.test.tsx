@@ -139,7 +139,7 @@ describe('InterventionDetailPopup', () => {
     expect(screen.queryByLabelText('Tags')).not.toBeInTheDocument();
     expect(screen.queryByText('Recommended for')).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Preview' })).not.toBeInTheDocument();
-    expect(screen.getByText('Media type:').parentElement).toHaveTextContent('Media type: Unknown');
+    expect(screen.queryByText('Media type:')).not.toBeInTheDocument();
     expect(screen.queryByText(/^ID:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Original language/)).not.toBeInTheDocument();
   });

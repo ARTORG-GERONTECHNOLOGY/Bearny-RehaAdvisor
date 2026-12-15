@@ -73,6 +73,26 @@ describe('useInterventionTranslation', () => {
     await act(async () => pending.resolve({ translatedText: 'x', detectedSourceLanguage: 'de' }));
   });
 
+  it("never renders the previous item's translation for the next item", async () => {
+    const other = { ...item, _id: 'i2', title: 'Anderer', description: 'Andere' };
+    const seen: Array<{ title: string; shown: string }> = [];
+    const { result, rerender } = renderHook(
+      ({ rec }: { rec: typeof item }) => {
+        const r = useInterventionTranslation(rec);
+        seen.push({ title: rec.title, shown: r.translatedTitle });
+        return r;
+      },
+      { initialProps: { rec: item } }
+    );
+    await waitFor(() => expect(result.current.translatedTitle).toBe('[t] Titel'));
+
+    rerender({ rec: other });
+    await waitFor(() => expect(result.current.translatedTitle).toBe('[t] Anderer'));
+    expect(seen.filter((s) => s.title === 'Anderer').map((s) => s.shown)).not.toContain(
+      '[t] Titel'
+    );
+  });
+
   it('keeps the translation when the item is rebuilt with the same text', async () => {
     const { result, rerender } = renderHook(
       ({ rec }: { rec: Record<string, unknown> }) => useInterventionTranslation(rec),
@@ -163,6 +183,23 @@ describe('useInterventionVariant', () => {
     expect(result.current.currentLang).toBe('it');
     expect(result.current.translatedText).toBe('Descrizione');
     expect(translateText).not.toHaveBeenCalled();
+  });
+
+  it("never renders the previous language's translation after a switch", async () => {
+    (apiClient.get as jest.Mock).mockResolvedValue({
+      data: [{ ...item, language: 'it', title: 'Titolo', description: 'Descrizione' }],
+    });
+    const seen: Array<{ lang: string; shown: string }> = [];
+    const { result } = renderHook(() => {
+      const r = useInterventionVariant(item, true);
+      seen.push({ lang: r.currentLang, shown: r.translatedTitle });
+      return r;
+    });
+    await waitFor(() => expect(result.current.translatedTitle).toBe('[t] Titel'));
+
+    await act(() => result.current.switchLang('it'));
+
+    expect(seen.filter((s) => s.lang === 'it').map((s) => s.shown)).not.toContain('[t] Titel');
   });
 
   it('accepts a { data: [...] } response', async () => {

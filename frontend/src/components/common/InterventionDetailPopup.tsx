@@ -80,7 +80,7 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
     .map((f) => ({ ...f, value: asString(f.value).trim() }))
     .filter((f) => f.value && f.value.toLowerCase() !== f.neutral);
   const duration = num(current.duration);
-  const contentType = asString(current.content_type).trim() || 'Unknown';
+  const contentType = asString(current.content_type).trim();
   const ContentTypeIcon = getContentTypeIcon(contentType);
   const AimIcon = getTypeIcon(aim);
   const patientTypes = (Array.isArray(current.patient_types) ? current.patient_types : []).filter(
@@ -172,19 +172,23 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
                   />
                 </p>
 
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {aim && (
-                    <Badge variant="dashboard" className={getAimBadgeClass(aim)}>
-                      {AimIcon && <AimIcon className="size-4" />}
-                      {t(aim)}
-                    </Badge>
-                  )}
-                  <Badge variant="dashboard" className="bg-brand/5 border-brand text-brand">
-                    <span className="sr-only">{t('Media type')}: </span>
-                    {ContentTypeIcon && <ContentTypeIcon className="size-4" />}
-                    {t(contentType)}
-                  </Badge>
-                </div>
+                {(aim || contentType) && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {aim && (
+                      <Badge variant="dashboard" className={getAimBadgeClass(aim)}>
+                        {AimIcon && <AimIcon className="size-4" />}
+                        {t(aim)}
+                      </Badge>
+                    )}
+                    {contentType && (
+                      <Badge variant="dashboard" className="bg-brand/5 border-brand text-brand">
+                        <span className="sr-only">{t('Media type')}: </span>
+                        {ContentTypeIcon && <ContentTypeIcon className="size-4" />}
+                        {t(contentType)}
+                      </Badge>
+                    )}
+                  </div>
+                )}
                 {(provider || duration !== null || facts.length > 0) && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {provider && (
