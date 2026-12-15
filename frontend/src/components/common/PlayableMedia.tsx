@@ -31,6 +31,13 @@ const isDirectAudio = (u: string) =>
   ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'opus', 'flac'].includes(extOf(u));
 const isDirectVideo = (u: string) => ['mp4', 'webm', 'mov', 'm4v', 'mkv'].includes(extOf(u));
 
+/** True when the media can play here: an embed, a direct media file or a URL ReactPlayer knows. */
+export const canPlayInline = (m: Media): boolean => {
+  if (isHttpUrl((m.embed_url || '').trim())) return true;
+  const u = (m.file_url || m.file_path || m.url || '').trim();
+  return isHttpUrl(u) && (isDirectAudio(u) || isDirectVideo(u) || ReactPlayer.canPlay(u));
+};
+
 export const OpenLinkButton: React.FC<{ href: string; text?: string }> = ({
   href,
   text = 'Open link',

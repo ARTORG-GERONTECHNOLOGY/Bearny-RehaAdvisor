@@ -1,11 +1,12 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { OpenLinkButton, PlayableMedia } from '@/components/common/PlayableMedia';
+import { canPlayInline, OpenLinkButton, PlayableMedia } from '@/components/common/PlayableMedia';
 import { Button } from '@/components/ui/button';
 import {
   getMediaOpenLink,
   getPlayableUrl,
+  isLinkOnlyMedia,
   PLAYABLE_MEDIA_TYPES,
   type InterventionMedia,
 } from '@/utils/interventions';
@@ -31,6 +32,10 @@ export const MediaOpenLink: React.FC<{ m: InterventionMedia; label: string }> = 
     </Button>
   );
 };
+
+/** True when the item is shown as its open link only, including video or audio no player can play. */
+export const showsAsLinkOnly = (m: InterventionMedia): boolean =>
+  isLinkOnlyMedia(m) || (PLAYABLE_MEDIA_TYPES.includes(m.media_type) && !canPlayInline(m));
 
 // Chrome's viewer opens its thumbnail sidebar in a wide frame; this keeps it closed.
 const pdfPreviewSrc = (url: string) => (url.includes('#') ? url : `${url}#navpanes=0`);
@@ -79,7 +84,7 @@ const InterventionMediaItem: React.FC<{
     );
   }
 
-  if (PLAYABLE_MEDIA_TYPES.includes(m.media_type)) {
+  if (PLAYABLE_MEDIA_TYPES.includes(m.media_type) && canPlayInline(m)) {
     return <PlayableMedia m={m} label={label} showOpenLink={showLink} />;
   }
 

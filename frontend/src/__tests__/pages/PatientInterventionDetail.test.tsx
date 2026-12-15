@@ -53,6 +53,7 @@ jest.mock(
 
 jest.mock('@/components/common/PlayableMedia', () => ({
   OpenLinkButton: jest.requireActual('@/components/common/PlayableMedia').OpenLinkButton,
+  canPlayInline: jest.requireActual('@/components/common/PlayableMedia').canPlayInline,
   PlayableMedia: function PlayableMedia({ label, m }: any) {
     // Remembers the type it mounted with, so a reused player shows up in tests.
     const [mountedAs] = jest.requireActual('react').useState(m.media_type);
@@ -290,7 +291,13 @@ describe('PatientInterventionDetail', () => {
         intervention: {
           _id: 'int-2',
           aim: 'Exercise',
-          media: [{ kind: 'external', media_type: 'video', url: 'https://youtube.com/watch?v=x' }],
+          media: [
+            {
+              kind: 'external',
+              media_type: 'video',
+              url: 'https://youtube.com/watch?v=dQw4w9WgXcQ',
+            },
+          ],
         },
       });
       (patientInterventionsStore as any).items = [audioRec, videoRec];
@@ -370,6 +377,17 @@ describe('PatientInterventionDetail', () => {
         'https://example.com/site'
       );
     });
+
+    it('shows a video no player can play as the full-width button, without a player', async () => {
+      const page = 'https://example.com/courses/exercise-at-home';
+      single({ kind: 'external', media_type: 'video', url: page });
+      render(<PatientInterventionDetail />);
+      await screen.findByText('Morning Stretch');
+
+      expect(screen.queryByTestId('playable-media')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Open link' })).toHaveAttribute('href', page);
+      expect(screen.queryByRole('link', { name: /^Open link:/ })).not.toBeInTheDocument();
+    });
   });
 
   it('leaves out a link-only item without an http(s) URL', async () => {
@@ -437,7 +455,8 @@ describe('PatientInterventionDetail', () => {
             {
               kind: 'external',
               media_type: 'streaming',
-              url: 'https://spotify.com/track/1',
+              url: 'https://open.spotify.com/track/1',
+              embed_url: 'https://open.spotify.com/embed/track/1',
               title: 'Stream',
             },
           ],
@@ -923,7 +942,7 @@ describe('PatientInterventionDetail', () => {
         intervention: {
           _id: 'int-1',
           aim: 'Education',
-          link: 'https://youtube.com/watch?v=abc',
+          link: 'https://youtube.com/watch?v=dQw4w9WgXcQ',
           media: [],
         },
       }),

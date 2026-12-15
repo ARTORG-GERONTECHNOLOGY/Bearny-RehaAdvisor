@@ -4,13 +4,14 @@ import type { InterventionMedia } from '@/utils/interventions';
 
 jest.mock('react-i18next', () => jest.requireActual('@/__mocks__/react-i18next'));
 const mockPlayerUrls: string[] = [];
-jest.mock(
-  'react-player',
-  () =>
+jest.mock('react-player', () =>
+  Object.assign(
     function ReactPlayer(props: { url: string }) {
       mockPlayerUrls.push(props.url);
       return <div data-testid="video-player" data-url={props.url} />;
-    }
+    },
+    { canPlay: jest.requireActual('react-player').default.canPlay }
+  )
 );
 jest.mock(
   'react-audio-player',
@@ -120,12 +121,14 @@ describe('InterventionMediaViewer', () => {
 
     rerender(
       <InterventionMediaViewer
-        media={[{ kind: 'external', media_type: 'video', url: 'https://youtube.com/watch?v=x' }]}
+        media={[
+          { kind: 'external', media_type: 'video', url: 'https://youtube.com/watch?v=dQw4w9WgXcQ' },
+        ]}
       />
     );
     expect(screen.getByTestId('video-player')).toHaveAttribute(
       'data-url',
-      'https://youtube.com/watch?v=x'
+      'https://youtube.com/watch?v=dQw4w9WgXcQ'
     );
   });
 
