@@ -1182,6 +1182,39 @@ JWT required.
 
 ---
 
+#### `GET /api/interventions/<intervention_id>/text-feedback/`
+
+JWT required. Therapists and admins only.
+
+Patients' answers to text feedback questions (typed or spoken) on every language variant of the intervention, from plan sessions and the patient library, newest first. Entries do not identify the patient. Blank answers without a recording are left out.
+
+**Query params:**
+
+| Param | Description |
+|-------|-------------|
+| `patient_id` | Optional. Only this patient's feedback; the caller must have access to the patient. Accepts the patient id, user id, username or patient code. Without it, only patients in the caller's clinics and projects are included (all patients for an admin). |
+
+**Response 200:**
+
+```json
+{
+  "feedback": [
+    {
+      "text": "Too long for me, I stopped after half.",
+      "audio_url": null,
+      "date": "2026-12-04T09:00:00+00:00",
+      "source": "library"
+    }
+  ]
+}
+```
+
+`text` is the typed answer or the transcription of a spoken one, and is empty when transcription failed. `audio_url` is the absolute URL of the recording for a spoken answer. `source` is `plan` or `library`.
+
+**Errors:** 403 (caller is not a therapist or admin, or has no access to `patient_id`) · 404 (unknown intervention or patient) · 500
+
+---
+
 #### `GET /api/interventions/<intervention>/assigned-diagnoses/<specialisation>/therapist/<therapist_id>/`
 
 JWT required.
