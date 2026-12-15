@@ -267,14 +267,14 @@ export const getMediaOpenLink = (
   return { href, text: m.media_type === 'pdf' ? 'Open PDF' : 'Open link' };
 };
 
-/** Media worth showing: players need a URL, everything else an http(s) link; each URL + title once. */
+/** Media worth showing: an http(s) URL, a link for non-players, and each URL + title only once. */
 export const getVisibleMedia = (list: InterventionMedia[]): InterventionMedia[] => {
   const urlOf = (m: InterventionMedia) => getMediaHref(m) || getPlayableUrl(m);
   const sameItem = (a: InterventionMedia, b: InterventionMedia) =>
     urlOf(a) === urlOf(b) && (a.title || '') === (b.title || '');
   return list.filter(
     (m, idx) =>
-      urlOf(m) &&
+      isHttpUrl(urlOf(m)) &&
       (PLAYABLE_MEDIA_TYPES.includes(m.media_type) || getMediaOpenLink(m)) &&
       list.findIndex((o) => sameItem(o, m)) === idx
   );

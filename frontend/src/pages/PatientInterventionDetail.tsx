@@ -46,7 +46,10 @@ const asStr = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : Stri
 const norm = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const lower = (v: unknown) => norm(v).toLowerCase();
 
-const MediaContent: React.FC<{ media: InterventionMedia[] }> = ({ media }) => {
+const MediaContent: React.FC<{ media: InterventionMedia[]; interventionTitle: string }> = ({
+  media,
+  interventionTitle,
+}) => {
   const { t } = useTranslation();
 
   const labelOf = (m: InterventionMedia, idx: number) => m.title || `${t('Media')} ${idx + 1}`;
@@ -57,12 +60,14 @@ const MediaContent: React.FC<{ media: InterventionMedia[] }> = ({ media }) => {
     const m = media[0];
     const label = labelOf(m, 0);
     const linkOnly = isLinkOnlyMedia(m);
+    // The page already shows the intervention's title on the left.
+    const heading = lower(m.title) !== lower(interventionTitle) ? norm(m.title) : '';
     return (
       <div>
-        {(m.title || !linkOnly) && (
+        {(heading || !linkOnly) && (
           <div className="mb-3 flex items-center gap-3">
-            {m.title ? (
-              <h3 className="m-0 min-w-0 flex-1 text-xl font-semibold text-zinc-800">{m.title}</h3>
+            {heading ? (
+              <h3 className="m-0 min-w-0 flex-1 text-xl font-semibold text-zinc-800">{heading}</h3>
             ) : (
               <div className="flex-1" />
             )}
@@ -634,7 +639,7 @@ const PatientInterventionDetail: React.FC = observer(() => {
             {(effectiveMediaList.length > 0 || effectiveItem?.provider) && (
               <div ref={mediaRef}>
                 <Section>
-                  <MediaContent media={effectiveMediaList} />
+                  <MediaContent media={effectiveMediaList} interventionTitle={titleRaw} />
 
                   {effectiveItem?.provider && (
                     <div className="py-2 text-zinc-500 text-center">

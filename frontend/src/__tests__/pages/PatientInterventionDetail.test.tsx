@@ -330,6 +330,20 @@ describe('PatientInterventionDetail', () => {
       expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
     });
 
+    it('shows no heading when the media title repeats the intervention title', async () => {
+      single({
+        kind: 'external',
+        media_type: 'video',
+        url: 'https://example.com/v.mp4',
+        title: ' morning stretch ',
+      });
+      render(<PatientInterventionDetail />);
+      await screen.findByText('Morning Stretch');
+
+      expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /^Open link:/ })).toBeInTheDocument();
+    });
+
     it('shows no heading when the item has no title', async () => {
       single({ kind: 'external', media_type: 'video', url: 'https://example.com/v.mp4' });
       render(<PatientInterventionDetail />);
@@ -1005,7 +1019,7 @@ describe('PatientInterventionDetail', () => {
     expect(screen.getByTestId('playable-media')).toHaveTextContent(':audio');
   });
 
-  it('guesses a video file-kind media type from a legacy media_file path extension', async () => {
+  it('leaves out a legacy media_file that has no web address', async () => {
     (patientInterventionsStore as any).items = [
       buildRec({
         intervention: {
@@ -1018,7 +1032,7 @@ describe('PatientInterventionDetail', () => {
     ];
     render(<PatientInterventionDetail />);
     await screen.findByText('Morning Stretch');
-    expect(screen.getByTestId('playable-media')).toHaveTextContent(':video');
+    expect(screen.queryByTestId('playable-media')).not.toBeInTheDocument();
   });
 
   it("shows the intervention's content type as its medium, not the media's type", async () => {

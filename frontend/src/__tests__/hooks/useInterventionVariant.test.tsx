@@ -55,14 +55,14 @@ describe('useInterventionTranslation', () => {
 
   it("drops the previous item's translation while the next one loads", async () => {
     const other = { ...item, _id: 'i2', title: 'Anderer', description: 'Andere' };
-    const { result, rerender } = renderHook(({ it }) => useInterventionTranslation(it), {
-      initialProps: { it: item },
+    const { result, rerender } = renderHook(({ rec }) => useInterventionTranslation(rec), {
+      initialProps: { rec: item },
     });
     await waitFor(() => expect(result.current.translatedTitle).toBe('[t] Titel'));
 
     const pending = deferred();
     (translateText as jest.Mock).mockImplementation(() => pending.promise);
-    rerender({ it: other });
+    rerender({ rec: other });
 
     expect(result.current).toEqual({
       translatedTitle: 'Anderer',
@@ -71,6 +71,21 @@ describe('useInterventionTranslation', () => {
       detectedLang: '',
     });
     await act(async () => pending.resolve({ translatedText: 'x', detectedSourceLanguage: 'de' }));
+  });
+
+  it('keeps the translation when the item is rebuilt with the same text', async () => {
+    const { result, rerender } = renderHook(
+      ({ rec }: { rec: Record<string, unknown> }) => useInterventionTranslation(rec),
+      { initialProps: { rec: item } }
+    );
+    await waitFor(() => expect(result.current.translatedTitle).toBe('[t] Titel'));
+    (translateText as jest.Mock).mockClear();
+
+    rerender({ rec: { ...item, completed: true } });
+
+    expect(result.current.translatedTitle).toBe('[t] Titel');
+    expect(result.current.translatedText).toBe('[t] Beschreibung');
+    expect(translateText).not.toHaveBeenCalled();
   });
 
   it('falls back to intervention_title', async () => {

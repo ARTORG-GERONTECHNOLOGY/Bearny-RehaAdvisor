@@ -32,15 +32,18 @@ export const useInterventionTranslation = (
   { enabled = true, verbatim = false }: { enabled?: boolean; verbatim?: boolean } = {}
 ): InterventionTranslation => {
   const [state, setState] = useState<InterventionTranslation>(EMPTY);
+  const hasItem = Boolean(item);
+  const title = titleOf(item);
+  const description = asString(item?.description);
+  const language = asString(item?.language);
 
+  // Keyed on the text, not the object: a rebuilt item with the same text keeps its translation.
   useEffect(() => {
     if (!enabled) return;
-    const title = titleOf(item);
-    const description = asString(item?.description);
     const untranslated = { ...EMPTY, translatedTitle: title, translatedText: description };
 
-    if (!item || verbatim) {
-      setState(item ? untranslated : EMPTY);
+    if (!hasItem || verbatim) {
+      setState(hasItem ? untranslated : EMPTY);
       return;
     }
 
@@ -52,7 +55,7 @@ export const useInterventionTranslation = (
         if (description) {
           const { translatedText, detectedSourceLanguage } = await translateText(
             description,
-            asString(item.language) || undefined
+            language || undefined
           );
           next.translatedText = translatedText;
           next.detectedLang = translatedText !== description ? detectedSourceLanguage : '';
@@ -60,7 +63,7 @@ export const useInterventionTranslation = (
         if (title) {
           const { translatedText, detectedSourceLanguage } = await translateText(
             title,
-            asString(item.language) || undefined
+            language || undefined
           );
           next.translatedTitle = translatedText;
           next.titleLang = translatedText !== title ? detectedSourceLanguage : '';
@@ -74,7 +77,7 @@ export const useInterventionTranslation = (
     return () => {
       alive = false;
     };
-  }, [item, enabled, verbatim]);
+  }, [hasItem, title, description, language, enabled, verbatim]);
 
   return state;
 };
