@@ -49,6 +49,23 @@ describe('InterventionTextFeedback', () => {
     expect(screen.getAllByText('Library')).toHaveLength(1);
   });
 
+  it('starts closed again for another intervention', () => {
+    mockHook.mockReturnValue(
+      state({
+        entries: [{ text: 'liked it', audio_url: null, date: null, source: 'plan' }],
+      })
+    );
+    const { rerender } = renderSection();
+    fireEvent.click(trigger());
+    expect(screen.getByText('liked it')).toBeInTheDocument();
+
+    mockHook.mockReturnValue(state());
+    rerender(<InterventionTextFeedback interventionId="iv2" title="Your patients" />);
+
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger()).toBeDisabled();
+  });
+
   it('shows an audio player for a voice answer', () => {
     mockHook.mockReturnValue(
       state({

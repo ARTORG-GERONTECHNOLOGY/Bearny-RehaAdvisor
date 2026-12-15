@@ -78,6 +78,35 @@ describe('useInterventionTextFeedback', () => {
     expect(result.current.loading).toBe(false);
   });
 
+  it('clears the previous entries while another intervention loads', async () => {
+    (apiClient.get as jest.Mock).mockResolvedValueOnce({ data: { feedback: [entry] } });
+    const { result, rerender } = renderHook(({ id }) => useInterventionTextFeedback(id), {
+      initialProps: { id: 'iv1' },
+    });
+    await waitFor(() => expect(result.current.entries).toEqual([entry]));
+
+    (apiClient.get as jest.Mock).mockReturnValueOnce(new Promise(() => {}));
+    rerender({ id: 'iv2' });
+
+    expect(result.current.loading).toBe(true);
+    expect(result.current.entries).toEqual([]);
+  });
+
+  it('clears a previous error when the intervention goes away', async () => {
+    (apiClient.get as jest.Mock).mockRejectedValueOnce({
+      response: { data: { message: 'Server error' } },
+    });
+    const { result, rerender } = renderHook(({ id }) => useInterventionTextFeedback(id), {
+      initialProps: { id: 'iv1' },
+    });
+    await waitFor(() => expect(result.current.error).toBe('Server error'));
+
+    rerender({ id: '' });
+
+    expect(result.current.error).toBe('');
+    expect(result.current.loading).toBe(false);
+  });
+
   it('ignores a response that arrives after unmount', async () => {
     let resolveGet!: (value: unknown) => void;
     (apiClient.get as jest.Mock).mockReturnValueOnce(

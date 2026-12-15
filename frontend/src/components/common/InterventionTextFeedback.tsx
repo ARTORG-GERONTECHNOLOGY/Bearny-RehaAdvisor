@@ -24,7 +24,12 @@ const InterventionTextFeedback: React.FC<Props> = ({ interventionId, patientId, 
   const empty = !loading && !error && entries.length === 0;
 
   return (
-    <Collapsible className="group/tf rounded-md border" disabled={loading || empty}>
+    <Collapsible
+      // Another intervention or patient starts closed, so an empty list can't stay stuck open.
+      key={`${interventionId}|${patientId ?? ''}`}
+      className="group/tf rounded-md border"
+      disabled={loading || empty}
+    >
       <div className="relative flex items-center gap-2 p-3">
         {/* A full-row layer, so the info button can sit next to the title without nesting buttons. */}
         <CollapsibleTrigger asChild>

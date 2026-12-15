@@ -29,14 +29,14 @@ export const useInterventionTextFeedback = (interventionId: string, patientId?: 
   const [error, setError] = useState('');
 
   useEffect(() => {
+    setEntries([]);
+    setError('');
     if (!interventionId) {
-      setEntries([]);
       setLoading(false);
       return;
     }
     let cancelled = false;
     setLoading(true);
-    setError('');
     apiClient
       .get(`/interventions/${interventionId}/text-feedback/`, {
         params: patientId ? { patient_id: patientId } : undefined,
