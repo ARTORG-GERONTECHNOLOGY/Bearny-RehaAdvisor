@@ -11,7 +11,10 @@ import { FaLock } from 'react-icons/fa';
 import Layout from '@/components/Layout';
 import Section from '@/components/Section';
 import ErrorAlert from '@/components/common/ErrorAlert';
-import InterventionMediaItem, { MediaOpenLink } from '@/components/common/InterventionMediaItem';
+import InterventionMediaItem, {
+  MediaOpenLink,
+  showsAsLinkOnly,
+} from '@/components/common/InterventionMediaItem';
 import { Skeleton } from '@/components/ui/skeleton';
 import apiClient from '@/api/client';
 import authStore from '@/stores/authStore';
@@ -26,7 +29,6 @@ import {
   getContentTypeIcon,
   getMediaKey,
   getVisibleMedia,
-  isLinkOnlyMedia,
   type InterventionMedia,
 } from '@/utils/interventions';
 import { useInterventionTranslation } from '@/hooks/useInterventionVariant';
@@ -59,7 +61,7 @@ const MediaContent: React.FC<{ media: InterventionMedia[]; interventionTitle: st
   if (media.length === 1) {
     const m = media[0];
     const label = labelOf(m, 0);
-    const linkOnly = isLinkOnlyMedia(m);
+    const linkOnly = showsAsLinkOnly(m);
     // The page already shows the intervention's title on the left.
     const heading = lower(m.title) !== lower(interventionTitle) ? norm(m.title) : '';
     return (
@@ -85,7 +87,7 @@ const MediaContent: React.FC<{ media: InterventionMedia[]; interventionTitle: st
     <ol className="flex flex-col gap-4 list-none p-0 m-0">
       {media.map((m, idx) => {
         const label = labelOf(m, idx);
-        const linkOnly = isLinkOnlyMedia(m);
+        const linkOnly = showsAsLinkOnly(m);
         return (
           <li key={getMediaKey(m, idx)}>
             <Card>

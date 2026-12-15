@@ -1,19 +1,20 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { PlayableMedia, Media } from '@/components/common/PlayableMedia';
+import { canPlayInline, PlayableMedia, Media } from '@/components/common/PlayableMedia';
 
 jest.mock('react-i18next', () => jest.requireActual('@/__mocks__/react-i18next'));
 
-jest.mock(
-  'react-player',
-  () =>
+jest.mock('react-player', () =>
+  Object.assign(
     function ReactPlayer(props: any) {
       // A real <video> tag (not a <div>) so fireEvent.error can genuinely exercise
       // onError — React only wires up capture-phase 'error' listening for media-like
       // elements, not arbitrary divs.
       return <video data-testid="video-player" data-url={props.url} onError={props.onError} />;
-    }
+    },
+    { canPlay: jest.requireActual('react-player').default.canPlay }
+  )
 );
 jest.mock(
   'react-audio-player',
@@ -358,5 +359,23 @@ describe('PlayableMedia', () => {
         );
       });
     });
+  });
+});
+
+describe('canPlayInline', () => {
+  it('accepts embeds, direct media files and URLs a player supports', () => {
+    expect(canPlayInline(baseMedia({ embed_url: 'https://open.spotify.com/embed/track/1' }))).toBe(
+      true
+    );
+    expect(canPlayInline(baseMedia({ url: 'https://example.com/a.mp3' }))).toBe(true);
+    expect(canPlayInline(baseMedia({ url: 'https://example.com/v.mp4' }))).toBe(true);
+    expect(canPlayInline(baseMedia({ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }))).toBe(
+      true
+    );
+  });
+
+  it('rejects a web page and media without an http(s) URL', () => {
+    expect(canPlayInline(baseMedia({ url: 'https://example.com/courses/exercise' }))).toBe(false);
+    expect(canPlayInline(baseMedia({ url: '' }))).toBe(false);
   });
 });

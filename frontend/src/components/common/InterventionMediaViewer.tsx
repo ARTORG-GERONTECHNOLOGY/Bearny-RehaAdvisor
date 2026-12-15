@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import InterventionMediaItem, { MediaOpenLink } from '@/components/common/InterventionMediaItem';
+import InterventionMediaItem, {
+  MediaOpenLink,
+  showsAsLinkOnly,
+} from '@/components/common/InterventionMediaItem';
 import { Button } from '@/components/ui/button';
-import { getMediaKey, isLinkOnlyMedia, type InterventionMedia } from '@/utils/interventions';
+import { getMediaKey, type InterventionMedia } from '@/utils/interventions';
 import ArrowLeftIcon from '@/assets/icons/arrow-left-fill.svg?react';
 import ArrowRightIcon from '@/assets/icons/arrow-right-fill.svg?react';
 
@@ -28,7 +31,7 @@ const InterventionMediaViewer: React.FC<{ media: InterventionMedia[] }> = ({ med
   const index = Math.min(active, total - 1);
   const labelOf = (i: number) => media[i].title || `${t('Media')} ${i + 1}`;
 
-  const linkOnly = isLinkOnlyMedia(media[index]);
+  const linkOnly = showsAsLinkOnly(media[index]);
   const current = (
     <div className="mb-3">
       <div className="mb-2 flex items-center gap-2">

@@ -1,13 +1,17 @@
 import { render, screen } from '@testing-library/react';
-import InterventionMediaItem, { MediaOpenLink } from '@/components/common/InterventionMediaItem';
+import InterventionMediaItem, {
+  MediaOpenLink,
+  showsAsLinkOnly,
+} from '@/components/common/InterventionMediaItem';
 
 jest.mock('react-i18next', () => jest.requireActual('@/__mocks__/react-i18next'));
-jest.mock(
-  'react-player',
-  () =>
+jest.mock('react-player', () =>
+  Object.assign(
     function ReactPlayer(props: { url: string }) {
       return <div data-testid="video-player" data-url={props.url} />;
-    }
+    },
+    { canPlay: jest.requireActual('react-player').default.canPlay }
+  )
 );
 jest.mock(
   'react-audio-player',
@@ -154,5 +158,41 @@ describe('InterventionMediaItem', () => {
       );
       expect(container).toBeEmptyDOMElement();
     });
+  });
+});
+
+describe('showsAsLinkOnly', () => {
+  it('is true for websites and for video no player can play', () => {
+    expect(showsAsLinkOnly({ kind: 'external', media_type: 'website', url: 'https://e.x/s' })).toBe(
+      true
+    );
+    expect(
+      showsAsLinkOnly({ kind: 'external', media_type: 'video', url: 'https://e.x/page' })
+    ).toBe(true);
+  });
+
+  it('is false for playable video, images and PDFs', () => {
+    expect(
+      showsAsLinkOnly({ kind: 'external', media_type: 'video', url: 'https://e.x/v.mp4' })
+    ).toBe(false);
+    expect(showsAsLinkOnly({ kind: 'external', media_type: 'image', url: 'https://e.x/i' })).toBe(
+      false
+    );
+    expect(showsAsLinkOnly({ kind: 'file', media_type: 'pdf', file_url: 'https://e.x/d' })).toBe(
+      false
+    );
+  });
+});
+
+describe('InterventionMediaItem with an unplayable video', () => {
+  it('renders the open link instead of a player', () => {
+    render(
+      <InterventionMediaItem
+        m={{ kind: 'external', media_type: 'video', url: 'https://e.x/page' }}
+        label="Course"
+      />
+    );
+    expect(screen.queryByTestId('video-player')).not.toBeInTheDocument();
+    expect(linkHref('Open link')).toBe('https://e.x/page');
   });
 });
