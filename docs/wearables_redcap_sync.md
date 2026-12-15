@@ -90,7 +90,7 @@ The same selection logic applies independently to sleep nights.
 | `valid_week_nights` | Count of selected valid weekday sleep nights | integer, max 5 |
 | `valid_weekend_nights` | Count of selected valid weekend sleep nights | integer, max 2 |
 | `fitbit_pa` | Mean `active_minutes` over selected activity days | Active Zone Minutes: moderate × 1 + vigorous × 2 |
-| `fitbit_inactivity` | Mean `inactivity_minutes` over selected activity days | minutes/day |
+| `fitbit_inactivity` | Mean `inactivity_minutes` over the earliest 5 weekdays + 2 weekend days that are valid activity days **and** have a valid sleep night | minutes/day; days without sleep are left out because their night would count as sedentary. Selected separately, so these days can differ from those counted in `valid_week_days` / `valid_weekend_days` |
 | `fitbit_steps` | Mean `steps` over selected activity days | steps/day |
 | `sleep_duration` | Mean sleep duration over selected sleep nights | format varies by project (see below) |
 | `sleep_score` | Not yet available | Reserved as `None`; Fitbit and Google Health REST APIs do not expose sleep score for standard OAuth apps |
@@ -107,9 +107,11 @@ The same selection logic applies independently to sleep nights.
 
 ## Duplicate protection
 
-By default (`skip_if_populated=True`), if `monitoring_start` is already populated in REDCap for a given event, that period is **skipped**. This prevents the nightly Celery run from overwriting previously reviewed data.
+By default (`skip_if_populated=True`), if `monitoring_start` is already populated in REDCap for a given event, that period is **skipped**. The manual "Sync Wearables" button in the UI uses this default.
 
-The manual "Sync Wearables" button in the UI respects the same default.
+The nightly Celery run does **not**: it passes `skip_if_populated=False`, so every completed window is re-sent each night with the latest computed values (see [Automatic nightly sync](#automatic-nightly-sync-celery)).
+
+Records are imported with `overwriteBehavior: "normal"`, so a field left out of the record keeps its earlier value in REDCap.
 
 To force a recalculation (e.g. after correcting Fitbit data), use the API with `force=true` (see [Manual trigger (API)](#manual-trigger-api) below) or call `export_wearables_to_redcap(patient, skip_if_populated=False)` directly.
 
@@ -261,7 +263,7 @@ The task `core.tasks.sync_wearables_to_redcap_all` runs every night at **02:30 U
 
 It queries all patients where `project != ""`, then calls `export_wearables_to_redcap` for each one. Patients with no Fitbit data, or whose monitoring windows have not yet been reached, produce `"skipped"` results. Patients that raise errors are logged as warnings and do not block the rest of the run.
 
-Because `skip_if_populated=True` by default, patients whose baseline was already exported will not be re-exported on subsequent nights.
+The task passes `skip_if_populated=False`, so completed windows are re-exported every night. Corrections to the stored data or to the aggregation rules reach REDCap on the next run, and they also overwrite values researchers have already reviewed. Windows that have not fully elapsed are still skipped.
 
 To trigger manually:
 ```python
@@ -322,4 +324,4 @@ sync_wearables_to_redcap_patient.delay("<patient_mongo_id>")
 
 - **`sleep_score`** — not available via Fitbit or Google Health REST APIs for standard OAuth apps. The field is reserved in the code (`None`) for future use.
 - **Missing REDCap fields** — if a project's REDCap instrument does not contain a field (e.g. `valid_week_days` added later), the API returns a 400 error. The service automatically strips the offending field and retries once, so syncs are not fully blocked. Add the field to the instrument to resolve.
-- **Monthly run cadence** — the current Celery schedule is nightly (02:30 UTC). The protocol calls for monthly processing; the nightly run is safe due to duplicate protection but slightly over-scheduled. Adjust `CELERY_BEAT_SCHEDULE` in `base.py` to change frequency.
+- **Monthly run cadence** — the current Celery schedule is nightly (02:30 UTC). The protocol calls for monthly processing; because the nightly run re-sends every completed window, it rewrites REDCap values each night instead of once. Adjust `CELERY_BEAT_SCHEDULE` in `base.py` to change frequency.
