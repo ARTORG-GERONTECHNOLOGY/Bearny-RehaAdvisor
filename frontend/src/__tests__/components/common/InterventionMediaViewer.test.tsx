@@ -56,6 +56,23 @@ describe('InterventionMediaViewer', () => {
     );
   });
 
+  it('shows a pdf as one Open PDF button where the browser has no PDF viewer', () => {
+    Object.defineProperty(navigator, 'pdfViewerEnabled', { value: false, configurable: true });
+    try {
+      render(
+        <InterventionMediaViewer
+          media={[{ kind: 'file', media_type: 'pdf', file_url: 'https://example.com/doc.pdf' }]}
+        />
+      );
+      expect(document.querySelector('iframe')).not.toBeInTheDocument();
+      const links = screen.getAllByRole('link', { name: /Open PDF/ });
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute('href', 'https://example.com/doc.pdf');
+    } finally {
+      delete (navigator as { pdfViewerEnabled?: boolean }).pdfViewerEnabled;
+    }
+  });
+
   it('renders no iframe and no link for a pdf without an http URL', () => {
     render(
       <InterventionMediaViewer

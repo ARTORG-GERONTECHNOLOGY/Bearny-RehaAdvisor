@@ -53,6 +53,22 @@ describe('InterventionMediaItem', () => {
     expect(linkHref('Open PDF')).toBe('https://example.com/doc.pdf');
   });
 
+  it('shows only the Open PDF link where the browser has no PDF viewer', () => {
+    Object.defineProperty(navigator, 'pdfViewerEnabled', { value: false, configurable: true });
+    try {
+      render(
+        <InterventionMediaItem
+          m={{ kind: 'file', media_type: 'pdf', file_url: 'https://example.com/doc.pdf' }}
+          label="Sheet"
+        />
+      );
+      expect(screen.queryByTitle('Sheet')).not.toBeInTheDocument();
+      expect(linkHref('Open PDF')).toBe('https://example.com/doc.pdf');
+    } finally {
+      delete (navigator as { pdfViewerEnabled?: boolean }).pdfViewerEnabled;
+    }
+  });
+
   it('keeps a PDF address that already has a #fragment as it is', () => {
     render(
       <InterventionMediaItem
@@ -181,6 +197,17 @@ describe('showsAsLinkOnly', () => {
     expect(showsAsLinkOnly({ kind: 'file', media_type: 'pdf', file_url: 'https://e.x/d' })).toBe(
       false
     );
+  });
+
+  it('is true for a PDF where the browser has no PDF viewer', () => {
+    Object.defineProperty(navigator, 'pdfViewerEnabled', { value: false, configurable: true });
+    try {
+      expect(showsAsLinkOnly({ kind: 'file', media_type: 'pdf', file_url: 'https://e.x/d' })).toBe(
+        true
+      );
+    } finally {
+      delete (navigator as { pdfViewerEnabled?: boolean }).pdfViewerEnabled;
+    }
   });
 });
 
