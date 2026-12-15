@@ -238,6 +238,11 @@ urlpatterns = [
         name="get_recommendation_info",
     ),
     path(
+        "api/interventions/<str:intervention_id>/text-feedback/",
+        recomendation_views.list_intervention_text_feedback,
+        name="list_intervention_text_feedback",
+    ),
+    path(
         "api/interventions/<str:intervention>/assigned-diagnoses/<str:specialisation>/therapist/<str:therapist_id>/",
         recomendation_views.list_intervention_diagnoses,
         name="get_recommended_diagnoses_for_intervention",

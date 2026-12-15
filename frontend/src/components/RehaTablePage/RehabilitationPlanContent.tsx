@@ -208,6 +208,7 @@ const RehabilitationPlanContent: React.FC<RehabilitationPlanContentProps> = obse
             item={store.selectedExerciseFromPlan as any}
             handleClose={store.closeInfoModal}
             patientRating={patientRating}
+            patientId={store.patientIdForCalls || undefined}
           />
         )}
 
