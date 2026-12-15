@@ -333,7 +333,7 @@ Component tests verify that React components render correctly and respond to use
   - Purpose: Test how one intervention media item renders, on the patient detail page and in the therapist popup
   - Tested Features:
     - Player, PDF preview or image, each with its own open link
-    - Websites as an open link only
+    - Websites, and video or audio no player can play, as an open link only
     - Images and PDFs at full width on the patient page, and smaller in the popup
     - The compact open link shown with a media item
     - No link for a URL that isn't http(s)
