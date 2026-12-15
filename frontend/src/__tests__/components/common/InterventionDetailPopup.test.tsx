@@ -112,6 +112,16 @@ describe('InterventionDetailPopup', () => {
     );
   });
 
+  it('skips an empty diagnosis in a "Recommended for" badge', async () => {
+    renderPopup({
+      item: {
+        ...libraryItem,
+        patient_types: [{ type: 'Orthopedic', diagnosis: '', frequency: 'Weekly' }],
+      },
+    });
+    expect(await screen.findByText('Orthopedic • Weekly')).toBeInTheDocument();
+  });
+
   it('shows the lock icon and no "Recommended for" for a private intervention', async () => {
     renderPopup({ item: { ...libraryItem, is_private: true } });
     await screen.findByText('[t] Test Intervention');

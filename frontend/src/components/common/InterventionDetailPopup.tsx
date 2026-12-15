@@ -223,7 +223,9 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
                       {patientTypes.map((pt, idx) => (
                         <Badge key={idx} variant="dashboard">
                           {[pt.type, pt.diagnosis, pt.frequency]
-                            .map((x) => t(asString(x).trim()))
+                            .map((x) => asString(x).trim())
+                            .filter(Boolean)
+                            .map((x) => t(x))
                             .join(' • ')}
                         </Badge>
                       ))}
