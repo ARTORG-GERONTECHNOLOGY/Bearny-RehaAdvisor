@@ -724,6 +724,39 @@ paths:
         '200': { $ref: '#/components/responses/OK' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /api/interventions/{intervention_id}/text-feedback/:
+    get:
+      tags: [Interventions]
+      summary: List patients' text feedback on an intervention
+      description: >
+        Therapists and admins only. Returns patients' answers to text feedback
+        questions (typed or spoken) on every language variant of the
+        intervention, from plan sessions and the patient library, newest first.
+        Entries do not identify the patient. Without `patient_id`, only patients
+        in the caller's clinics and projects are included (all patients for an
+        admin). Blank answers without a recording are left out.
+      parameters:
+        - $ref: '#/components/parameters/intervention_id'
+        - in: query
+          name: patient_id
+          schema: { type: string }
+          description: >
+            Only this patient's feedback. Accepts the patient id, user id,
+            username or patient code. The caller must have access to the patient.
+      responses:
+        '200':
+          description: Text feedback, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  feedback:
+                    type: array
+                    items: { $ref: '#/components/schemas/TextFeedbackEntry' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/interventions/{intervention}/assigned-diagnoses/{specialisation}/therapist/{therapist_id}/:
     get:
       tags: [Interventions]
@@ -1224,6 +1257,22 @@ components:
         questions:
           type: array
           items: { $ref: '#/components/schemas/FeedbackQuestion' }
+
+    TextFeedbackEntry:
+      type: object
+      properties:
+        text:
+          type: string
+          description: The typed answer or the transcription of a spoken one; empty when transcription failed.
+        audio_url:
+          type: string
+          nullable: true
+          description: Absolute URL of the recording for a spoken answer.
+        date: { type: string, format: date-time, nullable: true, example: "2026-12-04T09:00:00+00:00" }
+        source:
+          type: string
+          enum: [plan, library]
+          description: Whether the feedback was given on a plan session or from the patient library.
 
     InterventionSummary:
       type: object

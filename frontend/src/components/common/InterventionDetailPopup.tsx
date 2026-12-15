@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { RatingSummary } from '@/components/common/InterventionMeta';
 import InterventionMediaViewer from '@/components/common/InterventionMediaViewer';
+import InterventionTextFeedback from '@/components/common/InterventionTextFeedback';
 import { useInterventionVariant } from '@/hooks/useInterventionVariant';
 import {
   getAimBadgeClass,
@@ -30,6 +31,8 @@ type Props = {
   handleClose: () => void;
   /** The patient's own rating; shown only where a patient is in context. */
   patientRating?: PatientRating | null;
+  /** The patient in context; adds a section with only their text feedback. */
+  patientId?: string;
 };
 
 type PatientType = { type?: unknown; diagnosis?: unknown; frequency?: unknown };
@@ -53,7 +56,13 @@ const TranslatedText: React.FC<{ shown: string; original: string; translated: bo
   );
 
 /** Intervention details for therapists, from the library and from a patient's plan. */
-const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, patientRating }) => {
+const InterventionDetailPopup: React.FC<Props> = ({
+  show,
+  item,
+  handleClose,
+  patientRating,
+  patientId,
+}) => {
   const { t } = useTranslation();
   const v = useInterventionVariant(item, show);
   const current = v.current;
@@ -88,6 +97,7 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
   ) as PatientType[];
   // From the prop, not the current variant: a switched variant carries no rating.
   const base = isRecord(item) ? item : {};
+  const interventionId = asString(base._id) || asString(current._id);
 
   return (
     <TooltipProvider>
@@ -260,6 +270,28 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
                   <InterventionMediaViewer media={media} />
                 </div>
               </div>
+
+              {interventionId && (
+                <div>
+                  <h5 className="text-base font-semibold mb-2">{t('Text Feedback')}</h5>
+                  <div className="flex flex-col gap-2">
+                    {patientId && (
+                      <InterventionTextFeedback
+                        interventionId={interventionId}
+                        patientId={patientId}
+                        title={t('This patient')}
+                      />
+                    )}
+                    <InterventionTextFeedback
+                      interventionId={interventionId}
+                      title={t('Your patients')}
+                      info={t(
+                        'Feedback from patients in your clinics and projects. The star rating includes all patients.'
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </DialogContent>

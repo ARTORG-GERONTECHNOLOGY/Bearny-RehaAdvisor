@@ -16,6 +16,15 @@ jest.mock('@/components/common/InterventionMediaViewer', () => ({
   ),
 }));
 
+jest.mock('@/components/common/InterventionTextFeedback', () => ({
+  __esModule: true,
+  default: (props: { interventionId: string; patientId?: string; title: string }) => (
+    <div data-testid="text-feedback">
+      {[props.title, props.interventionId, props.patientId ?? '-'].join('|')}
+    </div>
+  ),
+}));
+
 const libraryItem = {
   _id: 'abc123',
   external_id: 'ext-1',
@@ -266,5 +275,22 @@ describe('InterventionDetailPopup', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
     await waitFor(() => expect(handleClose).toHaveBeenCalledTimes(2));
+  });
+
+  describe('text feedback', () => {
+    it("shows only the therapist's patients' feedback without a patient", () => {
+      renderPopup();
+      expect(screen.getAllByTestId('text-feedback').map((el) => el.textContent)).toEqual([
+        'Your patients|abc123|-',
+      ]);
+    });
+
+    it("adds the patient's own feedback first when a patient is in context", () => {
+      renderPopup({ patientId: 'p1' });
+      expect(screen.getAllByTestId('text-feedback').map((el) => el.textContent)).toEqual([
+        'This patient|abc123|p1',
+        'Your patients|abc123|-',
+      ]);
+    });
   });
 });

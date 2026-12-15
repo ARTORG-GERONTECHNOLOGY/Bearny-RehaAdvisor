@@ -15,7 +15,7 @@ import os
 import re
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from bson import ObjectId
 from django.conf import settings
@@ -31,6 +31,7 @@ from rest_framework.permissions import IsAuthenticated
 from core.models import (
     DefaultInterventions,
     DiagnosisAssignmentSettings,
+    FeedbackQuestion,
     Intervention,
     InterventionAssignment,
     InterventionMedia,
@@ -48,6 +49,7 @@ from core.permissions import (
     is_therapist_or_admin,
 )
 from core.views.intervention_import import VALID_LANGS
+from core.views.patient_views import _as_aware_utc, _resolve_patient_flexible
 from utils.config import config
 from utils.interventions import (
     _MEDIA_TYPES,
@@ -919,6 +921,116 @@ def get_intervention_detail(request, intervention_id):
         return JsonResponse({"error": "Intervention not found"}, status=404)
     except Exception:
         logger.exception("[get_intervention_detail] Unexpected error")
+        return JsonResponse({"error": "Internal server error"}, status=500)
+
+
+# --------------------------------------------------------------------
+# VIEW: list_intervention_text_feedback
+# --------------------------------------------------------------------
+
+
+def _text_answer(answer_keys) -> str:
+    """The written or transcribed text of a text-question answer."""
+    parts = []
+    for opt in answer_keys or []:
+        if not isinstance(opt, dict):
+            continue
+        translations = opt.get("translations") or []
+        # Voice answers store the placeholder key "text" with the transcription as translation.
+        text = (translations[0] or {}).get("text") if translations else opt.get("key")
+        if isinstance(text, str) and text.strip():
+            parts.append(text.strip())
+    return " ".join(parts)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def list_intervention_text_feedback(request, intervention_id):
+    """
+    GET /api/interventions/<intervention_id>/text-feedback/(?patient_id=)
+    Free-text feedback on every visible language variant, newest first, without who wrote it.
+    With patient_id: that patient's only. Without: the caller's patients (every patient for an admin).
+    """
+    if not is_therapist_or_admin(request):
+        return JsonResponse({"error": "Only therapists can view patient feedback."}, status=403)
+    if not ObjectId.is_valid(intervention_id):
+        return JsonResponse({"error": "Intervention not found"}, status=404)
+    try:
+        base_doc = Intervention.objects(pk=intervention_id).first()
+        if not base_doc or (base_doc.is_private and not _can_see_private(request, base_doc)):
+            return JsonResponse({"error": "Intervention not found"}, status=404)
+
+        external_id = getattr(base_doc, "external_id", None)
+        variant_ids = (
+            [
+                v.id
+                for v in Intervention.objects(external_id=external_id)
+                if not v.is_private or _can_see_private(request, v)
+            ]
+            if external_id
+            else [base_doc.id]
+        )
+
+        patient_id = (request.GET.get("patient_id") or "").strip()
+        if patient_id:
+            patient = _resolve_patient_flexible(patient_id)
+            if not patient:
+                return JsonResponse({"error": "Patient not found"}, status=404)
+            if not can_access_patient(request, patient):
+                return JsonResponse({"error": "Forbidden"}, status=403)
+            patient_ids = [patient.id]
+        else:
+            patient_filter = accessible_patient_filter(request)
+            patient_ids = None if patient_filter is None else list(Patient.objects(**patient_filter).scalar("id"))
+
+        text_q_ids = list(FeedbackQuestion.objects(answer_type="text").scalar("id"))
+        if not text_q_ids:
+            return JsonResponse({"feedback": []}, status=200)
+
+        match = {"interventionId": {"$in": variant_ids}}
+        if patient_ids is not None:
+            match["userId"] = {"$in": patient_ids}
+        pipeline = [
+            {"$match": match},
+            {"$unwind": "$feedback"},
+            {"$match": {"feedback.questionId": {"$in": text_q_ids}}},
+            {
+                "$project": {
+                    "logDate": "$date",
+                    "date": "$feedback.date",
+                    "answerKey": "$feedback.answerKey",
+                    "audio_url": "$feedback.audio_url",
+                }
+            },
+        ]
+
+        entries = []
+        for source, logs_model in (("plan", PatientInterventionLogs), ("library", LibraryInterventionLogs)):
+            for row in logs_model._get_collection().aggregate(pipeline):
+                text = _text_answer(row.get("answerKey"))
+                audio_url = row.get("audio_url") or None
+                if audio_url and not str(audio_url).lower().startswith(("http://", "https://")):
+                    audio_url = urljoin(settings.MEDIA_HOST, str(audio_url))
+                if not text and not audio_url:
+                    continue
+                written = row.get("date")
+                if not written and row.get("logDate"):
+                    # Log dates are stored as naive Zurich time, feedback dates as naive UTC.
+                    written = make_aware(row["logDate"], timezone.get_current_timezone())
+                entries.append(
+                    {
+                        "text": text,
+                        "audio_url": audio_url,
+                        "date": _as_aware_utc(written).isoformat() if written else None,
+                        "source": source,
+                    }
+                )
+
+        entries.sort(key=lambda e: e["date"] or "", reverse=True)
+        return JsonResponse({"feedback": entries}, status=200)
+
+    except Exception:
+        logger.exception("[list_intervention_text_feedback] Unexpected error")
         return JsonResponse({"error": "Internal server error"}, status=500)
 
 
