@@ -419,6 +419,18 @@ class TestComputeWearablesSummary:
         assert b["fitbit_pa"] == 30
         assert b["fitbit_inactivity"] == 300
 
+    def test_inactivity_excludes_days_without_valid_sleep(self):
+        user, patient = self._make()
+        self._anchor(user)
+        _make_fitbit_day(user, self._in_baseline(0), steps=4000, active_min=20, inactive_min=200, sleep_min=420)
+        _make_fitbit_day(user, self._in_baseline(1), steps=6000, active_min=40, inactive_min=900, sleep_min=None)
+        _make_fitbit_day(user, self._in_baseline(2), steps=5000, active_min=30, inactive_min=800, sleep_min=60)
+        b = compute_wearables_summary(patient)["baseline"]
+        assert b["fitbit_inactivity"] == 200
+        assert b["fitbit_steps"] == 5000
+        assert b["fitbit_pa"] == 30
+        assert b["valid_week_days"] == 3
+
     def test_backfill_before_enrolment_does_not_shift_anchor(self):
         """30-day backfill-on-connect can pull data before the patient was enrolled.
         The baseline anchor must be capped at createdAt, not the earliest data record."""

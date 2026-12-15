@@ -242,7 +242,8 @@ def _summarize_period(
       1. Fetch all records in window.
       2. Keep valid activity days (wear_time_minutes >= 600).
       3. Select earliest 5 weekdays + 2 weekend days.
-      4. Compute means for steps, active_minutes, inactivity_minutes.
+      4. Compute means for steps and active_minutes; inactivity_minutes only
+         over selected days that also have a valid sleep night.
 
     Sleep (independent of activity):
       1. Same set of records.
@@ -288,7 +289,12 @@ def _summarize_period(
         steps = [r.steps for r in selected_activity if r.steps is not None]
         pa = [r.active_minutes for r in selected_activity if r.active_minutes is not None]
         light = [r.lightly_active_minutes for r in selected_activity if r.lightly_active_minutes is not None]
-        inact = [r.inactivity_minutes for r in selected_activity if r.inactivity_minutes is not None]
+        # Without sleep, 1440 - active - light - sleep counts the whole night as sedentary
+        inact = [
+            r.inactivity_minutes
+            for r in selected_activity
+            if r.inactivity_minutes is not None and _is_valid_sleep_night(r)
+        ]
 
         if steps:
             result["fitbit_steps"] = round(sum(steps) / len(steps))
