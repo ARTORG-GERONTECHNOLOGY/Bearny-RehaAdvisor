@@ -44,6 +44,7 @@ export const useInterventionTranslation = (
       return;
     }
 
+    setState(untranslated);
     let alive = true;
     const run = async () => {
       try {

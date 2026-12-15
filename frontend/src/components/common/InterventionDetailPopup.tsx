@@ -14,6 +14,7 @@ import { useInterventionVariant } from '@/hooks/useInterventionVariant';
 import {
   getAimBadgeClass,
   getAllMedia,
+  getVisibleMedia,
   getInterventionAim,
   getInterventionTags,
   getContentTypeIcon,
@@ -57,7 +58,7 @@ const InterventionDetailPopup: React.FC<Props> = ({ show, item, handleClose, pat
   const v = useInterventionVariant(item, show);
   const current = v.current;
 
-  const media = useMemo(() => getAllMedia(current), [current]);
+  const media = useMemo(() => getVisibleMedia(getAllMedia(current)), [current]);
   const tags = useMemo(() => getInterventionTags(current), [current]);
   const aim = getInterventionAim(current);
 

@@ -184,6 +184,18 @@ describe('InterventionDetailPopup', () => {
     expect(screen.getByText('Original language: DE')).toBeInTheDocument();
   });
 
+  it('leaves out a link-only media item without an http(s) link', async () => {
+    renderPopup({
+      item: {
+        ...libraryItem,
+        media: [
+          { kind: 'file', media_type: 'website', file_path: 'uploads/p.html', title: 'Local' },
+        ],
+      },
+    });
+    expect(await screen.findByTestId('media-viewer')).toHaveTextContent('0');
+  });
+
   it('reads the detail fields from a plan entry', async () => {
     renderPopup({
       item: { ...planEntry, intervention: { ...planEntry.intervention, physical_level: 'high' } },

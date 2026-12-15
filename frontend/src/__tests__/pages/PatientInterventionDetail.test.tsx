@@ -344,6 +344,24 @@ describe('PatientInterventionDetail', () => {
     expect(screen.queryByText('Local')).not.toBeInTheDocument();
   });
 
+  it('shows no media section and no scroll badge when no media item is usable', async () => {
+    (patientInterventionsStore as any).items = [
+      buildRec({
+        intervention: {
+          _id: 'int-1',
+          aim: 'Exercise',
+          content_type: 'Website',
+          media: [{ kind: 'file', media_type: 'website', file_path: 'uploads/p.html' }],
+        },
+      }),
+    ];
+    const { container } = render(<PatientInterventionDetail />);
+    await screen.findByText('Morning Stretch');
+
+    expect(container.querySelectorAll('section')).toHaveLength(1);
+    expect(screen.getByText('Website').closest('[role="button"]')).toBeNull();
+  });
+
   it('gives each playable item one compact open link in its card header', async () => {
     (patientInterventionsStore as any).items = [
       buildRec({

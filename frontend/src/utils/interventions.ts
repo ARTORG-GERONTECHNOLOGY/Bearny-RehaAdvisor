@@ -271,6 +271,19 @@ export const getMediaOpenLink = (
   return { href, text: m.media_type === 'pdf' ? 'Open PDF' : 'Open link' };
 };
 
+/** Media worth showing: with a URL, link-only ones with an http(s) link, each URL + title once. */
+export const getVisibleMedia = (list: InterventionMedia[]): InterventionMedia[] => {
+  const urlOf = (m: InterventionMedia) => getMediaHref(m) || getPlayableUrl(m);
+  const sameItem = (a: InterventionMedia, b: InterventionMedia) =>
+    urlOf(a) === urlOf(b) && (a.title || '') === (b.title || '');
+  return list.filter(
+    (m, idx) =>
+      urlOf(m) &&
+      (!isLinkOnlyMedia(m) || getMediaOpenLink(m)) &&
+      list.findIndex((o) => sameItem(o, m)) === idx
+  );
+};
+
 /** A React key that changes with the media's URL, so a player never keeps another item's state. */
 export const getMediaKey = (m: InterventionMedia, index: number): string =>
   `${getMediaHref(m) || getPlayableUrl(m)}#${index}`;

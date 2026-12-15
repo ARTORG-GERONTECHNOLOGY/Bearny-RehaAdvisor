@@ -53,6 +53,26 @@ describe('useInterventionTranslation', () => {
     expect(translateText).toHaveBeenCalledWith('Titel', 'de');
   });
 
+  it("drops the previous item's translation while the next one loads", async () => {
+    const other = { ...item, _id: 'i2', title: 'Anderer', description: 'Andere' };
+    const { result, rerender } = renderHook(({ it }) => useInterventionTranslation(it), {
+      initialProps: { it: item },
+    });
+    await waitFor(() => expect(result.current.translatedTitle).toBe('[t] Titel'));
+
+    const pending = deferred();
+    (translateText as jest.Mock).mockImplementation(() => pending.promise);
+    rerender({ it: other });
+
+    expect(result.current).toEqual({
+      translatedTitle: 'Anderer',
+      titleLang: '',
+      translatedText: 'Andere',
+      detectedLang: '',
+    });
+    await act(async () => pending.resolve({ translatedText: 'x', detectedSourceLanguage: 'de' }));
+  });
+
   it('falls back to intervention_title', async () => {
     const planOnly = { intervention_title: 'Plan', language: 'de' };
     const { result } = renderHook(() => useInterventionTranslation(planOnly));

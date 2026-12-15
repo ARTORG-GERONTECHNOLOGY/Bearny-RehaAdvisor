@@ -7,6 +7,7 @@ import {
   getPlayableUrl,
   getMediaHref,
   getMediaKey,
+  getVisibleMedia,
   getMediaOpenLink,
   isLinkOnlyMedia,
   toLangOpts,
@@ -272,6 +273,31 @@ describe('media open links', () => {
 
   it('returns null without an http(s) URL', () => {
     expect(getMediaOpenLink({ kind: 'file', media_type: 'pdf', file_path: '/doc.pdf' })).toBeNull();
+  });
+});
+
+// ─── getVisibleMedia ──────────────────────────────────────────────────────────
+
+describe('getVisibleMedia', () => {
+  const video: InterventionMedia = {
+    kind: 'external',
+    media_type: 'video',
+    url: 'https://e.x/v.mp4',
+    title: 'V',
+  };
+
+  it('drops media without a URL and link-only media without an http(s) link', () => {
+    const list: InterventionMedia[] = [
+      video,
+      { kind: 'external', media_type: 'video', url: '' },
+      { kind: 'file', media_type: 'website', file_path: 'uploads/page.html' },
+    ];
+    expect(getVisibleMedia(list)).toEqual([video]);
+  });
+
+  it('drops a repeat with the same URL and title, but keeps one with another title', () => {
+    const renamed = { ...video, title: 'V2' };
+    expect(getVisibleMedia([video, { ...video }, renamed])).toEqual([video, renamed]);
   });
 });
 

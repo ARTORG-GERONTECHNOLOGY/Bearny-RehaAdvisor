@@ -24,10 +24,8 @@ import { asRecord, asArrayOrWrap } from '@/utils/typeGuards';
 import {
   getAllMedia,
   getContentTypeIcon,
-  getMediaHref,
   getMediaKey,
-  getMediaOpenLink,
-  getPlayableUrl,
+  getVisibleMedia,
   isLinkOnlyMedia,
   type InterventionMedia,
 } from '@/utils/interventions';
@@ -48,18 +46,9 @@ const asStr = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : Stri
 const norm = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const lower = (v: unknown) => norm(v).toLowerCase();
 
-const MediaContent: React.FC<{ mediaList: InterventionMedia[] }> = ({ mediaList }) => {
+const MediaContent: React.FC<{ media: InterventionMedia[] }> = ({ media }) => {
   const { t } = useTranslation();
 
-  const urlOf = (m: InterventionMedia) => getMediaHref(m) || getPlayableUrl(m);
-  const sameItem = (a: InterventionMedia, b: InterventionMedia) =>
-    urlOf(a) === urlOf(b) && (a.title || '') === (b.title || '');
-  const media = mediaList.filter(
-    (m, idx, arr) =>
-      urlOf(m) &&
-      (!isLinkOnlyMedia(m) || getMediaOpenLink(m)) &&
-      arr.findIndex((o) => sameItem(o, m)) === idx
-  );
   const labelOf = (m: InterventionMedia, idx: number) => m.title || `${t('Media')} ${idx + 1}`;
 
   if (!media.length) return null;
@@ -422,7 +411,7 @@ const PatientInterventionDetail: React.FC = observer(() => {
     useInterventionTranslation(effectiveItem);
 
   const effectiveMediaList: InterventionMedia[] = useMemo(
-    () => getAllMedia(effectiveItem),
+    () => getVisibleMedia(getAllMedia(effectiveItem)),
     [effectiveItem]
   );
 
@@ -639,7 +628,7 @@ const PatientInterventionDetail: React.FC = observer(() => {
             {(effectiveMediaList.length > 0 || effectiveItem?.provider) && (
               <div ref={mediaRef}>
                 <Section>
-                  <MediaContent mediaList={effectiveMediaList} />
+                  <MediaContent media={effectiveMediaList} />
 
                   {effectiveItem?.provider && (
                     <div className="py-2 text-zinc-500 text-center">

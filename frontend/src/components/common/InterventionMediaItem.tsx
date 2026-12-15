@@ -52,9 +52,7 @@ const InterventionMediaItem: React.FC<{
             src={playable}
             title={label}
             className="border-0 aspect-[5/7] w-full max-w-96 mx-auto block"
-          >
-            <p>{t('Failed to load media, use the link below to open it in a new tab.')}</p>
-          </iframe>
+          />
         )}
         {linkButton}
       </div>
