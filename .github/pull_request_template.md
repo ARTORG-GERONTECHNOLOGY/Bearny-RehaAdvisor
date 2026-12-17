@@ -29,8 +29,8 @@ For a new feature, please create an issue first to discuss it with us before sub
 
 ## Checklist
 
-- [ ] I have read the [contributing guidelines](/docs/12-CONTRIBUTING.md).
-- [ ] I have read the [code of conduct](/CODE_OF_CONDUCT.md).
+- [ ] I have read the [contributing guidelines](https://github.com/ARTORG-GERONTECHNOLOGY/Bearny-RehaAdvisor/blob/main/docs/12-CONTRIBUTING.md).
+- [ ] I have read the [code of conduct](https://github.com/ARTORG-GERONTECHNOLOGY/Bearny-RehaAdvisor/blob/main/CODE_OF_CONDUCT.md).
 - [ ] I have commented my code, particularly in hard-to-understand areas.
 - [ ] I have made corresponding changes to the documentation.
 - [ ] My changes generate no new warnings.
