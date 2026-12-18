@@ -379,7 +379,7 @@
   "Disconnect": "Déconnecter",
   "Disconnect Google Health": "Déconnecter Google Health",
   "Disconnected": "Déconnecté",
-  "disconnectGoogleHealthConfirm": "Voulez-vous vraiment déconnecter Google Health ? Vos données synchronisées depuis Google Health seront supprimées de cette application et ne seront plus mises à jour.",
+  "disconnectGoogleHealthConfirm": "Voulez-vous vraiment déconnecter Google Health ? Vos données synchronisées depuis Google Health et les pas que vous avez saisis vous-même seront supprimés de cette application.",
   "Disconnecting...": "Déconnexion en cours...",
   "Disease": "Maladie",
   "disease": "Maladie",
