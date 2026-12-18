@@ -379,7 +379,7 @@
   "Disconnect": "Disconnect",
   "Disconnect Google Health": "Disconnect Google Health",
   "Disconnected": "Disconnected",
-  "disconnectGoogleHealthConfirm": "Are you sure you want to disconnect Google Health? Your activity data will no longer be updated.",
+  "disconnectGoogleHealthConfirm": "Are you sure you want to disconnect Google Health? Your data synced from Google Health and the steps you entered yourself will be deleted from this app.",
   "Disconnecting...": "Disconnecting...",
   "Disease": "Disease",
   "disease": "Disease",
