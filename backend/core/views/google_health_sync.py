@@ -368,6 +368,49 @@ def _prefetch_unfiltered(access_token: str) -> dict:
     }
 
 
+def _parse_sleep_interval(pt: dict) -> tuple[datetime.datetime, datetime.datetime] | None:
+    iv = pt.get("sleep", {}).get("interval", {})
+    try:
+        start_dt = datetime.datetime.fromisoformat(iv["startTime"].replace("Z", "+00:00"))
+        end_dt = datetime.datetime.fromisoformat(iv["endTime"].replace("Z", "+00:00"))
+    except (KeyError, ValueError, AttributeError):
+        return None
+    return start_dt, end_dt
+
+
+def _dedupe_overlapping_sleep(points: list) -> list:
+    """Keep one sleep data point per group of points whose intervals overlap.
+
+    Google Health can return the same night from two sources, e.g. the Fitbit watch and a
+    copy from Apple Health. Summing both doubles the night. Within a group the watch's own
+    point (platform FITBIT) wins, then the longest one. Points that don't overlap, such as
+    a nap, are all kept.
+    """
+    parsed = sorted(
+        ((iv, pt) for pt in points if (iv := _parse_sleep_interval(pt)) is not None),
+        key=lambda x: x[0][0],
+    )
+    groups: list[list] = []
+    group_end: datetime.datetime | None = None
+    for (start_dt, end_dt), pt in parsed:
+        if groups and group_end is not None and start_dt < group_end:
+            groups[-1].append(((start_dt, end_dt), pt))
+            group_end = max(group_end, end_dt)
+        else:
+            groups.append([((start_dt, end_dt), pt)])
+            group_end = end_dt
+
+    def _rank(item) -> tuple:
+        (start_dt, end_dt), pt = item
+        is_watch = pt.get("dataSource", {}).get("platform") == "FITBIT"
+        return (is_watch, end_dt - start_dt)
+
+    kept = [max(g, key=_rank)[1] for g in groups]
+    if len(kept) < len(parsed):
+        logger.info("_aggregate_sleep: dropped %d overlapping duplicate sleep point(s)", len(parsed) - len(kept))
+    return kept
+
+
 def _aggregate_sleep(points: list) -> dict | None:
     """Aggregate a list of sleep data points for one night into a single sleep record."""
     total_duration_ms = 0
@@ -376,15 +419,11 @@ def _aggregate_sleep(points: list) -> dict | None:
     earliest_start: datetime.datetime | None = None
     latest_end: datetime.datetime | None = None
 
-    for pt in points:
+    for pt in _dedupe_overlapping_sleep(points):
         s = pt.get("sleep", {})
         iv = s.get("interval", {})
         summary = s.get("summary", {})
-        try:
-            start_dt = datetime.datetime.fromisoformat(iv["startTime"].replace("Z", "+00:00"))
-            end_dt = datetime.datetime.fromisoformat(iv["endTime"].replace("Z", "+00:00"))
-        except (KeyError, ValueError):
-            continue
+        start_dt, end_dt = _parse_sleep_interval(pt)
         dur_ms = int((end_dt - start_dt).total_seconds() * 1000)
         total_duration_ms += dur_ms
         # All numeric fields in the sleep summary are returned as strings by the API.
