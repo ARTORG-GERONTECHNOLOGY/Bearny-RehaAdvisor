@@ -1468,6 +1468,54 @@ def test_aggregate_sleep_falls_back_when_no_stages():
     assert result["minutes_asleep"] == 480  # 8 h fallback — same as time-in-bed
 
 
+def _sleep_point(start_iso: str, end_iso: str, minutes_asleep: int, platform: str | None = None) -> dict:
+    point = {
+        "sleep": {
+            "interval": {"startTime": start_iso, "endTime": end_iso},
+            "summary": {"minutesAsleep": str(minutes_asleep)},
+        }
+    }
+    if platform:
+        point["dataSource"] = {"platform": platform}
+    return point
+
+
+def test_aggregate_sleep_counts_a_night_from_the_watch_and_apple_health_once():
+    """Regression (#789): the same night came from the watch and from Apple Health and was summed."""
+    from core.views.google_health_sync import _aggregate_sleep
+
+    apple = _sleep_point("2026-12-20T22:01:34.851641Z", "2026-12-21T06:29:24.616841Z", 482, "HEALTH_KIT")
+    watch = _sleep_point("2026-12-20T21:47:00Z", "2026-12-21T06:40:00Z", 504, "FITBIT")
+
+    result = _aggregate_sleep([apple, watch])
+
+    assert result["minutes_asleep"] == 504
+    assert result["sleep_duration"] == 533 * 60_000
+    assert result["sleep_start"] == "2026-12-20T21:47:00+00:00"
+    assert result["sleep_end"] == "2026-12-21T06:40:00+00:00"
+
+
+def test_aggregate_sleep_keeps_the_longest_overlapping_point_without_a_watch_point():
+    from core.views.google_health_sync import _aggregate_sleep
+
+    short = _sleep_point("2026-12-20T23:00:00Z", "2026-12-21T05:00:00Z", 340)
+    long = _sleep_point("2026-12-20T22:00:00Z", "2026-12-21T06:00:00Z", 450)
+
+    assert _aggregate_sleep([short, long])["minutes_asleep"] == 450
+
+
+def test_aggregate_sleep_still_adds_a_separate_nap():
+    from core.views.google_health_sync import _aggregate_sleep
+
+    night = _sleep_point("2026-12-20T22:00:00Z", "2026-12-21T06:00:00Z", 450, "FITBIT")
+    nap = _sleep_point("2026-12-21T13:00:00Z", "2026-12-21T13:40:00Z", 35, "FITBIT")
+
+    result = _aggregate_sleep([night, nap])
+
+    assert result["minutes_asleep"] == 485
+    assert result["sleep_duration"] == 520 * 60_000
+
+
 def test_aggregate_sleep_prefers_minutes_asleep_over_stages():
     """
     minutesAsleep wins even when stagesSummary is also present.

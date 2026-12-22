@@ -100,7 +100,7 @@ https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.rea
 | `active_minutes` | IntField | Sum of MODERATE + VIGOROUS + VIGOROUS_PLUS from `active-minutes` rollup (matches Fitbit's AZM-eligible minutes) |
 | `lightly_active_minutes` | IntField\|None | LIGHT level from same `active-minutes` rollup |
 | `active_zone_minutes` | DictField\|None | `{"fat_burn": N, "cardio": N, "peak": N, "total": N}` — derived from HR zone names |
-| `sleep` | EmbeddedDoc(SleepData) | Aggregated from `sleep` dataPoints; civil-date attribution in Europe/Zurich timezone |
+| `sleep` | EmbeddedDoc(SleepData) | Aggregated from `sleep` dataPoints; civil-date attribution in Europe/Zurich timezone. dataPoints whose intervals overlap count once (the same night can come from the watch and from Apple Health): the watch's own point (`platform: FITBIT`) is kept, otherwise the longest. Separate periods, such as a nap, add up. |
 | `breathing_rate` | DictField | `{"breathingRate": float}` from `daily-respiratory-rate` → `breathsPerMinute` |
 | `hrv` | DictField | `{"dailyRmssd": float}` from `daily-heart-rate-variability`. No `deepRmssd` (not provided by GH API) |
 | `inactivity_minutes` | IntField | 1440 − active_minutes − lightly_active_minutes − sleep_minutes |
