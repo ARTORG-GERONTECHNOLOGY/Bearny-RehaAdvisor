@@ -143,7 +143,8 @@ export const guessScheduleFromDates = (
 
   if (opts.planEnd && !Number.isNaN(opts.planEnd.getTime())) {
     const last = Math.max(...sessions.map((s) => s.day));
-    if (last < dayNumber(opts.planEnd) - period) {
+    // An end before the effective date would leave Modify nothing to schedule.
+    if (last >= anchor && last < dayNumber(opts.planEnd) - period) {
       guess.end = { type: 'date', date: localMidnight(last).toISOString() };
     }
   }

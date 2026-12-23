@@ -852,7 +852,8 @@ export class RehabTableStore {
       notes: typeof notesRaw === 'string' ? notesRaw : toStr(notesRaw),
       require_video_feedback: isTruthy(rvfRaw),
       ...guess,
-      scheduleGuessed: Object.keys(guess).length > 0,
+      // A guessed time alone leaves the form on its defaults, so it says nothing about the schedule.
+      scheduleGuessed: guess.unit !== undefined,
     };
 
     this.showRepeatModal = true;

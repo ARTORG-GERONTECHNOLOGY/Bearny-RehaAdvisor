@@ -124,6 +124,15 @@ describe('guessScheduleFromDates', () => {
     expect(guess(monWed(), local(6), local(25)).end).toBeUndefined();
   });
 
+  it('sets no end before the effective date', () => {
+    // Planned 4-20 Jan; the only session left was moved by the patient from the 20th to the 25th.
+    const dates = monWed();
+    dates[5] = { ...session(25), moved_from: '2027-01-20' };
+    const result = guess(dates, local(25), local(31, 0, 0, 2));
+    expect(result.unit).toBe('week');
+    expect(result.end).toBeUndefined();
+  });
+
   it('sets no end when the pattern is unknown', () => {
     const dates = [4, 6, 11, 14, 18, 20].map((d) => session(d));
     expect(guess(dates, local(6), local(31, 0, 0, 2)).end).toBeUndefined();

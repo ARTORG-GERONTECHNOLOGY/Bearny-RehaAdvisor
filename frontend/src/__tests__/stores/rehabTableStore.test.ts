@@ -1249,6 +1249,22 @@ describe('modal handlers', () => {
     expect(store.modifyDefaults?.scheduleGuessed).toBe(false);
   });
 
+  it('openModifyIntervention does not mark a guessed time alone as a guessed schedule', () => {
+    const store = makeStore();
+    const now = new Date();
+    const at = (d: number) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 8).toISOString();
+    (store as any).patientData = {
+      interventions: [{ _id: 'i1', dates: [1, 2, 9].map((d) => ({ datetime: at(d) })) }],
+    };
+
+    store.openModifyIntervention({ _id: 'i1' });
+
+    expect(store.modifyDefaults?.startTime).toBe('08:00');
+    expect(store.modifyDefaults?.unit).toBeUndefined();
+    expect(store.modifyDefaults?.scheduleGuessed).toBe(false);
+  });
+
   it('openModifyIntervention prefills the schedule guessed from the sessions', () => {
     const store = makeStore();
     const now = new Date();
