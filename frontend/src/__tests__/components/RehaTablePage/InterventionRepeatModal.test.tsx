@@ -79,6 +79,26 @@ describe('InterventionRepeatModal', () => {
       expect(screen.getByText('Effective from')).toBeInTheDocument();
     });
 
+    it('says the schedule was filled in from the sessions only when it was guessed', () => {
+      const note = 'Filled in from the existing sessions. Check before saving.';
+      const { rerender } = render(
+        <InterventionRepeatModal {...defaultProps} mode="modify" defaults={{}} />
+      );
+      expect(screen.queryByText(note)).not.toBeInTheDocument();
+
+      rerender(
+        <InterventionRepeatModal
+          {...defaultProps}
+          mode="modify"
+          defaults={{ scheduleGuessed: true }}
+        />
+      );
+      expect(screen.getByText(note)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText('Keep current schedule (only update flags)'));
+      expect(screen.queryByText(note)).not.toBeInTheDocument();
+    });
+
     it('shows the "Keep current schedule" checkbox only in modify mode', () => {
       const { rerender } = render(<InterventionRepeatModal {...defaultProps} />);
       expect(screen.queryByText(/Keep current schedule/i)).not.toBeInTheDocument();

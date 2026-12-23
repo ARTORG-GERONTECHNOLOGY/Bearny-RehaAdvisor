@@ -10,6 +10,7 @@ import {
   formatSegmentSummary,
   getSegments,
   hasWeekdaySegment,
+  lastSegment,
   normalizeSegment,
   pickSegmentForDay,
   type TemplateSegment,
@@ -125,6 +126,12 @@ describe('getSegments / pickSegmentForDay', () => {
     expect(pickSegmentForDay(twoSegments, 5).unit).toBe('week');
     expect(pickSegmentForDay(twoSegments, 2).unit).toBe('day');
     expect(pickSegmentForDay(twoSegments, 50).unit).toBe('day');
+  });
+
+  it('lastSegment picks the segment that starts last, or the only one', () => {
+    const reversed = item({ segments: [...(twoSegments.segments ?? [])].reverse() });
+    expect(lastSegment(reversed).start_day).toBe(4);
+    expect(lastSegment(item())).toEqual(segment({ end_day: 10 }));
   });
 });
 

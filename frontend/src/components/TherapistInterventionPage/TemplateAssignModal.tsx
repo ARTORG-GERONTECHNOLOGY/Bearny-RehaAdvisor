@@ -5,7 +5,12 @@ import apiClient from '@/api/client';
 import authStore from '@/stores/authStore';
 import { useTranslation } from 'react-i18next';
 import { toLocalYMD } from '@/utils/dateFormat';
-import { countDailySessions, formatDayRange, formatFrequency } from '@/utils/templateSchedule';
+import {
+  countDailySessions,
+  formatDayRange,
+  formatFrequency,
+  type TemplateSegment,
+} from '@/utils/templateSchedule';
 import {
   Dialog,
   DialogContent,
@@ -39,6 +44,8 @@ type Props = {
   mode?: Mode;
   /** When set, saves to named template instead of the therapist's implicit template */
   templateId?: string;
+  /** In modify mode, the schedule the form opens with. */
+  initialSegment?: TemplateSegment;
 };
 
 type ErrorMap = Record<string, string>;
@@ -59,8 +66,24 @@ const TemplateAssignModal: React.FC<Props> = ({
   onSuccess,
   mode = 'create',
   templateId,
+  initialSegment,
 }) => {
   const { t } = useTranslation();
+
+  const initial = useMemo(() => {
+    // The form has no monthly option, so a monthly segment opens with the defaults, as for a new one.
+    const seg = mode === 'modify' && initialSegment?.unit !== 'month' ? initialSegment : undefined;
+    const start = seg?.start_day ?? 1;
+    return {
+      startDay: start,
+      lastDay: seg?.end_day ?? Math.max(start, 10),
+      everyK: seg?.interval ?? 1,
+      unit: (seg?.unit ?? 'day') as Unit,
+      selectedDays:
+        seg?.unit === 'week' ? WEEKDAYS.filter((d) => seg.selectedDays.includes(d)) : [],
+      startTime: seg?.start_time ?? '08:00',
+    };
+  }, [mode, initialSegment]);
 
   const [diagnosis, setDiagnosis] = useState(defaultDiagnosis || '');
   const [startDay, setStartDay] = useState<number>(1);
@@ -94,12 +117,12 @@ const TemplateAssignModal: React.FC<Props> = ({
     if (!show) return;
 
     setDiagnosis(defaultDiagnosis || '');
-    setStartDay(1);
-    setLastDay(10);
-    setEveryK(1);
-    setUnit('day');
-    setSelectedDays([]);
-    setStartTime('08:00');
+    setStartDay(initial.startDay);
+    setLastDay(initial.lastDay);
+    setEveryK(initial.everyK);
+    setUnit(initial.unit);
+    setSelectedDays(initial.selectedDays);
+    setStartTime(initial.startTime);
     setKeepPrevious(mode === 'modify');
     setAutoApplyScope(templateId ? 'off' : 'future');
     setAutoApplyStartingFrom(todayIso());
@@ -109,7 +132,7 @@ const TemplateAssignModal: React.FC<Props> = ({
     setShowErrorDetails(false);
     setSubmitting(false);
     setSuccess(false);
-  }, [show, defaultDiagnosis, mode, templateId]);
+  }, [show, defaultDiagnosis, mode, templateId, initial]);
 
   const validRange = startDay >= 1 && lastDay >= startDay;
   const daysValid = unit !== 'week' || selectedDays.length > 0;
@@ -155,12 +178,12 @@ const TemplateAssignModal: React.FC<Props> = ({
 
     const diagChanged = (diagnosis || '') !== (defaultDiagnosis || '');
     const defaultsChanged =
-      startDay !== 1 ||
-      lastDay !== 10 ||
-      everyK !== 1 ||
-      unit !== 'day' ||
-      selectedDays.length > 0 ||
-      startTime !== '08:00' ||
+      startDay !== initial.startDay ||
+      lastDay !== initial.lastDay ||
+      everyK !== initial.everyK ||
+      unit !== initial.unit ||
+      selectedDays.join() !== initial.selectedDays.join() ||
+      startTime !== initial.startTime ||
       (mode === 'modify' ? keepPrevious !== true : keepPrevious !== false) ||
       autoApplyScope !== 'off';
     return diagChanged || defaultsChanged || !!error;
@@ -178,6 +201,7 @@ const TemplateAssignModal: React.FC<Props> = ({
     autoApplyScope,
     mode,
     error,
+    initial,
   ]);
 
   /* ---------------- ERROR HANDLER ---------------- */

@@ -6,6 +6,7 @@ import authStore from '@/stores/authStore';
 import { filterInterventions } from '@/utils/filterUtils';
 import { translateText } from '@/utils/translate';
 import { toLocalYMD } from '@/utils/dateFormat';
+import { bookingLimit, guessScheduleFromDates, type GuessedSchedule } from '@/utils/scheduleGuess';
 import {
   findLibraryCompletion,
   indexLibraryCompletions,
@@ -13,7 +14,7 @@ import {
 } from '@/utils/interventions';
 import { extractApiError, toStr } from '@/utils/apiErrorMessages';
 import config from '@/config/config.json';
-import type { Intervention } from '@/types';
+import type { Intervention, InterventionDate } from '@/types';
 
 type TitleMap = Record<string, { title: string; lang: string | null }>;
 type TypeMap = Record<string, string>;
@@ -47,13 +48,17 @@ type PlanLike = {
   media_file?: unknown;
 } & Record<string, unknown>;
 
-// Defaults passed into Repeat modal
-type ModifyDefaults = {
-  effectiveFrom: string; // YYYY-MM-DD
-  frequency: string;
-  notes: string;
-  require_video_feedback: boolean;
-};
+// Defaults passed into Repeat modal; create mode only carries the guessed schedule.
+type RepeatDefaults = {
+  effectiveFrom?: string; // YYYY-MM-DD
+  frequency?: string;
+  notes?: string;
+  require_video_feedback?: boolean;
+  scheduleGuessed?: boolean;
+  // For guessing again when the effective date changes.
+  sessions?: InterventionDate[];
+  planEnd?: Date | null;
+} & GuessedSchedule;
 
 const getId = (x: unknown): string => {
   if (!x || typeof x !== 'object') return '';
@@ -159,7 +164,7 @@ export class RehabTableStore {
   feedbackInitialDatetime: string | null = null;
 
   repeatMode: 'create' | 'modify' = 'create';
-  modifyDefaults: ModifyDefaults | null = null;
+  modifyDefaults: RepeatDefaults | null = null;
 
   // analytics
   private entryTime = 0;
@@ -807,7 +812,14 @@ export class RehabTableStore {
   openAddIntervention(intervention: unknown) {
     this.repeatMode = 'create';
     this.setSelected(intervention);
-    this.modifyDefaults = null;
+    // Scheduling a finished series again starts from its old pattern; a new one starts empty.
+    const guess = guessScheduleFromDates(
+      getRawDates(this.selectedAssignment) as unknown as InterventionDate[]
+    );
+    this.modifyDefaults =
+      guess.unit || guess.startTime
+        ? { ...guess, scheduleGuessed: guess.unit !== undefined }
+        : null;
     this.showRepeatModal = true;
   }
 
@@ -837,11 +849,21 @@ export class RehabTableStore {
         ? (assigned as { require_video_feedback?: unknown }).require_video_feedback
         : undefined;
 
+    const effectiveFrom = next ? next : new Date(Date.now() + 86400000);
+    const sessions = getRawDates(assigned) as unknown as InterventionDate[];
+    const planEnd = bookingLimit(this.patientData?.endDate);
+    const guess = guessScheduleFromDates(sessions, { effectiveFrom, planEnd });
+
     this.modifyDefaults = {
-      effectiveFrom: toLocalYMD(next ? next : new Date(Date.now() + 86400000)),
+      effectiveFrom: toLocalYMD(effectiveFrom),
       frequency: typeof freqRaw === 'string' ? freqRaw : toStr(freqRaw),
       notes: typeof notesRaw === 'string' ? notesRaw : toStr(notesRaw),
       require_video_feedback: isTruthy(rvfRaw),
+      ...guess,
+      // A guessed time alone leaves the form on its defaults, so it says nothing about the schedule.
+      scheduleGuessed: guess.unit !== undefined,
+      sessions,
+      planEnd,
     };
 
     this.showRepeatModal = true;

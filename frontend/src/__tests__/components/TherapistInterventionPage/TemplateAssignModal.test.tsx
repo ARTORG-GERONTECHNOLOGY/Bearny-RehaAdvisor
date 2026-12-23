@@ -289,6 +289,74 @@ describe('TemplateAssignModal', () => {
     });
   });
 
+  describe('modify mode prefill', () => {
+    const weekly = {
+      unit: 'week' as const,
+      interval: 2,
+      selectedDays: ['Thu', 'Mon'],
+      start_day: 15,
+      end_day: 42,
+      start_time: '17:30',
+    };
+
+    it('opens with the stored schedule of the segment', () => {
+      render(
+        <TemplateAssignModal
+          {...defaultProps}
+          mode="modify"
+          defaultDiagnosis="Stroke"
+          initialSegment={weekly}
+        />
+      );
+      expect(screen.getByLabelText('Start day (S)')).toHaveValue(15);
+      expect(screen.getByLabelText('Last day (N)')).toHaveValue(42);
+      expect(screen.getByLabelText('Repeat every')).toHaveValue(2);
+      expect(screen.getByRole('combobox', { name: /Repeat unit/i })).toHaveTextContent('Week');
+      expect(screen.getByRole('button', { name: 'Mon' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Thu' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Tue' })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByLabelText('Suggested execution time')).toHaveValue('17:30');
+    });
+
+    it('does not ask to confirm closing when the prefilled schedule is unchanged', () => {
+      const confirmSpy = jest.spyOn(window, 'confirm');
+      render(
+        <TemplateAssignModal
+          {...defaultProps}
+          mode="modify"
+          defaultDiagnosis="Stroke"
+          templateId="tpl-1"
+          initialSegment={weekly}
+        />
+      );
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(defaultProps.onHide).toHaveBeenCalled();
+      confirmSpy.mockRestore();
+    });
+
+    it('opens a monthly segment with the defaults, since the form has no monthly option', () => {
+      render(
+        <TemplateAssignModal
+          {...defaultProps}
+          mode="modify"
+          defaultDiagnosis="Stroke"
+          initialSegment={{ ...weekly, unit: 'month', interval: 1, selectedDays: [] }}
+        />
+      );
+      expect(screen.getByLabelText('Start day (S)')).toHaveValue(1);
+      expect(screen.getByLabelText('Last day (N)')).toHaveValue(10);
+      expect(screen.getByLabelText('Repeat every')).toHaveValue(1);
+      expect(screen.getByRole('combobox', { name: /Repeat unit/i })).toHaveTextContent('Day');
+    });
+
+    it('ignores the segment when adding a new intervention', () => {
+      render(<TemplateAssignModal {...defaultProps} initialSegment={weekly} />);
+      expect(screen.getByLabelText('Start day (S)')).toHaveValue(1);
+      expect(screen.getByLabelText('Last day (N)')).toHaveValue(10);
+    });
+  });
+
   // ------------------------------------------------------------------
   // Auto-apply scope
   // ------------------------------------------------------------------

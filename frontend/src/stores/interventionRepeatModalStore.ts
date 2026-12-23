@@ -3,6 +3,8 @@ import { t as i18nT } from 'i18next';
 import apiClient from '@/api/client';
 import authStore from '@/stores/authStore';
 import { toISODateUTC } from '@/utils/dateFormat';
+import { guessScheduleFromDates, type GuessedSchedule } from '@/utils/scheduleGuess';
+import type { InterventionDate } from '@/types';
 
 type Mode = 'create' | 'modify';
 
@@ -14,6 +16,7 @@ const toOrdinal = (n: number) => {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 };
 const joinDays = (days: string[] = []) => (days.length ? days.join(', ') : '…');
+const sameDays = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
 
 export class InterventionRepeatModalStore {
   mode: Mode = 'create';
@@ -34,6 +37,9 @@ export class InterventionRepeatModalStore {
 
   keepCurrent = false;
   personalNote = '';
+  scheduleGuessed = false;
+  guessInput: { sessions: InterventionDate[]; planEnd: Date | null } | null = null;
+  lastGuess: GuessedSchedule | null = null;
 
   submitting = false;
   success = false;
@@ -42,7 +48,7 @@ export class InterventionRepeatModalStore {
   fieldErrors: Record<string, string> = {};
 
   constructor() {
-    makeAutoObservable(this, {}, { autoBind: true });
+    makeAutoObservable(this, { guessInput: false }, { autoBind: true });
   }
 
   reset(show: boolean, mode: Mode, defaults?: any) {
@@ -62,6 +68,20 @@ export class InterventionRepeatModalStore {
     this.requireVideoFeedback = !!defaults?.require_video_feedback;
 
     this.keepCurrent = !!defaults?.keep_current;
+    this.scheduleGuessed = !!defaults?.scheduleGuessed;
+    this.guessInput =
+      mode === 'modify' && Array.isArray(defaults?.sessions)
+        ? { sessions: defaults.sessions, planEnd: defaults.planEnd ?? null }
+        : null;
+    this.lastGuess = this.guessInput
+      ? {
+          unit: defaults?.unit,
+          interval: defaults?.interval,
+          selectedDays: defaults?.selectedDays,
+          startTime: defaults?.startTime,
+          end: defaults?.end,
+        }
+      : null;
     this.personalNote = defaults?.notes ?? '';
 
     this.effectiveFrom = defaults?.effectiveFrom ? new Date(defaults.effectiveFrom) : new Date();
@@ -71,6 +91,56 @@ export class InterventionRepeatModalStore {
     this.success = false;
     this.error = '';
     this.fieldErrors = {};
+  }
+
+  // A pattern found for the new date replaces the guessed fields the therapist hasn't changed.
+  // Without one, the form keeps its values: they then apply from the new date on.
+  setEffectiveFrom(d: Date | null) {
+    this.effectiveFrom = d;
+    const prev = this.lastGuess;
+    if (!d || !this.guessInput || !prev) return;
+
+    const next = guessScheduleFromDates(this.guessInput.sessions, {
+      effectiveFrom: d,
+      planEnd: this.guessInput.planEnd,
+    });
+    const endTime = (g: GuessedSchedule) => (g.end ? new Date(g.end.date).getTime() : null);
+    const endUnchanged =
+      this.endOption === (prev.end?.type ?? 'never') &&
+      (this.endDate?.getTime() ?? null) === endTime(prev);
+    if (next.unit === undefined) {
+      this.scheduleGuessed = false;
+      // A guessed end before the new date would leave nothing to schedule.
+      if (
+        endUnchanged &&
+        this.endDate &&
+        this.endDate < new Date(d.getFullYear(), d.getMonth(), d.getDate())
+      ) {
+        this.endOption = 'never';
+        this.endDate = null;
+        this.lastGuess = { ...prev, end: undefined };
+      }
+      return;
+    }
+
+    if (
+      this.interval === (prev.interval ?? 1) &&
+      this.unit === (prev.unit ?? 'day') &&
+      sameDays(this.selectedDays, prev.selectedDays ?? [])
+    ) {
+      this.interval = next.interval ?? 1;
+      this.unit = next.unit;
+      this.selectedDays = next.selectedDays ?? [];
+      this.scheduleGuessed = true;
+    }
+    if (this.startTime === (prev.startTime ?? '08:00')) {
+      this.startTime = next.startTime ?? '08:00';
+    }
+    if (endUnchanged) {
+      this.endOption = next.end?.type ?? 'never';
+      this.endDate = next.end ? new Date(next.end.date) : null;
+    }
+    this.lastGuess = next;
   }
 
   toggleDay(day: string) {

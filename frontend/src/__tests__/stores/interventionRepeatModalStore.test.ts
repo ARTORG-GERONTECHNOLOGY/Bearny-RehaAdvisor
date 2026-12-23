@@ -80,6 +80,20 @@ describe('InterventionRepeatModalStore', () => {
       expect(store.effectiveFrom).toEqual(new Date('2026-04-01T00:00:00Z'));
     });
 
+    it('marks the schedule as guessed in both modes when the defaults say so', () => {
+      store.reset(true, 'modify', { scheduleGuessed: true });
+      expect(store.scheduleGuessed).toBe(true);
+
+      store.reset(true, 'create', { scheduleGuessed: true });
+      expect(store.scheduleGuessed).toBe(true);
+
+      store.reset(true, 'modify', {});
+      expect(store.scheduleGuessed).toBe(false);
+
+      store.reset(true, 'create');
+      expect(store.scheduleGuessed).toBe(false);
+    });
+
     it('clears submission state', () => {
       store.submitting = true;
       store.success = true;
@@ -98,6 +112,89 @@ describe('InterventionRepeatModalStore', () => {
   // ------------------------------------------------------------------
   // toggleDay
   // ------------------------------------------------------------------
+  describe('setEffectiveFrom', () => {
+    // Every 2 days at 08:00 from Tuesday 5 Jan 2027, then daily at 18:00 from the 16th; local time.
+    const day = (d: number) => new Date(2027, 0, d);
+    const at = (d: number, h: number) => ({ datetime: new Date(2027, 0, d, h).toISOString() });
+    const sessions = [5, 7, 9, 11, 13, 15]
+      .map((d) => at(d, 8))
+      .concat([16, 17, 18, 19, 20, 21, 22, 23].map((d) => at(d, 18)));
+    const open = () =>
+      store.reset(true, 'modify', {
+        effectiveFrom: '2027-01-05',
+        unit: 'day',
+        interval: 2,
+        startTime: '08:00',
+        end: { type: 'date', date: day(15).toISOString() },
+        scheduleGuessed: true,
+        sessions,
+        planEnd: new Date(2027, 2, 31),
+      });
+
+    it('keeps the values and hides the note when the new date finds no pattern', () => {
+      open();
+      store.setEffectiveFrom(day(6));
+      expect(store.effectiveFrom).toEqual(day(6));
+      expect(store.interval).toBe(2);
+      expect(store.unit).toBe('day');
+      expect(store.startTime).toBe('08:00');
+      expect(store.endOption).toBe('date');
+      expect(store.endDate).toEqual(day(15));
+      expect(store.scheduleGuessed).toBe(false);
+    });
+
+    it('drops a guessed end that falls before a new date without a pattern', () => {
+      open();
+      store.setEffectiveFrom(day(24));
+      expect(store.endOption).toBe('never');
+      expect(store.endDate).toBeNull();
+
+      store.setEffectiveFrom(day(16));
+      expect(store.endOption).toBe('date');
+      expect(store.endDate).toEqual(day(23));
+    });
+
+    it('keeps an end the therapist set, even before the new date', () => {
+      open();
+      store.endDate = day(14);
+      store.setEffectiveFrom(day(24));
+      expect(store.endOption).toBe('date');
+      expect(store.endDate).toEqual(day(14));
+    });
+
+    it('applies a pattern found for the new date to the fields the therapist kept', () => {
+      open();
+      store.setEffectiveFrom(day(6));
+      store.setEffectiveFrom(day(16));
+      expect(store.interval).toBe(1);
+      expect(store.startTime).toBe('18:00');
+      expect(store.endOption).toBe('date');
+      expect(store.endDate).toEqual(day(23));
+      expect(store.scheduleGuessed).toBe(true);
+    });
+
+    it('keeps fields the therapist changed', () => {
+      open();
+      store.interval = 3;
+      store.startTime = '07:00';
+      store.setEffectiveFrom(day(16));
+      expect(store.interval).toBe(3);
+      expect(store.startTime).toBe('07:00');
+      expect(store.endDate).toEqual(day(23));
+    });
+
+    it('only sets the date without sessions to guess from', () => {
+      store.reset(true, 'modify', { interval: 2, unit: 'day', scheduleGuessed: true });
+      store.setEffectiveFrom(day(6));
+      expect(store.interval).toBe(2);
+      expect(store.scheduleGuessed).toBe(true);
+
+      store.reset(true, 'create', { interval: 2, unit: 'day', sessions, scheduleGuessed: true });
+      store.setEffectiveFrom(day(6));
+      expect(store.interval).toBe(2);
+    });
+  });
+
   describe('toggleDay', () => {
     it('adds a day when not selected', () => {
       store.toggleDay('Mon');

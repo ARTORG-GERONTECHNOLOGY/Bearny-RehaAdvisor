@@ -31,6 +31,7 @@ import {
   countOccurrencesInRange,
   formatSegmentSummary,
   getSegments,
+  lastSegment,
   type TemplateSegment,
 } from '@/utils/templateSchedule';
 import { translateText } from '@/utils/translate';
@@ -208,6 +209,7 @@ const TherapistRecomendations: React.FC = observer(() => {
   const [assignMode, setAssignMode] = useState<'create' | 'modify'>('create');
   // Kept apart from templateDiag so opening the modal doesn't filter the template list.
   const [assignDiagnosis, setAssignDiagnosis] = useState<string>('');
+  const [assignSegment, setAssignSegment] = useState<TemplateSegment | undefined>(undefined);
 
   // ─────────────────────────── Filters (library tab) ───────────────────────────
   const [libraryFilters, setLibraryFilters] = useState<LibraryFiltersState>(defaultLibraryFilters);
@@ -520,6 +522,7 @@ const TherapistRecomendations: React.FC = observer(() => {
     setAssignInterventionId(id);
     setAssignInterventionTitle(title);
     setAssignDiagnosis(templateDiag);
+    setAssignSegment(undefined);
     setAssignOpen(true);
   };
 
@@ -530,6 +533,7 @@ const TherapistRecomendations: React.FC = observer(() => {
       translatedTitles[it.intervention._id]?.title ?? it.intervention.title
     );
     setAssignDiagnosis(it.diagnosis);
+    setAssignSegment(lastSegment(it));
     setAssignOpen(true);
   };
 
@@ -1268,6 +1272,7 @@ const TherapistRecomendations: React.FC = observer(() => {
           diagnoses={diagnoses}
           defaultDiagnosis={assignDiagnosis || undefined}
           mode={assignMode}
+          initialSegment={assignSegment}
           templateId={activeTemplateId || undefined}
           onSuccess={() =>
             fetchTemplates(templateDiag, templateHorizon, activeTemplateId || undefined)
