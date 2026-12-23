@@ -335,7 +335,7 @@ describe('TemplateAssignModal', () => {
       confirmSpy.mockRestore();
     });
 
-    it('keeps the default repeat settings for a monthly segment', () => {
+    it('opens a monthly segment with the defaults, since the form has no monthly option', () => {
       render(
         <TemplateAssignModal
           {...defaultProps}
@@ -344,7 +344,8 @@ describe('TemplateAssignModal', () => {
           initialSegment={{ ...weekly, unit: 'month', interval: 1, selectedDays: [] }}
         />
       );
-      expect(screen.getByLabelText('Start day (S)')).toHaveValue(15);
+      expect(screen.getByLabelText('Start day (S)')).toHaveValue(1);
+      expect(screen.getByLabelText('Last day (N)')).toHaveValue(10);
       expect(screen.getByLabelText('Repeat every')).toHaveValue(1);
       expect(screen.getByRole('combobox', { name: /Repeat unit/i })).toHaveTextContent('Day');
     });

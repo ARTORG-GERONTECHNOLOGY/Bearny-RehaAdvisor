@@ -71,17 +71,16 @@ const TemplateAssignModal: React.FC<Props> = ({
   const { t } = useTranslation();
 
   const initial = useMemo(() => {
-    const seg = mode === 'modify' ? initialSegment : undefined;
-    // The form has no monthly option, so a monthly segment keeps the default repeat settings.
-    const repeat = seg && seg.unit !== 'month';
+    // The form has no monthly option, so a monthly segment opens with the defaults, as for a new one.
+    const seg = mode === 'modify' && initialSegment?.unit !== 'month' ? initialSegment : undefined;
     const start = seg?.start_day ?? 1;
     return {
       startDay: start,
       lastDay: seg?.end_day ?? Math.max(start, 10),
-      everyK: repeat ? seg.interval : 1,
-      unit: (repeat ? seg.unit : 'day') as Unit,
+      everyK: seg?.interval ?? 1,
+      unit: (seg?.unit ?? 'day') as Unit,
       selectedDays:
-        repeat && seg.unit === 'week' ? WEEKDAYS.filter((d) => seg.selectedDays.includes(d)) : [],
+        seg?.unit === 'week' ? WEEKDAYS.filter((d) => seg.selectedDays.includes(d)) : [],
       startTime: seg?.start_time ?? '08:00',
     };
   }, [mode, initialSegment]);
