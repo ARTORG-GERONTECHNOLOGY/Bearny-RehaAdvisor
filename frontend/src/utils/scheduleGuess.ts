@@ -68,11 +68,15 @@ const pickSample = (sessions: Session[], fromDay: number): Session[] => {
   return sample.sort((a, b) => a.day - b.day);
 };
 
-const guessDaily = (days: number[]): { interval: number } | null => {
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+// The backend restarts the cycle at the effective date, so a series off that cycle can't be kept.
+const guessDaily = (days: number[], anchor: number): { interval: number } | null => {
   const gaps = days.slice(1).map((d, i) => d - days[i]);
   const k = gaps[0];
   // Equal gaps that are whole weeks are a weekly series.
-  return gaps.every((g) => g === k) && k % 7 !== 0 ? { interval: k } : null;
+  if (!gaps.every((g) => g === k) || k % 7 === 0) return null;
+  return mod(days[0] - anchor, k) === 0 ? { interval: k } : null;
 };
 
 // Grouped in 7-day blocks from the effective date, as the backend generates weekly series.
@@ -90,6 +94,7 @@ const guessWeekly = (
 
   const interval = idxs[1] - idxs[0];
   if (idxs.some((idx, i) => i > 0 && idx - idxs[i - 1] !== interval)) return null;
+  if (mod(idxs[0], interval) !== 0) return null;
 
   const offsets = [...new Set(days.map((d) => d - anchor - Math.floor((d - anchor) / 7) * 7))].sort(
     (a, b) => a - b
@@ -126,7 +131,7 @@ export const guessScheduleFromDates = (
   if (!enough || new Set(days).size !== days.length) return guess;
 
   let period: number;
-  const daily = guessDaily(days);
+  const daily = guessDaily(days, anchor);
   if (daily) {
     Object.assign(guess, { unit: 'day', interval: daily.interval });
     period = daily.interval;

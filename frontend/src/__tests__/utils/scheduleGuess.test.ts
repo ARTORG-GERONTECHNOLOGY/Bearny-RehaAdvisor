@@ -64,6 +64,21 @@ describe('guessScheduleFromDates', () => {
     });
   });
 
+  it('guesses no daily pattern when the effective date is off its cycle', () => {
+    const dates = [4, 6, 8, 10, 12].map((d) => session(d));
+    dates[0] = { ...session(5), moved_from: '2027-01-04' };
+    expect(guess(dates, local(5))).toEqual({ startTime: '08:00' });
+  });
+
+  it('guesses no weekly pattern when the effective date is off its cycle', () => {
+    // Every 2 weeks on Monday; the patient moved Monday 4 Jan to Thursday 7 Jan.
+    const dates = [4, 18]
+      .map((d) => session(d))
+      .concat([session(1, 8, 0, 1), session(15, 8, 0, 1)]);
+    dates[0] = { ...session(7), moved_from: '2027-01-04' };
+    expect(guess(dates, local(7))).toEqual({ startTime: '08:00' });
+  });
+
   it('reads completed sessions at their planned time, not their submission', () => {
     // Only two sessions left, so the guess reaches back to Monday's, submitted a day late.
     const completed: InterventionDate = {
