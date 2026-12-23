@@ -105,6 +105,10 @@ export class InterventionRepeatModalStore {
       planEnd: this.guessInput.planEnd,
     });
     const endTime = (g: GuessedSchedule) => (g.end ? new Date(g.end.date).getTime() : null);
+    // The end is the series' last session, so it still holds when the new date finds no pattern.
+    const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const keptEnd = prev.end && (endTime(prev) ?? 0) >= dayStart ? prev.end : undefined;
+    const end = next.unit !== undefined ? next.end : keptEnd;
 
     if (
       this.interval === (prev.interval ?? 1) &&
@@ -123,10 +127,10 @@ export class InterventionRepeatModalStore {
       this.endOption === (prev.end?.type ?? 'never') &&
       (this.endDate?.getTime() ?? null) === endTime(prev)
     ) {
-      this.endOption = next.end?.type ?? 'never';
-      this.endDate = next.end ? new Date(next.end.date) : null;
+      this.endOption = end?.type ?? 'never';
+      this.endDate = end ? new Date(end.date) : null;
     }
-    this.lastGuess = next;
+    this.lastGuess = { ...next, end };
   }
 
   toggleDay(day: string) {

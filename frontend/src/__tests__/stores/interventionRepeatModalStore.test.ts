@@ -143,6 +143,30 @@ describe('InterventionRepeatModalStore', () => {
       expect(store.scheduleGuessed).toBe(true);
     });
 
+    it('keeps the guessed end when the new date finds no pattern, until the date passes it', () => {
+      const end = { type: 'date', date: day(15).toISOString() };
+      store.reset(true, 'modify', {
+        effectiveFrom: '2027-01-05',
+        unit: 'day',
+        interval: 2,
+        startTime: '08:00',
+        end,
+        scheduleGuessed: true,
+        sessions,
+        planEnd: new Date(2027, 2, 31),
+      });
+      store.interval = 3;
+
+      store.setEffectiveFrom(day(6));
+      expect(store.interval).toBe(3);
+      expect(store.endOption).toBe('date');
+      expect(store.endDate).toEqual(day(15));
+
+      store.setEffectiveFrom(day(16));
+      expect(store.endOption).toBe('never');
+      expect(store.endDate).toBeNull();
+    });
+
     it('keeps fields the therapist changed', () => {
       open();
       store.interval = 3;
