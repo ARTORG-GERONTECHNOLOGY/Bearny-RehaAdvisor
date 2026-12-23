@@ -79,6 +79,28 @@ describe('guessScheduleFromDates', () => {
     expect(guess(dates, local(7))).toEqual({ startTime: '08:00' });
   });
 
+  it('reads the whole series when there is no effective date', () => {
+    expect(guessScheduleFromDates(monWed())).toEqual({
+      unit: 'week',
+      interval: 1,
+      selectedDays: ['Mon', 'Wed'],
+      startTime: '08:00',
+    });
+  });
+
+  it('reads the whole series from its planned start when the patient moved the first session', () => {
+    const dates = monWed();
+    dates[0] = { ...session(5), moved_from: '2027-01-04' };
+    expect(guessScheduleFromDates(dates)).toMatchObject({
+      unit: 'week',
+      selectedDays: ['Mon', 'Wed'],
+    });
+  });
+
+  it('guesses nothing without dates', () => {
+    expect(guessScheduleFromDates([])).toEqual({});
+  });
+
   it('reads completed sessions at their planned time, not their submission', () => {
     // Only two sessions left, so the guess reaches back to Monday's, submitted a day late.
     const completed: InterventionDate = {

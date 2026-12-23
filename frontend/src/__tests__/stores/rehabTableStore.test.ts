@@ -1205,6 +1205,33 @@ describe('modal handlers', () => {
     expect(store.showRepeatModal).toBe(false);
   });
 
+  it('openAddIntervention prefills a finished series from its old pattern', () => {
+    const store = makeStore();
+    const now = new Date();
+    const at = (d: number, h = 17) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, 30).toISOString();
+    (store as any).patientData = {
+      interventions: [
+        { _id: 'i1', dates: [-29, -22, -15, -8].map((d) => ({ datetime: at(d) })) },
+        { _id: 'i2', dates: [-20, -18, -9].map((d) => ({ datetime: at(d) })) },
+      ],
+    };
+
+    store.openAddIntervention({ _id: 'i1' });
+    const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(at(-29)).getDay()];
+    expect(store.repeatMode).toBe('create');
+    expect(store.modifyDefaults).toEqual({
+      unit: 'week',
+      interval: 1,
+      selectedDays: [weekday],
+      startTime: '17:30',
+      scheduleGuessed: true,
+    });
+
+    store.openAddIntervention({ _id: 'i2' });
+    expect(store.modifyDefaults).toEqual({ startTime: '17:30', scheduleGuessed: false });
+  });
+
   it('openModifyIntervention computes defaults from the next future date', () => {
     const store = makeStore();
     const futureDate = new Date(Date.now() + 2 * 86400000);

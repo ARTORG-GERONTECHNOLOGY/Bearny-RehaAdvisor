@@ -1,5 +1,5 @@
 // src/utils/scheduleGuess.ts
-// Guesses a patient-plan series' repeat settings from its session dates, for prefilling the modify form.
+// Guesses a patient-plan series' repeat settings from its session dates, for prefilling the repeat form.
 
 import type { InterventionDate } from '@/types';
 
@@ -112,14 +112,18 @@ const guessWeekly = (
 
 /**
  * Guesses what it can; anything that doesn't fit cleanly stays out of the result.
- * `effectiveFrom` must be the date the modify form will regenerate from.
+ * `effectiveFrom` must be the date the modify form will regenerate from. Without it the whole
+ * series is read, for scheduling it again from a new start.
  */
 export const guessScheduleFromDates = (
   dates: InterventionDate[],
-  opts: { effectiveFrom: Date; planEnd?: Date | null }
+  opts: { effectiveFrom?: Date; planEnd?: Date | null } = {}
 ): GuessedSchedule => {
   const sessions = dates.map(toSession).filter((s): s is Session => s !== null);
-  const anchor = dayNumber(opts.effectiveFrom);
+  if (!sessions.length) return {};
+  const anchor = opts.effectiveFrom
+    ? dayNumber(opts.effectiveFrom)
+    : Math.min(...sessions.map((s) => Math.min(s.day, s.storedDay)));
   const sample = pickSample(sessions, anchor);
   const guess: GuessedSchedule = {};
 

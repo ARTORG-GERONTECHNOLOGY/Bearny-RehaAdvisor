@@ -48,12 +48,12 @@ type PlanLike = {
   media_file?: unknown;
 } & Record<string, unknown>;
 
-// Defaults passed into Repeat modal
-type ModifyDefaults = {
-  effectiveFrom: string; // YYYY-MM-DD
-  frequency: string;
-  notes: string;
-  require_video_feedback: boolean;
+// Defaults passed into Repeat modal; create mode only carries the guessed schedule.
+type RepeatDefaults = {
+  effectiveFrom?: string; // YYYY-MM-DD
+  frequency?: string;
+  notes?: string;
+  require_video_feedback?: boolean;
   scheduleGuessed?: boolean;
 } & GuessedSchedule;
 
@@ -161,7 +161,7 @@ export class RehabTableStore {
   feedbackInitialDatetime: string | null = null;
 
   repeatMode: 'create' | 'modify' = 'create';
-  modifyDefaults: ModifyDefaults | null = null;
+  modifyDefaults: RepeatDefaults | null = null;
 
   // analytics
   private entryTime = 0;
@@ -809,7 +809,14 @@ export class RehabTableStore {
   openAddIntervention(intervention: unknown) {
     this.repeatMode = 'create';
     this.setSelected(intervention);
-    this.modifyDefaults = null;
+    // Scheduling a finished series again starts from its old pattern; a new one starts empty.
+    const guess = guessScheduleFromDates(
+      getRawDates(this.selectedAssignment) as unknown as InterventionDate[]
+    );
+    this.modifyDefaults =
+      guess.unit || guess.startTime
+        ? { ...guess, scheduleGuessed: guess.unit !== undefined }
+        : null;
     this.showRepeatModal = true;
   }
 

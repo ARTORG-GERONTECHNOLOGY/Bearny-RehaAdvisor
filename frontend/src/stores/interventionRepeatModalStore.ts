@@ -63,7 +63,7 @@ export class InterventionRepeatModalStore {
     this.requireVideoFeedback = !!defaults?.require_video_feedback;
 
     this.keepCurrent = !!defaults?.keep_current;
-    this.scheduleGuessed = mode === 'modify' && !!defaults?.scheduleGuessed;
+    this.scheduleGuessed = !!defaults?.scheduleGuessed;
     this.personalNote = defaults?.notes ?? '';
 
     this.effectiveFrom = defaults?.effectiveFrom ? new Date(defaults.effectiveFrom) : new Date();
