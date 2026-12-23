@@ -110,6 +110,21 @@ const guessWeekly = (
   return fits ? { interval, offsets } : null;
 };
 
+// Matches the backend's EXPIRED_PLAN_BOOKING_WINDOW.
+const EXPIRED_PLAN_BOOKING_DAYS = 183;
+
+/**
+ * The last day the backend books sessions on, as its _booking_limit does: the plan end's local day,
+ * or 183 days ahead once that day has passed. `endDate` comes without a time zone and means UTC.
+ */
+export const bookingLimit = (endDate: unknown, now: Date = new Date()): Date | null => {
+  if (typeof endDate !== 'string' || !endDate) return null;
+  const end = new Date(/(Z|[+-]\d\d:?\d\d)$/i.test(endDate) ? endDate : `${endDate}Z`);
+  if (Number.isNaN(end.getTime())) return null;
+  if (dayNumber(end) >= dayNumber(now)) return end;
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + EXPIRED_PLAN_BOOKING_DAYS);
+};
+
 /**
  * Guesses what it can; anything that doesn't fit cleanly stays out of the result.
  * `effectiveFrom` must be the date the modify form will regenerate from. Without it the whole
@@ -123,8 +138,10 @@ export const guessScheduleFromDates = (
   if (!sessions.length) return {};
   const anchor = opts.effectiveFrom
     ? dayNumber(opts.effectiveFrom)
-    : Math.min(...sessions.map((s) => Math.min(s.day, s.storedDay)));
-  const sample = pickSample(sessions, anchor);
+    : Math.min(...sessions.map((s) => s.day));
+  const sample = opts.effectiveFrom
+    ? pickSample(sessions, anchor)
+    : [...sessions].sort((a, b) => a.day - b.day);
   const guess: GuessedSchedule = {};
 
   const times = sample.map((s) => s.time).filter((t): t is string => t !== null);

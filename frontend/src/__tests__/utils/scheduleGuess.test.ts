@@ -1,5 +1,5 @@
 import type { InterventionDate } from '@/types';
-import { guessScheduleFromDates } from '@/utils/scheduleGuess';
+import { bookingLimit, guessScheduleFromDates } from '@/utils/scheduleGuess';
 
 // Local times, so the tests read the same in every timezone. January 2027 starts on a Friday.
 const local = (day: number, h = 8, m = 0, month = 0) => new Date(2027, month, day, h, m);
@@ -97,6 +97,12 @@ describe('guessScheduleFromDates', () => {
     });
   });
 
+  it('starts the whole series at its planned start when the patient moved the first session earlier', () => {
+    const dates = [4, 6, 8, 10, 12].map((d) => session(d));
+    dates[0] = { ...session(3), moved_from: '2027-01-04' };
+    expect(guessScheduleFromDates(dates)).toMatchObject({ unit: 'day', interval: 2 });
+  });
+
   it('guesses nothing without dates', () => {
     expect(guessScheduleFromDates([])).toEqual({});
   });
@@ -191,5 +197,36 @@ describe('guessScheduleFromDates', () => {
   it('sets no end when the pattern is unknown', () => {
     const dates = [4, 6, 11, 14, 18, 20].map((d) => session(d));
     expect(guess(dates, local(6), local(31, 0, 0, 2)).end).toBeUndefined();
+  });
+});
+
+describe('bookingLimit', () => {
+  const now = new Date(2027, 0, 5, 10);
+
+  it('reads an end date without a time zone as UTC', () => {
+    expect(bookingLimit('2027-06-09T23:30:00', now)).toEqual(
+      new Date(Date.UTC(2027, 5, 9, 23, 30))
+    );
+  });
+
+  it('keeps a time zone the end date has', () => {
+    expect(bookingLimit('2027-06-09T23:30:00+02:00', now)).toEqual(
+      new Date(Date.UTC(2027, 5, 9, 21, 30))
+    );
+  });
+
+  it('keeps the plan end through its last day', () => {
+    const end = new Date(2027, 0, 5, 1).toISOString();
+    expect(bookingLimit(end, now)).toEqual(new Date(end));
+  });
+
+  it('books 183 days ahead once the plan has ended', () => {
+    expect(bookingLimit('2026-12-01T10:00:00', now)).toEqual(new Date(2027, 0, 5 + 183));
+  });
+
+  it('returns null for a missing or unreadable end date', () => {
+    expect(bookingLimit(undefined, now)).toBeNull();
+    expect(bookingLimit('', now)).toBeNull();
+    expect(bookingLimit('not a date', now)).toBeNull();
   });
 });

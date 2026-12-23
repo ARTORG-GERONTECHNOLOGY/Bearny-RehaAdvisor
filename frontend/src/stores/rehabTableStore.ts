@@ -6,7 +6,7 @@ import authStore from '@/stores/authStore';
 import { filterInterventions } from '@/utils/filterUtils';
 import { translateText } from '@/utils/translate';
 import { toLocalYMD } from '@/utils/dateFormat';
-import { guessScheduleFromDates, type GuessedSchedule } from '@/utils/scheduleGuess';
+import { bookingLimit, guessScheduleFromDates, type GuessedSchedule } from '@/utils/scheduleGuess';
 import {
   findLibraryCompletion,
   indexLibraryCompletions,
@@ -850,9 +850,8 @@ export class RehabTableStore {
         : undefined;
 
     const effectiveFrom = next ? next : new Date(Date.now() + 86400000);
-    const planEndRaw = this.patientData?.endDate;
     const sessions = getRawDates(assigned) as unknown as InterventionDate[];
-    const planEnd = typeof planEndRaw === 'string' ? new Date(planEndRaw) : null;
+    const planEnd = bookingLimit(this.patientData?.endDate);
     const guess = guessScheduleFromDates(sessions, { effectiveFrom, planEnd });
 
     this.modifyDefaults = {
