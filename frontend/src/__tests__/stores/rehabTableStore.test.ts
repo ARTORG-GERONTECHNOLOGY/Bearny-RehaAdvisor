@@ -1290,6 +1290,7 @@ describe('modal handlers', () => {
     expect(store.modifyDefaults?.startTime).toBe('08:00');
     expect(store.modifyDefaults?.unit).toBeUndefined();
     expect(store.modifyDefaults?.scheduleGuessed).toBe(false);
+    expect(store.modifyDefaults?.sessions).toHaveLength(3);
   });
 
   it('openModifyIntervention prefills the schedule guessed from the sessions', () => {

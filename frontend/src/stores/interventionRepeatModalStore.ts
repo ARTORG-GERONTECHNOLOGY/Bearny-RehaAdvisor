@@ -3,6 +3,8 @@ import { t as i18nT } from 'i18next';
 import apiClient from '@/api/client';
 import authStore from '@/stores/authStore';
 import { toISODateUTC } from '@/utils/dateFormat';
+import { guessScheduleFromDates, type GuessedSchedule } from '@/utils/scheduleGuess';
+import type { InterventionDate } from '@/types';
 
 type Mode = 'create' | 'modify';
 
@@ -14,6 +16,7 @@ const toOrdinal = (n: number) => {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 };
 const joinDays = (days: string[] = []) => (days.length ? days.join(', ') : '…');
+const sameDays = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
 
 export class InterventionRepeatModalStore {
   mode: Mode = 'create';
@@ -35,6 +38,8 @@ export class InterventionRepeatModalStore {
   keepCurrent = false;
   personalNote = '';
   scheduleGuessed = false;
+  guessInput: { sessions: InterventionDate[]; planEnd: Date | null } | null = null;
+  lastGuess: GuessedSchedule | null = null;
 
   submitting = false;
   success = false;
@@ -43,7 +48,7 @@ export class InterventionRepeatModalStore {
   fieldErrors: Record<string, string> = {};
 
   constructor() {
-    makeAutoObservable(this, {}, { autoBind: true });
+    makeAutoObservable(this, { guessInput: false }, { autoBind: true });
   }
 
   reset(show: boolean, mode: Mode, defaults?: any) {
@@ -64,6 +69,19 @@ export class InterventionRepeatModalStore {
 
     this.keepCurrent = !!defaults?.keep_current;
     this.scheduleGuessed = !!defaults?.scheduleGuessed;
+    this.guessInput =
+      mode === 'modify' && Array.isArray(defaults?.sessions)
+        ? { sessions: defaults.sessions, planEnd: defaults.planEnd ?? null }
+        : null;
+    this.lastGuess = this.guessInput
+      ? {
+          unit: defaults?.unit,
+          interval: defaults?.interval,
+          selectedDays: defaults?.selectedDays,
+          startTime: defaults?.startTime,
+          end: defaults?.end,
+        }
+      : null;
     this.personalNote = defaults?.notes ?? '';
 
     this.effectiveFrom = defaults?.effectiveFrom ? new Date(defaults.effectiveFrom) : new Date();
@@ -73,6 +91,42 @@ export class InterventionRepeatModalStore {
     this.success = false;
     this.error = '';
     this.fieldErrors = {};
+  }
+
+  // The backend restarts the cycle at the effective date, so guessed fields the therapist
+  // hasn't changed are guessed again for the new date.
+  setEffectiveFrom(d: Date | null) {
+    this.effectiveFrom = d;
+    const prev = this.lastGuess;
+    if (!d || !this.guessInput || !prev) return;
+
+    const next = guessScheduleFromDates(this.guessInput.sessions, {
+      effectiveFrom: d,
+      planEnd: this.guessInput.planEnd,
+    });
+    const endTime = (g: GuessedSchedule) => (g.end ? new Date(g.end.date).getTime() : null);
+
+    if (
+      this.interval === (prev.interval ?? 1) &&
+      this.unit === (prev.unit ?? 'day') &&
+      sameDays(this.selectedDays, prev.selectedDays ?? [])
+    ) {
+      this.interval = next.interval ?? 1;
+      this.unit = next.unit ?? 'day';
+      this.selectedDays = next.selectedDays ?? [];
+      this.scheduleGuessed = next.unit !== undefined;
+    }
+    if (this.startTime === (prev.startTime ?? '08:00')) {
+      this.startTime = next.startTime ?? '08:00';
+    }
+    if (
+      this.endOption === (prev.end?.type ?? 'never') &&
+      (this.endDate?.getTime() ?? null) === endTime(prev)
+    ) {
+      this.endOption = next.end?.type ?? 'never';
+      this.endDate = next.end ? new Date(next.end.date) : null;
+    }
+    this.lastGuess = next;
   }
 
   toggleDay(day: string) {

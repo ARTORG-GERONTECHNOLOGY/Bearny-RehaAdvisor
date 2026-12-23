@@ -134,11 +134,12 @@ export const guessScheduleFromDates = (
   const enough = days.length >= MIN_SESSIONS && span(sample) >= MIN_SPAN_DAYS;
   if (!enough || new Set(days).size !== days.length) return guess;
 
-  let period: number;
+  // The day of the first session the pattern would add after `from`.
+  let nextAfter: (from: number) => number;
   const daily = guessDaily(days, anchor);
   if (daily) {
     Object.assign(guess, { unit: 'day', interval: daily.interval });
-    period = daily.interval;
+    nextAfter = (from) => from + daily.interval;
   } else {
     const weekly = guessWeekly(days, anchor);
     if (!weekly) return guess;
@@ -147,13 +148,23 @@ export const guessScheduleFromDates = (
       .sort((a, b) => a - b)
       .map((i) => WEEKDAYS[i]);
     Object.assign(guess, { unit: 'week', interval: weekly.interval, selectedDays });
-    period = 7 * weekly.interval;
+    nextAfter = (from) => {
+      let d = from + 1;
+      while (
+        mod(Math.floor((d - anchor) / 7), weekly.interval) !== 0 ||
+        !weekly.offsets.includes(mod(d - anchor, 7))
+      ) {
+        d += 1;
+      }
+      return d;
+    };
   }
 
   if (opts.planEnd && !Number.isNaN(opts.planEnd.getTime())) {
     const last = Math.max(...sessions.map((s) => s.day));
     // An end before the effective date would leave Modify nothing to schedule.
-    if (last >= anchor && last < dayNumber(opts.planEnd) - period) {
+    // Without an end, saving would add every session the pattern fits in before the plan end.
+    if (last >= anchor && nextAfter(last) <= dayNumber(opts.planEnd)) {
       guess.end = { type: 'date', date: localMidnight(last).toISOString() };
     }
   }

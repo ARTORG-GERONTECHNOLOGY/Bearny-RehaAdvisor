@@ -157,8 +157,26 @@ describe('guessScheduleFromDates', () => {
     expect(result.end).toEqual({ type: 'date', date: local(20, 0).toISOString() });
   });
 
-  it('sets no end when the series runs to within one interval of the plan end', () => {
-    expect(guess(monWed(), local(6), local(25)).end).toBeUndefined();
+  it('sets the end when the pattern would add a session on the plan end day', () => {
+    // Mon/Wed ends on Wednesday 20 Jan; Monday 25 Jan is the plan end.
+    expect(guess(monWed(), local(6), local(25)).end).toEqual({
+      type: 'date',
+      date: local(20, 0).toISOString(),
+    });
+  });
+
+  it('sets no end when the next session the pattern would add is after the plan end', () => {
+    expect(guess(monWed(), local(6), local(24)).end).toBeUndefined();
+  });
+
+  it('finds the next session of an every-2-weeks pattern in its next active week', () => {
+    // Every 2 weeks on Tuesday 5 and 19 Jan; the next would be Tuesday 2 Feb.
+    const dates = [5, 19].map((d) => session(d)).concat(session(2, 8, 0, 1));
+    expect(guess(dates, local(5), local(15, 0, 0, 1)).end).toBeUndefined();
+    expect(guess(dates, local(5), local(16, 0, 0, 1)).end).toEqual({
+      type: 'date',
+      date: local(2, 0, 0, 1).toISOString(),
+    });
   });
 
   it('sets no end before the effective date', () => {

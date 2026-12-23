@@ -131,7 +131,7 @@ const InterventionRepeatModal: React.FC<Props> = observer((props) => {
                 <DatePicker
                   id="ir-effective-from"
                   selected={store.effectiveFrom}
-                  onChange={(d: Date | null) => (store.effectiveFrom = d)}
+                  onChange={(d: Date | null) => store.setEffectiveFrom(d)}
                   className={datePickerInputClassName}
                   portalId="datepicker-portal"
                   popperClassName="!z-[60] !pointer-events-auto"

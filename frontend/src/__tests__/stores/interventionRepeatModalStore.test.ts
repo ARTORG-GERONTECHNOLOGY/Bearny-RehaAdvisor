@@ -112,6 +112,68 @@ describe('InterventionRepeatModalStore', () => {
   // ------------------------------------------------------------------
   // toggleDay
   // ------------------------------------------------------------------
+  describe('setEffectiveFrom', () => {
+    // Every 2 days from Tuesday 5 Jan 2027 at 08:00, local time.
+    const day = (d: number) => new Date(2027, 0, d);
+    const sessions = [5, 7, 9, 11, 13, 15].map((d) => ({
+      datetime: new Date(2027, 0, d, 8).toISOString(),
+    }));
+    const open = () =>
+      store.reset(true, 'modify', {
+        effectiveFrom: '2027-01-05',
+        unit: 'day',
+        interval: 2,
+        startTime: '08:00',
+        scheduleGuessed: true,
+        sessions,
+        planEnd: null,
+      });
+
+    it('clears the guessed pattern when the new date is off its cycle', () => {
+      open();
+      store.setEffectiveFrom(day(6));
+      expect(store.effectiveFrom).toEqual(day(6));
+      expect(store.interval).toBe(1);
+      expect(store.unit).toBe('day');
+      expect(store.scheduleGuessed).toBe(false);
+      expect(store.startTime).toBe('08:00');
+
+      store.setEffectiveFrom(day(7));
+      expect(store.interval).toBe(2);
+      expect(store.scheduleGuessed).toBe(true);
+    });
+
+    it('keeps fields the therapist changed', () => {
+      open();
+      store.interval = 3;
+      store.startTime = '18:00';
+      store.setEffectiveFrom(day(6));
+      expect(store.interval).toBe(3);
+      expect(store.startTime).toBe('18:00');
+      expect(store.scheduleGuessed).toBe(true);
+    });
+
+    it('guesses the pattern again when only the time was changed', () => {
+      open();
+      store.startTime = '18:00';
+      store.setEffectiveFrom(day(6));
+      expect(store.interval).toBe(1);
+      expect(store.scheduleGuessed).toBe(false);
+      expect(store.startTime).toBe('18:00');
+    });
+
+    it('only sets the date without sessions to guess from', () => {
+      store.reset(true, 'modify', { interval: 2, unit: 'day', scheduleGuessed: true });
+      store.setEffectiveFrom(day(6));
+      expect(store.interval).toBe(2);
+      expect(store.scheduleGuessed).toBe(true);
+
+      store.reset(true, 'create', { interval: 2, unit: 'day', sessions, scheduleGuessed: true });
+      store.setEffectiveFrom(day(6));
+      expect(store.interval).toBe(2);
+    });
+  });
+
   describe('toggleDay', () => {
     it('adds a day when not selected', () => {
       store.toggleDay('Mon');
