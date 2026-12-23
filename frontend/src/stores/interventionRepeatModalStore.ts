@@ -93,8 +93,8 @@ export class InterventionRepeatModalStore {
     this.fieldErrors = {};
   }
 
-  // The backend restarts the cycle at the effective date, so guessed fields the therapist
-  // hasn't changed are guessed again for the new date.
+  // A pattern found for the new date replaces the guessed fields the therapist hasn't changed.
+  // Without one, the form keeps its values: they then apply from the new date on.
   setEffectiveFrom(d: Date | null) {
     this.effectiveFrom = d;
     const prev = this.lastGuess;
@@ -104,11 +104,10 @@ export class InterventionRepeatModalStore {
       effectiveFrom: d,
       planEnd: this.guessInput.planEnd,
     });
-    const endTime = (g: GuessedSchedule) => (g.end ? new Date(g.end.date).getTime() : null);
-    // The end is the series' last session, so it still holds when the new date finds no pattern.
-    const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-    const keptEnd = prev.end && (endTime(prev) ?? 0) >= dayStart ? prev.end : undefined;
-    const end = next.unit !== undefined ? next.end : keptEnd;
+    if (next.unit === undefined) {
+      this.scheduleGuessed = false;
+      return;
+    }
 
     if (
       this.interval === (prev.interval ?? 1) &&
@@ -116,21 +115,22 @@ export class InterventionRepeatModalStore {
       sameDays(this.selectedDays, prev.selectedDays ?? [])
     ) {
       this.interval = next.interval ?? 1;
-      this.unit = next.unit ?? 'day';
+      this.unit = next.unit;
       this.selectedDays = next.selectedDays ?? [];
-      this.scheduleGuessed = next.unit !== undefined;
+      this.scheduleGuessed = true;
     }
     if (this.startTime === (prev.startTime ?? '08:00')) {
       this.startTime = next.startTime ?? '08:00';
     }
+    const endTime = (g: GuessedSchedule) => (g.end ? new Date(g.end.date).getTime() : null);
     if (
       this.endOption === (prev.end?.type ?? 'never') &&
       (this.endDate?.getTime() ?? null) === endTime(prev)
     ) {
-      this.endOption = end?.type ?? 'never';
-      this.endDate = end ? new Date(end.date) : null;
+      this.endOption = next.end?.type ?? 'never';
+      this.endDate = next.end ? new Date(next.end.date) : null;
     }
-    this.lastGuess = { ...next, end };
+    this.lastGuess = next;
   }
 
   toggleDay(day: string) {
