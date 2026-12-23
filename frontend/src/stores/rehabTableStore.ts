@@ -6,6 +6,7 @@ import authStore from '@/stores/authStore';
 import { filterInterventions } from '@/utils/filterUtils';
 import { translateText } from '@/utils/translate';
 import { toLocalYMD } from '@/utils/dateFormat';
+import { guessScheduleFromDates, type GuessedSchedule } from '@/utils/scheduleGuess';
 import {
   findLibraryCompletion,
   indexLibraryCompletions,
@@ -13,7 +14,7 @@ import {
 } from '@/utils/interventions';
 import { extractApiError, toStr } from '@/utils/apiErrorMessages';
 import config from '@/config/config.json';
-import type { Intervention } from '@/types';
+import type { Intervention, InterventionDate } from '@/types';
 
 type TitleMap = Record<string, { title: string; lang: string | null }>;
 type TypeMap = Record<string, string>;
@@ -53,7 +54,8 @@ type ModifyDefaults = {
   frequency: string;
   notes: string;
   require_video_feedback: boolean;
-};
+  scheduleGuessed?: boolean;
+} & GuessedSchedule;
 
 const getId = (x: unknown): string => {
   if (!x || typeof x !== 'object') return '';
@@ -837,11 +839,20 @@ export class RehabTableStore {
         ? (assigned as { require_video_feedback?: unknown }).require_video_feedback
         : undefined;
 
+    const effectiveFrom = next ? next : new Date(Date.now() + 86400000);
+    const planEndRaw = this.patientData?.endDate;
+    const guess = guessScheduleFromDates(getRawDates(assigned) as unknown as InterventionDate[], {
+      effectiveFrom,
+      planEnd: typeof planEndRaw === 'string' ? new Date(planEndRaw) : null,
+    });
+
     this.modifyDefaults = {
-      effectiveFrom: toLocalYMD(next ? next : new Date(Date.now() + 86400000)),
+      effectiveFrom: toLocalYMD(effectiveFrom),
       frequency: typeof freqRaw === 'string' ? freqRaw : toStr(freqRaw),
       notes: typeof notesRaw === 'string' ? notesRaw : toStr(notesRaw),
       require_video_feedback: isTruthy(rvfRaw),
+      ...guess,
+      scheduleGuessed: Object.keys(guess).length > 0,
     };
 
     this.showRepeatModal = true;

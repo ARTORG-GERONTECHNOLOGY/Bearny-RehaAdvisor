@@ -36,6 +36,9 @@ export const normalizeSegment = (input: unknown): TemplateSegment => {
 export const getSegments = (item: TemplateItem): TemplateSegment[] =>
   item.segments?.length ? item.segments.map(normalizeSegment) : [normalizeSegment(item.schedule)];
 
+export const lastSegment = (item: TemplateItem): TemplateSegment =>
+  getSegments(item).reduce((a, b) => (b.start_day > a.start_day ? b : a));
+
 export const pickSegmentForDay = (item: TemplateItem, day: number): TemplateSegment => {
   const segments = getSegments(item);
   const inRange = (s: TemplateSegment) => day >= s.start_day && (!s.end_day || day <= s.end_day);

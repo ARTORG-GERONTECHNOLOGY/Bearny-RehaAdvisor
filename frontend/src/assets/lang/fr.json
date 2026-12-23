@@ -578,6 +578,7 @@
   "Field": "Champ",
   "File is too large (max 1GB).": "Le fichier est trop volumineux (max 1 Go).",
   "File too large": "Fichier trop volumineux",
+  "Filled in from the existing sessions. Check before saving.": "Repris des séances existantes. Vérifiez avant d’enregistrer.",
   "Filter": "Filtre",
   "Filter by Aims": "Filtrer par objectifs",
   "Filter by Benefit": "Filtrer par bénéfice",

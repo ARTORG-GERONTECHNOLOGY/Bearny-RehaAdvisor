@@ -166,6 +166,12 @@ const InterventionRepeatModal: React.FC<Props> = observer((props) => {
               </div>
             )}
 
+            {store.scheduleGuessed && !store.keepCurrent && (
+              <FieldDescription>
+                {t('Filled in from the existing sessions. Check before saving.')}
+              </FieldDescription>
+            )}
+
             {(!store.isModify || !store.keepCurrent) && (
               <Field className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
                 <FieldLabel htmlFor="ir-start-time" className="sm:col-span-4">

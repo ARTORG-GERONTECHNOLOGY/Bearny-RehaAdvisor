@@ -80,6 +80,17 @@ describe('InterventionRepeatModalStore', () => {
       expect(store.effectiveFrom).toEqual(new Date('2026-04-01T00:00:00Z'));
     });
 
+    it('marks the schedule as guessed only in modify mode', () => {
+      store.reset(true, 'modify', { scheduleGuessed: true });
+      expect(store.scheduleGuessed).toBe(true);
+
+      store.reset(true, 'create', { scheduleGuessed: true });
+      expect(store.scheduleGuessed).toBe(false);
+
+      store.reset(true, 'modify', {});
+      expect(store.scheduleGuessed).toBe(false);
+    });
+
     it('clears submission state', () => {
       store.submitting = true;
       store.success = true;

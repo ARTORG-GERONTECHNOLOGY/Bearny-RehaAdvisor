@@ -1246,6 +1246,41 @@ describe('modal handlers', () => {
     const tomorrow = toLocalYMD(new Date(Date.now() + 86400000));
     expect(store.modifyDefaults?.effectiveFrom).toBe(tomorrow);
     expect(store.modifyDefaults?.require_video_feedback).toBe(false);
+    expect(store.modifyDefaults?.scheduleGuessed).toBe(false);
+  });
+
+  it('openModifyIntervention prefills the schedule guessed from the sessions', () => {
+    const store = makeStore();
+    const now = new Date();
+    const weekly = [1, 8, 15, 22].map(
+      (d) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 9, 15)
+    );
+    const planEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 90);
+    (store as any).patientData = {
+      endDate: planEnd.toISOString(),
+      interventions: [
+        {
+          _id: 'i1',
+          dates: weekly.map((d) => ({ datetime: d.toISOString(), status: 'upcoming' })),
+          frequency: '',
+          notes: '',
+        },
+      ],
+    };
+
+    store.openModifyIntervention({ _id: 'i1' });
+
+    const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekly[0].getDay()];
+    const lastDay = new Date(weekly[3].getFullYear(), weekly[3].getMonth(), weekly[3].getDate());
+    expect(store.modifyDefaults).toMatchObject({
+      effectiveFrom: toLocalYMD(weekly[0]),
+      unit: 'week',
+      interval: 1,
+      selectedDays: [weekday],
+      startTime: '09:15',
+      end: { type: 'date', date: lastDay.toISOString() },
+      scheduleGuessed: true,
+    });
   });
 });
 
