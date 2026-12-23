@@ -104,8 +104,22 @@ export class InterventionRepeatModalStore {
       effectiveFrom: d,
       planEnd: this.guessInput.planEnd,
     });
+    const endTime = (g: GuessedSchedule) => (g.end ? new Date(g.end.date).getTime() : null);
+    const endUnchanged =
+      this.endOption === (prev.end?.type ?? 'never') &&
+      (this.endDate?.getTime() ?? null) === endTime(prev);
     if (next.unit === undefined) {
       this.scheduleGuessed = false;
+      // A guessed end before the new date would leave nothing to schedule.
+      if (
+        endUnchanged &&
+        this.endDate &&
+        this.endDate < new Date(d.getFullYear(), d.getMonth(), d.getDate())
+      ) {
+        this.endOption = 'never';
+        this.endDate = null;
+        this.lastGuess = { ...prev, end: undefined };
+      }
       return;
     }
 
@@ -122,11 +136,7 @@ export class InterventionRepeatModalStore {
     if (this.startTime === (prev.startTime ?? '08:00')) {
       this.startTime = next.startTime ?? '08:00';
     }
-    const endTime = (g: GuessedSchedule) => (g.end ? new Date(g.end.date).getTime() : null);
-    if (
-      this.endOption === (prev.end?.type ?? 'never') &&
-      (this.endDate?.getTime() ?? null) === endTime(prev)
-    ) {
+    if (endUnchanged) {
       this.endOption = next.end?.type ?? 'never';
       this.endDate = next.end ? new Date(next.end.date) : null;
     }

@@ -143,6 +143,25 @@ describe('InterventionRepeatModalStore', () => {
       expect(store.scheduleGuessed).toBe(false);
     });
 
+    it('drops a guessed end that falls before a new date without a pattern', () => {
+      open();
+      store.setEffectiveFrom(day(24));
+      expect(store.endOption).toBe('never');
+      expect(store.endDate).toBeNull();
+
+      store.setEffectiveFrom(day(16));
+      expect(store.endOption).toBe('date');
+      expect(store.endDate).toEqual(day(23));
+    });
+
+    it('keeps an end the therapist set, even before the new date', () => {
+      open();
+      store.endDate = day(14);
+      store.setEffectiveFrom(day(24));
+      expect(store.endOption).toBe('date');
+      expect(store.endDate).toEqual(day(14));
+    });
+
     it('applies a pattern found for the new date to the fields the therapist kept', () => {
       open();
       store.setEffectiveFrom(day(6));
